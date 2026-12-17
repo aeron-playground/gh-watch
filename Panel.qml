@@ -48,6 +48,22 @@ Panel {
     return p.unit === "now" ? tr.t("age.now") : tr.t("age." + p.unit).arg(p.n)
   }
 
+  function currentTargets() {
+    var list = settings ? settings.targets : []
+    return Array.isArray(list) ? list.slice() : []
+  }
+
+  function addTarget(text) {
+    var r = Model.addTarget(currentTargets(), text)
+    if (!r.ok) return r.error
+    writeSettings({ targets: r.list })
+    return ""
+  }
+
+  function removeTarget(key) {
+    writeSettings({ targets: Model.removeTarget(currentTargets(), key) })
+  }
+
   function toggleExpanded(key) {
     var next = {}
     for (var k in expandedKeys) next[k] = expandedKeys[k]
@@ -76,6 +92,8 @@ Panel {
     function refresh(): string { return watch.refresh(false) }
     function forceRefresh(): string { return watch.refresh(true) }
     function status(): string { return watch.statusJson() }
+    function addTarget(text: string): string { return root.addTarget(text) || "ok" }
+    function removeTarget(key: string): string { root.removeTarget(key); return "ok" }
   }
 
   BarIconButton {
@@ -156,6 +174,46 @@ Panel {
             onMarkSeenClicked: watch.markSeen()
           }
 
+          // Asked once: background refresh uses the network, so it is opt-in.
+          Rectangle {
+            visible: !root.setting("autoRefreshAsked", false)
+            width: parent.width
+            height: prompt.implicitHeight + Style.space(12)
+            radius: Style.space(6)
+            color: Style.hoverFillFor(root.foreground, Commons.Color.accent)
+
+            Row {
+              id: prompt
+              anchors.verticalCenter: parent.verticalCenter
+              x: Style.space(8)
+              spacing: Style.space(8)
+
+              PlainText {
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.min(implicitWidth, column.width - Style.space(150))
+                text: tr.t("prompt.autoRefresh")
+                color: root.foreground
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.bodySmall
+                wrapMode: Text.WordWrap
+              }
+
+              Button {
+                text: tr.t("prompt.yes")
+                fontFamily: root.fontFamily
+                bordered: true
+                onClicked: root.writeSettings({ autoRefreshMinutes: 30, autoRefreshAsked: true })
+              }
+
+              Button {
+                text: tr.t("prompt.no")
+                fontFamily: root.fontFamily
+                bordered: true
+                onClicked: root.writeSettings({ autoRefreshAsked: true })
+              }
+            }
+          }
+
           PlainText {
             width: parent.width
             visible: watch.state.lastSeenMs === 0 && watch.targets.length > 0
@@ -214,7 +272,17 @@ Panel {
               widths: root.widths
               expanded: root.expandedKeys[modelData.key] === true
               onToggleExpanded: root.toggleExpanded(modelData.key)
+              onRemoveRequested: root.removeTarget(modelData.key)
             }
+          }
+
+          AddTargetField {
+            id: addField
+            width: parent.width
+            strings: tr
+            foreground: root.foreground
+            fontFamily: root.fontFamily
+            onSubmitted: function(text) { addField.showError(root.addTarget(text)) }
           }
 
           Footer {

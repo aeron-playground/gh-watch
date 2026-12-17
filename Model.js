@@ -528,3 +528,27 @@ function ageParts(ms, nowMs) {
   if (diff < 48 * 3600000) return { n: Math.floor(diff / 3600000), unit: "h" }
   return { n: Math.floor(diff / (24 * 3600000)), unit: "d" }
 }
+
+// The only way an item link reaches the browser.
+function itemUrl(item) {
+  var url = item && typeof item.url === "string" ? item.url : ""
+  return url.indexOf("https://github.com/") === 0 ? url : ""
+}
+
+// One newest-first list across the three columns for an expanded row.
+function expandedItems(summary, max) {
+  var lines = []
+  var total = 0
+  if (!summary) return { lines: lines, more: 0 }
+  for (var i = 0; i < COLUMNS.length; i++) {
+    var c = summary[COLUMNS[i]]
+    if (!c || c.missing) continue
+    total += c.count
+    for (var j = 0; j < c.items.length; j++) {
+      lines.push({ column: COLUMNS[i], item: c.items[j], timeMs: eventTime(c.items[j], COLUMNS[i]) })
+    }
+  }
+  lines.sort(function(a, b) { return b.timeMs - a.timeMs })
+  var shown = lines.slice(0, max)
+  return { lines: shown, more: Math.max(0, total - shown.length) }
+}

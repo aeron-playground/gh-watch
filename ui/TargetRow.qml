@@ -5,6 +5,7 @@ import qs.Ui
 import "../Model.js" as Model
 
 // One grid row: target name, three counts with author tooltips, and the age of the newest item.
+// Expanded, it lists the newest items; each line opens on GitHub.
 Item {
   id: row
 
@@ -21,11 +22,14 @@ Item {
   property bool expanded: false
 
   signal toggleExpanded()
+  signal removeRequested()
 
   readonly property string status: targetState ? targetState.status : "ok"
   readonly property var columns: ["opened", "merged", "issues"]
 
-  implicitHeight: Style.space(26)
+  readonly property real lineHeight: Style.space(26)
+  readonly property var expandedData: expanded ? Model.expandedItems(summary, 10) : ({ lines: [], more: 0 })
+  implicitHeight: lineHeight + (expanded && status === "ok" ? details.implicitHeight + Style.space(4) : 0)
 
   function nameText() {
     if (!target) return ""
@@ -78,23 +82,37 @@ Item {
     return ""
   }
 
+  function tagText(column) {
+    return strings ? strings.t("tag." + column) : ""
+  }
+
+  function lineAge(line) {
+    if (!strings) return ""
+    var age = ageText(line.timeMs)
+    if (line.column === "merged") return strings.t("line.merged").arg(age).arg(ageText(line.item.createdMs))
+    return strings.t("line.opened").arg(age)
+  }
+
   Rectangle {
-    anchors.fill: parent
+    width: parent.width
+    height: row.lineHeight
     color: rowMouse.containsMouse ? Style.hoverFillFor(row.foreground, Commons.Color.accent) : "transparent"
     radius: Style.space(4)
   }
 
   MouseArea {
     id: rowMouse
-    anchors.fill: parent
+    width: parent.width
+    height: row.lineHeight
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
     onClicked: row.toggleExpanded()
   }
 
   Row {
-    anchors.fill: parent
-    anchors.leftMargin: Style.space(6)
+    width: parent.width - Style.space(6)
+    x: Style.space(6)
+    height: row.lineHeight
 
     Item {
       width: row.widths[0]
@@ -119,7 +137,7 @@ Item {
           font.pixelSize: Style.font.body
           font.underline: nameMouse.containsMouse
           elide: Text.ElideRight
-          width: Math.min(implicitWidth, row.widths[0] - Style.space(70))
+          width: Math.min(implicitWidth, row.widths[0] - Style.space(row.subText() !== "" ? 110 : 44))
 
           MouseArea {
             id: nameMouse
@@ -127,6 +145,23 @@ Item {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: Qt.openUrlExternally(Model.targetUrl(row.target))
+          }
+        }
+
+        PlainText {
+          text: "\u2715"
+          visible: rowMouse.containsMouse || removeMouse.containsMouse
+          color: removeMouse.containsMouse ? Commons.Color.urgent : row.dim
+          font.family: row.fontFamily
+          font.pixelSize: Style.font.bodySmall
+
+          MouseArea {
+            id: removeMouse
+            anchors.fill: parent
+            anchors.margins: -Style.space(4)
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: row.removeRequested()
           }
         }
 
@@ -210,6 +245,110 @@ Item {
       color: row.dim
       font.family: row.fontFamily
       font.pixelSize: Style.font.bodySmall
+    }
+  }
+
+  Column {
+    id: details
+    visible: row.expanded && row.status === "ok"
+    y: row.lineHeight + Style.space(2)
+    x: Style.space(24)
+    width: parent.width - Style.space(24)
+
+    Repeater {
+      model: row.expandedData.lines
+
+      Item {
+        id: line
+        required property var modelData
+        width: details.width
+        height: Style.space(22)
+
+        Rectangle {
+          anchors.fill: parent
+          radius: Style.space(3)
+          color: lineMouse.containsMouse ? Style.hoverFillFor(row.foreground, Commons.Color.accent) : "transparent"
+        }
+
+        Row {
+          anchors.verticalCenter: parent.verticalCenter
+          spacing: Style.space(6)
+
+          PlainText {
+            width: Style.space(34)
+            text: row.tagText(line.modelData.column)
+            color: line.modelData.column === "issues" ? Commons.Color.urgent : Commons.Color.accent
+            font.family: row.fontFamily
+            font.pixelSize: Style.font.caption
+            font.bold: true
+          }
+
+          PlainText {
+            text: "#" + line.modelData.item.number
+            color: row.dim
+            font.family: row.fontFamily
+            font.pixelSize: Style.font.bodySmall
+          }
+
+          PlainText {
+            width: Math.min(implicitWidth, details.width - Style.space(330))
+            text: line.modelData.item.title
+            color: row.foreground
+            font.family: row.fontFamily
+            font.pixelSize: Style.font.bodySmall
+            elide: Text.ElideRight
+          }
+
+          PlainText {
+            text: "@" + line.modelData.item.author
+            color: Commons.Color.accent
+            font.family: row.fontFamily
+            font.pixelSize: Style.font.bodySmall
+          }
+
+          PlainText {
+            text: row.lineAge(line.modelData)
+            color: row.dim
+            font.family: row.fontFamily
+            font.pixelSize: Style.font.caption
+          }
+        }
+
+        MouseArea {
+          id: lineMouse
+          anchors.fill: parent
+          hoverEnabled: true
+          cursorShape: Qt.PointingHandCursor
+          onClicked: Qt.openUrlExternally(Model.itemUrl(line.modelData.item))
+        }
+      }
+    }
+
+    PlainText {
+      visible: row.expandedData.lines.length === 0
+      text: row.strings ? row.strings.t("line.none") : ""
+      color: row.dim
+      font.family: row.fontFamily
+      font.pixelSize: Style.font.bodySmall
+    }
+
+    PlainText {
+      visible: row.expandedData.more > 0
+      height: Style.space(22)
+      verticalAlignment: Text.AlignVCenter
+      text: row.strings ? row.strings.tn("line.more", row.expandedData.more).arg(Commons.I18n.formatNumber(row.expandedData.more)) : ""
+      color: Commons.Color.accent
+      font.family: row.fontFamily
+      font.pixelSize: Style.font.bodySmall
+      font.underline: moreMouse.containsMouse
+
+      MouseArea {
+        id: moreMouse
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: Qt.openUrlExternally(Model.searchHtmlUrl(row.target, "opened", Model.sinceIso(row.now)))
+      }
     }
   }
 }

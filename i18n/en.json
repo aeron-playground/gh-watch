@@ -32,5 +32,25 @@
   "footer.cost": "last refresh cost %1",
   "footer.next": "next refresh allowed in %1s",
   "footer.paused": "GitHub asked us to wait: paused for %1s",
-  "footer.noLogin": "Not logged in: 60 requests/hour. Log in with `gh auth login` for more."
+  "footer.noLogin": "Not logged in: 60 requests/hour. Log in with `gh auth login` for more.",
+  "prompt.autoRefresh": "Check GitHub every 30 min in the background?",
+  "prompt.yes": "Yes",
+  "prompt.no": "No",
+  "add.placeholder": "+ add target: owner/repo · @user · @user in owner/repo",
+  "add.error.empty": "Type a repo or a person first.",
+  "add.error.format": "Use owner/repo, @user or @user in owner/repo.",
+  "add.error.user": "That is not a valid GitHub username.",
+  "add.error.repo": "That is not a valid repo name.",
+  "add.error.duplicate": "Already watching that.",
+  "add.error.limit": "You can watch up to 20 targets.",
+  "tag.opened": "PR",
+  "tag.merged": "MRG",
+  "tag.issues": "ISS",
+  "line.opened": "opened %1",
+  "line.merged": "merged %1 · opened %2",
+  "line.none": "Nothing in the last 7 days.",
+  "line.more": {
+    "one": "… %1 more · open all on GitHub",
+    "other": "… %1 more · open all on GitHub"
+  }
 }
