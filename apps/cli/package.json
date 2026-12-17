@@ -17,7 +17,8 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node --test tests/",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "compile": "bash scripts/compile.sh"
   },
   "devDependencies": {
     "@gh-watch/core": "workspace:*",

@@ -21,3 +21,15 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Run the CLI bundle on Node 22
+        env:
+          XDG_CONFIG_HOME: ${{ runner.temp }}/config
+          XDG_STATE_HOME: ${{ runner.temp }}/state
+        run: |
+          node --version
+          node apps/cli/dist/gh-watch.mjs --version
+          node apps/cli/dist/gh-watch.mjs add omacom/omarchy
+          node apps/cli/dist/gh-watch.mjs show --offline
