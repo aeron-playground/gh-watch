@@ -24,3 +24,10 @@ test("release binaries use the names gh extension install looks for", () => {
   assert.match(workflow, /tags:\n\s+- "gh-watch@\*"/);
   assert.match(workflow, /SHA256SUMS/);
 });
+
+// A compiled binary must not read .env or bunfig.toml from whatever folder it runs in.
+test("binaries ignore .env and bunfig.toml in the current folder", () => {
+  const compile = readFileSync(new URL("../scripts/compile.sh", import.meta.url), "utf8");
+  assert.match(compile, /--no-compile-autoload-dotenv/);
+  assert.match(compile, /--no-compile-autoload-bunfig/);
+});

@@ -19,5 +19,5 @@ for target in "${targets[@]}"; do
     windows) ext=".exe" ;;
     *) echo "unknown os: $os" >&2; exit 1 ;;
   esac
-  bun build dist/gh-watch.mjs --compile --target="bun-$os-$bun_arch" --outfile "dist/bin/gh-watch-$target$ext"
+  bun build dist/gh-watch.mjs --compile --no-compile-autoload-dotenv --no-compile-autoload-bunfig --target="bun-$os-$bun_arch" --outfile "dist/bin/gh-watch-$target$ext"
 done
