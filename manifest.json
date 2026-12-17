@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "aeron-gh.github-watch",
+  "name": "GitHub Watch",
+  "version": "0.1.0",
+  "author": "aeron-gh",
+  "license": "MIT",
+  "description": "Watch GitHub repos and people from the bar: PRs opened, PRs merged and issues opened, at a glance.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Panel.qml"
+  },
+  "barWidget": {
+    "displayName": "GitHub Watch",
+    "description": "Counts of new PRs, merges and issues for the repos and people you watch.",
+    "category": "Info",
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": {
+      "targets": [],
+      "window": "7d",
+      "autoRefreshMinutes": 0,
+      "autoRefreshAsked": false
+    },
+    "schema": [
+      {
+        "key": "autoRefreshMinutes",
+        "type": "integer",
+        "label": "Background refresh (minutes, 0 = off; uses the network)",
+        "min": 0,
+        "max": 60,
+        "step": 15,
+        "defaultValue": 0
+      }
+    ]
+  }
+}
