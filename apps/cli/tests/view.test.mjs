@@ -171,3 +171,60 @@ test("show with an empty watch list says how to add one", async (t) => {
   assert.equal(r.code, 0);
   assert.match(r.out, /gh-watch add owner\/repo/);
 });
+
+test("after a failed check, a run 5 s later sends nothing", async (t) => {
+  const home = tempHome(t);
+  await cli(t, home, ["add", "omacom/omarchy"]);
+  const broken = fakeGitHub((url) => url.endsWith("/rate_limit") ? github(url) : json({ message: "Server Error" }, 500));
+  assert.equal((await cli(t, home, [], { transport: broken, gh: ghLogin })).code, 0);
+  const again = fakeGitHub(github, broken.clock + 5000);
+  const r = await cli(t, home, [], { transport: again, gh: ghLogin });
+  assert.equal(again.calls.length, 0);
+  assert.match(r.out, /GitHub answered 500/);
+});
+
+test("a newly added target is fetched right away", async (t) => {
+  const { home, clock } = await updatedHome(t);
+  await cli(t, home, ["add", "@dhh", "in", "omacom/omarchy"]);
+  const gh = fakeGitHub(github, clock + 5000);
+  const r = await cli(t, home, [], { transport: gh, gh: ghLogin });
+  assert.ok(gh.calls.length > 0);
+  assert.match(r.out, /@dhh in omacom\/omarchy\s+2\s+1\s+1\+/);
+});
+
+test("a second run while one is updating sends nothing", async (t) => {
+  const home = tempHome(t);
+  await cli(t, home, ["add", "omacom/omarchy"]);
+  const first = fakeGitHub();
+  const second = fakeGitHub();
+  const [a, b] = await Promise.all([cli(t, home, [], { transport: first, gh: ghLogin }), cli(t, home, [], { transport: second, gh: ghLogin })]);
+  assert.ok(first.calls.length > 0);
+  assert.equal(second.calls.length, 0);
+  assert.equal(b.code, 0);
+  assert.match(b.err, /another gh-watch is updating/);
+  assert.match(a.out, /omacom\/omarchy\s+2\s+1\s+1\+/);
+});
+
+test("a lock left by a run that died does not block updates", async (t) => {
+  const home = tempHome(t);
+  await cli(t, home, ["add", "omacom/omarchy"]);
+  mkdirSync(join(home, "state", "gh-watch"), { recursive: true });
+  writeFileSync(join(home, "state", "gh-watch", "state.json.lock"), JSON.stringify({ pid: 2147483646, atMs: T }));
+  const gh = fakeGitHub();
+  await cli(t, home, [], { transport: gh, gh: ghLogin });
+  assert.ok(gh.calls.length > 0);
+});
+
+test("a run right after another keeps a second between requests", async (t) => {
+  const home = tempHome(t);
+  await cli(t, home, ["add", "omacom/omarchy"]);
+  const times = [];
+  const a = fakeGitHub((url) => { times.push(a.clock); return github(url); });
+  await cli(t, home, [], { transport: a, gh: ghLogin });
+  const firstRun = times.length;
+  await cli(t, home, ["add", "@dhh", "in", "omacom/omarchy"]);
+  const b = fakeGitHub((url) => { times.push(b.clock); return github(url); }, a.clock);
+  await cli(t, home, [], { transport: b, gh: ghLogin });
+  assert.ok(times.length > firstRun);
+  for (let i = 1; i < times.length; i++) assert.ok(times[i] - times[i - 1] >= 1000, "request " + i + " came too soon");
+});

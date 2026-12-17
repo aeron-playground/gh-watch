@@ -3,7 +3,7 @@ import {
   COLUMNS, badge, expandedItems, itemUrl, markSeen, parseRateLimit, parseTarget, searchHtmlUrl, summarize, targetText,
   targetUrl, windowSince
 } from "@gh-watch/core";
-import type { Column, ColumnSummary, State, Target, TargetState } from "@gh-watch/core";
+import type { Column, ColumnSummary, Run, State, Target, TargetState } from "@gh-watch/core";
 import { refresh, request } from "@gh-watch/github";
 import { groupTargets } from "./args.ts";
 import type { Args } from "./args.ts";
@@ -13,7 +13,8 @@ import { fail, readConfig, targetError, usage, watchedTargets } from "./common.t
 import type { Io, Paths } from "./common.ts";
 import { ago, count, cut, shortAge, style, termSafe, waitFor, windowLabel } from "./render.ts";
 import type { Style } from "./render.ts";
-import { loadState, saveState } from "./store.ts";
+import { dropLock, loadPacing, loadState, pacingPath, saveState, savePacing, takeLock } from "./store.ts";
+import type { Pacing } from "./store.ts";
 
 const EMPTY = "Not watching anything yet. Add one with: gh-watch add owner/repo\n";
 const LABELS: Record<Column, string> = { opened: "opened", merged: "merged", issues: "issue" };
@@ -21,13 +22,30 @@ const LABELS: Record<Column, string> = { opened: "opened", merged: "merged", iss
 // Updates the saved numbers if the core allows it. ok is false only when GitHub refused the login.
 async function update(io: Io, paths: Paths, args: Args, targets: Target[]): Promise<{ state: State; ok: boolean }> {
   const now = io.transport.now();
+  if (args.offline) return { state: loadState(paths.state, now), ok: true };
+  const lock = paths.state + ".lock";
+  if (!takeLock(lock, now)) {
+    io.stderr("gh-watch: another gh-watch is updating now, so these are saved numbers.\n");
+    return { state: loadState(paths.state, now), ok: true };
+  }
+  try {
+    return await updateLocked(io, paths, targets, now);
+  } finally {
+    dropLock(lock);
+  }
+}
+
+async function updateLocked(io: Io, paths: Paths, targets: Target[], now: number): Promise<{ state: State; ok: boolean }> {
   const state = loadState(paths.state, now);
-  if (args.offline) return { state, ok: true };
   if (now < state.pausedUntilMs) {
     io.stderr("gh-watch: GitHub asked us to wait, so these are saved numbers. Updates resume in " +
       waitFor(state.pausedUntilMs, now) + ".\n");
     return { state, ok: true };
   }
+  const keys = targets.map((x) => x.key);
+  const pacing = loadPacing(pacingPath(paths.state));
+  // Like the bar plugin, wait out the poll interval unless the watch list gained a target.
+  if (pacing && now < pacing.nextRefreshAtMs && keys.every((k) => pacing.keys.includes(k))) return { state, ok: true };
   const auth = await resolveToken(io);
   if (auth.source === "none") {
     io.stderr("gh-watch: not logged in, so GitHub allows 60 requests an hour. Run gh auth login for 5,000.\n");
@@ -38,9 +56,11 @@ async function update(io: Io, paths: Paths, args: Args, targets: Target[]): Prom
     io.stderr("\r\u001b[2KUpdating from GitHub: " + done + " done, " + left + " left");
   };
   const result = await refresh({ state, targets, token: auth.token, transport: io.transport,
-    onProgress: io.isTTY ? progress : undefined });
+    previous: pacing ? lastRun(pacing) : null, onProgress: io.isTTY ? progress : undefined });
   if (shown) io.stderr("\r\u001b[2K");
   saveState(paths.state, result.state);
+  savePacing(pacingPath(paths.state), { nextRefreshAtMs: result.nextRefreshAtMs, keys,
+    lastRequestMs: result.run.lastRequestMs, lastSearchMs: result.run.lastSearchMs });
   if (result.run.outcome === "auth-failed") {
     io.stderr("gh-watch: GitHub refused the login from " + sourceName(auth.source) + ". Log in again with gh auth login" +
       (auth.source === "gh" ? "" : ", or fix " + auth.source) + ".\n");
@@ -51,6 +71,11 @@ async function update(io: Io, paths: Paths, args: Args, targets: Target[]): Prom
     io.stderr("gh-watch: GitHub asked us to wait. Updates resume in " + waitFor(result.state.pausedUntilMs, io.transport.now()) + ".\n");
   }
   return { state: result.state, ok: true };
+}
+
+// The last process's request times, so this run keeps the same gaps after them.
+function lastRun(p: Pacing): Run {
+  return { jobs: [], cost: 0, pollMs: 60000, budget: null, lastRequestMs: p.lastRequestMs, lastSearchMs: p.lastSearchMs, outcome: "" };
 }
 
 function sourceName(source: TokenSource): string {
