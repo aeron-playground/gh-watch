@@ -47,7 +47,9 @@ omarchy restart shell
 2. To release, run `pnpm changeset version`, check the new version and changelog, and commit.
 3. On an Omarchy machine, run `pnpm --filter @gh-watch/core smoke:qml`. It runs the core inside Quickshell,
    which CI cannot do. It must print `QML parity: OK`.
-4. On `main`, run `pnpm changeset git-tag` and push the new tag: `git push origin @gh-watch/omarchy@<version>`.
+4. On `main`, tag only the plugin and push that tag:
+   `git tag -a @gh-watch/omarchy@<version> -m @gh-watch/omarchy@<version>`, then
+   `git push origin @gh-watch/omarchy@<version>`.
 5. The **Release Omarchy plugin** workflow builds the plugin and adds one `Release <version>` commit and a
    `v<version>` tag to [omarchy-github-watch](https://github.com/aeron-playground/omarchy-github-watch).
 6. Open a "[Verify]" issue on the [plugin marketplace](https://github.com/omacom/omarchy-plugin-marketplace)
@@ -65,8 +67,8 @@ Add `release_key.pub` as a deploy key with write access on `aeron-playground/oma
 ## Release the command line tool
 
 1. Add a changeset for `gh-watch` with `pnpm changeset`, then run `pnpm changeset version` and commit.
-2. On `main`, run `pnpm changeset git-tag`, then push only the CLI tag: `git push origin gh-watch@<version>`.
-   `git-tag` also tags the other packages; push those only when you mean to release them.
+2. On `main`, tag only the CLI and push that tag: `git tag -a gh-watch@<version> -m gh-watch@<version>`, then
+   `git push origin gh-watch@<version>`.
 3. The **Release CLI** workflow builds binaries for Linux, macOS and Windows and publishes them as a GitHub
    release, which `gh extension install` and `gh extension upgrade` read.
 

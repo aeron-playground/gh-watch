@@ -80,5 +80,13 @@ test("release steps run the QML smoke test before tagging", () => {
   const readme = readFileSync(new URL("../../../README.md", import.meta.url), "utf8");
   const steps = readme.slice(readme.indexOf("## Release the Omarchy plugin"));
   const smoke = steps.indexOf("smoke:qml");
-  assert.ok(smoke > 0 && smoke < steps.indexOf("git-tag"));
+  assert.ok(smoke > 0 && smoke < steps.indexOf("git tag -a"));
+});
+
+// changeset git-tag tags every package, and a pushed plugin tag starts a release that cannot be undone.
+test("release steps tag only the package being released", () => {
+  const readme = readFileSync(root("README.md"), "utf8");
+  assert.doesNotMatch(readme, /changeset git-tag|changeset tag|push --tags|--follow-tags/);
+  assert.match(readme, /git tag -a @gh-watch\/omarchy@<version> -m @gh-watch\/omarchy@<version>/);
+  assert.match(readme, /git tag -a gh-watch@<version> -m gh-watch@<version>/);
 });
