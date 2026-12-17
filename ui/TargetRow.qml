@@ -20,6 +20,7 @@ Item {
   property string fontFamily: Style.font.family
   property var widths: [200, 84, 84, 84, 60]
   property bool expanded: false
+  property string windowKey: "7d"
 
   signal toggleExpanded()
   signal removeRequested()
@@ -28,7 +29,7 @@ Item {
   readonly property var columns: ["opened", "merged", "issues"]
 
   readonly property real lineHeight: Style.space(26)
-  readonly property var expandedData: expanded ? Model.expandedItems(summary, 10) : ({ lines: [], more: 0 })
+  readonly property var expandedData: expanded ? Model.expandedItems(summary, 10) : ({ lines: [], more: 0, moreByColumn: {} })
   implicitHeight: lineHeight + (expanded && status === "ok" ? details.implicitHeight + Style.space(4) : 0)
 
   function nameText() {
@@ -326,28 +327,41 @@ Item {
 
     PlainText {
       visible: row.expandedData.lines.length === 0
-      text: row.strings ? row.strings.t("line.none") : ""
+      text: row.strings ? row.strings.t("line.none." + row.windowKey) : ""
       color: row.dim
       font.family: row.fontFamily
       font.pixelSize: Style.font.bodySmall
     }
 
-    PlainText {
-      visible: row.expandedData.more > 0
-      height: Style.space(22)
-      verticalAlignment: Text.AlignVCenter
-      text: row.strings ? row.strings.tn("line.more", row.expandedData.more).arg(Commons.I18n.formatNumber(row.expandedData.more)) : ""
-      color: Commons.Color.accent
-      font.family: row.fontFamily
-      font.pixelSize: Style.font.bodySmall
-      font.underline: moreMouse.containsMouse
+    // One link per column, so each opens the search that holds the hidden items.
+    Flow {
+      width: parent.width
+      spacing: Style.space(12)
 
-      MouseArea {
-        id: moreMouse
-        anchors.fill: parent
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
-        onClicked: Qt.openUrlExternally(Model.searchHtmlUrl(row.target, "opened", Model.sinceIso(row.now)))
+      Repeater {
+        model: row.columns.filter(function(c) { return row.expandedData.moreByColumn[c] !== undefined })
+
+        PlainText {
+          id: moreLink
+          required property string modelData
+          readonly property var more: row.expandedData.moreByColumn[modelData]
+          height: Style.space(22)
+          verticalAlignment: Text.AlignVCenter
+          text: row.strings ? row.strings.tn("line.more." + modelData, more.count)
+            .arg(Commons.I18n.formatNumber(more.count) + (more.lowerBound ? "+" : "")) : ""
+          color: Commons.Color.accent
+          font.family: row.fontFamily
+          font.pixelSize: Style.font.bodySmall
+          font.underline: moreMouse.containsMouse
+
+          MouseArea {
+            id: moreMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: Qt.openUrlExternally(Model.searchHtmlUrl(row.target, moreLink.modelData, Model.windowSince(row.windowKey, row.now)))
+          }
+        }
       }
     }
   }

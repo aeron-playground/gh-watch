@@ -29,6 +29,7 @@ Panel {
   readonly property int waitSeconds: Math.max(0, Math.ceil((Math.max(watch.nextRefreshAtMs, watch.pausedUntilMs) - now) / 1000))
   readonly property bool paused: watch.pausedUntilMs > now
   property var expandedKeys: ({})
+  property var lastRemoved: null
 
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
@@ -61,7 +62,24 @@ Panel {
   }
 
   function removeTarget(key) {
-    writeSettings({ targets: Model.removeTarget(currentTargets(), key) })
+    var list = currentTargets()
+    for (var i = 0; i < list.length; i++) {
+      var p = Model.parseTarget(list[i])
+      if (p.ok && p.target.key === key) { lastRemoved = { text: list[i], index: i }; undoTimer.restart() }
+    }
+    writeSettings({ targets: Model.removeTarget(list, key) })
+  }
+
+  function undoRemove() {
+    if (!lastRemoved) return
+    writeSettings({ targets: Model.restoreTarget(currentTargets(), lastRemoved.text, lastRemoved.index) })
+    lastRemoved = null
+  }
+
+  Timer {
+    id: undoTimer
+    interval: 8000
+    onTriggered: root.lastRemoved = null
   }
 
   function toggleExpanded(key) {
@@ -226,6 +244,16 @@ Panel {
 
           PlainText {
             width: parent.width
+            visible: watch.state.lastSeenMs > 0 && watch.state.lastSeenMs < root.coarseNow - 7 * 86400000
+            text: tr.t("panel.seenOld")
+            color: root.dim
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.bodySmall
+            wrapMode: Text.WordWrap
+          }
+
+          PlainText {
+            width: parent.width
             visible: watch.targets.length === 0
             text: tr.t("panel.empty")
             color: root.dim
@@ -271,8 +299,27 @@ Panel {
               fontFamily: root.fontFamily
               widths: root.widths
               expanded: root.expandedKeys[modelData.key] === true
+              windowKey: root.windowKey
               onToggleExpanded: root.toggleExpanded(modelData.key)
               onRemoveRequested: root.removeTarget(modelData.key)
+            }
+          }
+
+          Row {
+            visible: root.lastRemoved !== null
+            spacing: Style.space(8)
+
+            PlainText {
+              anchors.verticalCenter: parent.verticalCenter
+              text: root.lastRemoved ? tr.t("panel.removed").arg(root.lastRemoved.text) : ""
+              color: root.dim
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.bodySmall
+            }
+
+            Button {
+              text: tr.t("button.undo")
+              onClicked: root.undoRemove()
             }
           }
 
@@ -295,6 +342,7 @@ Panel {
             authMode: watch.authMode
             waitSeconds: root.waitSeconds
             paused: root.paused
+            authRejected: watch.authRejected
           }
         }
       }

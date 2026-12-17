@@ -31,7 +31,7 @@
   "footer.budget": "GitHub budget: %1 / %2 left this hour",
   "footer.cost": "last refresh cost %1",
   "footer.next": "next refresh allowed in %1s",
-  "footer.paused": "GitHub asked us to wait: paused for %1s",
+  "footer.paused": "Rate limit reached: paused for %1s",
   "footer.noLogin": "Not logged in: 60 requests/hour. Log in with `gh auth login` for more.",
   "prompt.autoRefresh": "Check GitHub every 30 min in the background?",
   "prompt.yes": "Yes",
@@ -48,9 +48,22 @@
   "tag.issues": "ISS",
   "line.opened": "opened %1",
   "line.merged": "merged %1 · opened %2",
-  "line.none": "Nothing in the last 7 days.",
-  "line.more": {
-    "one": "… %1 more · open all on GitHub",
-    "other": "… %1 more · open all on GitHub"
-  }
+  "line.none.24h": "Nothing in the last 24 hours.",
+  "line.none.7d": "Nothing in the last 7 days.",
+  "line.more.opened": {
+    "one": "%1 more opened PR on GitHub ↗",
+    "other": "%1 more opened PRs on GitHub ↗"
+  },
+  "line.more.merged": {
+    "one": "%1 more merged PR on GitHub ↗",
+    "other": "%1 more merged PRs on GitHub ↗"
+  },
+  "line.more.issues": {
+    "one": "%1 more issue on GitHub ↗",
+    "other": "%1 more issues on GitHub ↗"
+  },
+  "panel.seenOld": "Mark seen was pressed over 7 days ago, so the whole week counts as new.",
+  "panel.removed": "Removed %1.",
+  "button.undo": "Undo",
+  "footer.authRejected": "GitHub rejected the login. Run `gh auth login` again, or replace the token file."
 }
