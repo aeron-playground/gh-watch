@@ -7,6 +7,8 @@ See what is happening on GitHub for the repos and people you care about, whereve
 | Folder | What it is |
 |---|---|
 | `packages/core` | Shared logic: watch targets, request planning, rate limits, counts. No I/O. |
+| `packages/github` | Sends the core's requests with `fetch`, at the pace the core sets. For Node, browsers and mobile. |
+| `apps/cli` | The `gh-watch` command line tool, also a `gh` extension. |
 | `apps/omarchy` | The [Omarchy](https://omarchy.org) bar widget, released to [omarchy-github-watch](https://github.com/aeron-playground/omarchy-github-watch). |
 | `packaging/aur` | The Arch (AUR) recipe for the Omarchy plugin. |
 
@@ -16,6 +18,17 @@ See what is happening on GitHub for the repos and people you care about, whereve
 pnpm install
 pnpm test
 ```
+
+## Use the command line tool
+
+```
+gh extension install aeron-playground/gh-watch
+gh watch add cli/cli
+gh watch
+```
+
+Or download a binary from [Releases](https://github.com/aeron-playground/gh-watch/releases), or run
+`pnpm build` here and use `node apps/cli/dist/gh-watch.mjs`. See [apps/cli](apps/cli/README.md).
 
 ## Try the Omarchy plugin from this repo
 
@@ -48,6 +61,17 @@ ssh-keygen -t ed25519 -N "" -C gh-watch-release -f release_key
 
 Add `release_key.pub` as a deploy key with write access on `aeron-playground/omarchy-github-watch`, save
 `release_key` as the `OMARCHY_RELEASE_DEPLOY_KEY` secret on `aeron-playground/gh-watch`, then delete both files.
+
+## Release the command line tool
+
+1. Add a changeset for `gh-watch` with `pnpm changeset`, then run `pnpm changeset version` and commit.
+2. On `main`, run `pnpm changeset git-tag`, then push only the CLI tag: `git push origin gh-watch@<version>`.
+   `git-tag` also tags the other packages; push those only when you mean to release them.
+3. The **Release CLI** workflow builds binaries for Linux, macOS and Windows and publishes them as a GitHub
+   release, which `gh extension install` and `gh extension upgrade` read.
+
+A changeset that bumps a package must also bump every package that depends on it, because each app ships its
+own copy. The tests check this.
 
 ## Arch package
 
