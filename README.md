@@ -25,7 +25,7 @@ Hover a row and click ✕ to stop watching it. **Undo** shows for 8 seconds.
 ## Install
 
 ```
-omarchy plugin add https://github.com/aeron-gh/omarchy-github-watch --enable
+omarchy plugin add https://github.com/aeron-playground/omarchy-github-watch --enable
 ```
 
 Update later with `omarchy plugin update aeron-gh.github-watch`.
