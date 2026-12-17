@@ -1,5 +1,5 @@
 {
-  "name": "gh-watch",
+  "name": "gh-watch-workspace",
   "private": true,
   "packageManager": "pnpm@12.29.0",
   "engines": {

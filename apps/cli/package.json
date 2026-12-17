@@ -1,0 +1,29 @@
+{
+  "name": "gh-watch",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Counts of new PRs and issues for the GitHub repos and people you watch",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "gh-watch": "dist/gh-watch.mjs"
+  },
+  "files": [
+    "dist/gh-watch.mjs"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/",
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "@gh-watch/core": "workspace:*",
+    "@gh-watch/github": "workspace:*",
+    "@types/node": "22.20.8",
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2"
+  }
+}
