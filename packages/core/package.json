@@ -4,13 +4,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/index.js --bundle --format=esm --target=es2016 --outfile=dist/core.mjs",
-    "test": "node --test tests/"
+    "build": "esbuild src/index.ts --bundle --format=esm --target=es2016 --outfile=dist/core.mjs",
+    "test": "node --test tests/",
+    "typecheck": "tsc -p ."
   },
   "exports": {
     ".": "./dist/core.mjs"
   },
   "devDependencies": {
-    "esbuild": "0.28.2"
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2"
   }
 }
