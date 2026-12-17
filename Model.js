@@ -419,3 +419,94 @@ function clearPause(state) {
   out.backoffMs = 0
   return out
 }
+
+function eventTime(item, column) {
+  return column === "merged" ? item.mergedMs : item.createdMs
+}
+
+// Search sorts merged by update time, so that is what bounds what we fetched.
+function sortTime(item, column) {
+  return column === "merged" ? item.updatedMs : item.createdMs
+}
+
+// Items in [startMs, now] and whether the count is exact or only a floor.
+function countRange(col, column, startMs, nowMs) {
+  var matching = []
+  var minSort = Infinity
+  for (var i = 0; i < col.items.length; i++) {
+    var it = col.items[i]
+    var t = eventTime(it, column)
+    if (t !== null && t >= startMs) matching.push(it)
+    minSort = Math.min(minSort, sortTime(it, column))
+  }
+  var fetchedAll = col.total <= col.items.length
+  if (!fetchedAll && startMs <= nowMs - WINDOW_MS) return { count: col.total, lowerBound: false, items: matching }
+  return { count: matching.length, lowerBound: !fetchedAll && !(minSort < startMs), items: matching }
+}
+
+function authorCounts(items) {
+  var counts = {}
+  for (var i = 0; i < items.length; i++) counts[items[i].author] = (counts[items[i].author] || 0) + 1
+  var out = []
+  for (var login in counts) out.push({ login: login, count: counts[login] })
+  out.sort(function(a, b) { return b.count - a.count || (a.login < b.login ? -1 : a.login > b.login ? 1 : 0) })
+  return out
+}
+
+function seenStart(lastSeenMs, nowMs) {
+  return Math.max(lastSeenMs || 0, nowMs - WINDOW_MS)
+}
+
+function summarize(targetState, window, lastSeenMs, nowMs) {
+  var start = window === "24h" ? nowMs - 24 * 3600000 : nowMs - WINDOW_MS
+  var newStart = seenStart(lastSeenMs, nowMs)
+  var out = { lastMs: 0, seenCapped: (lastSeenMs || 0) < nowMs - WINDOW_MS }
+  for (var i = 0; i < COLUMNS.length; i++) {
+    var c = COLUMNS[i]
+    var col = targetState && targetState.columns ? targetState.columns[c] : null
+    if (!col) {
+      out[c] = { count: 0, lowerBound: false, newCount: 0, newLowerBound: false, authors: [], items: [], missing: true }
+      continue
+    }
+    var shown = countRange(col, c, start, nowMs)
+    var fresh = countRange(col, c, newStart, nowMs)
+    var items = shown.items.slice().sort(function(a, b) { return eventTime(b, c) - eventTime(a, c) })
+    for (var j = 0; j < col.items.length; j++) {
+      var t = eventTime(col.items[j], c)
+      if (t !== null && t > out.lastMs) out.lastMs = t
+    }
+    out[c] = { count: shown.count, lowerBound: shown.lowerBound, newCount: fresh.count, newLowerBound: fresh.lowerBound,
+      authors: authorCounts(shown.items), items: items, missing: false }
+  }
+  return out
+}
+
+// New items since Mark seen, each URL once, across every watched target and column.
+function badge(state, targets, lastSeenMs, nowMs) {
+  var start = seenStart(lastSeenMs, nowMs)
+  var seen = {}
+  var count = 0
+  var lowerBound = false
+  for (var i = 0; i < targets.length; i++) {
+    var ts = state.targets ? state.targets[targets[i].key] : null
+    if (!ts) continue
+    for (var j = 0; j < COLUMNS.length; j++) {
+      var col = ts.columns[COLUMNS[j]]
+      if (!col) continue
+      var r = countRange(col, COLUMNS[j], start, nowMs)
+      if (r.lowerBound || r.count > r.items.length) lowerBound = true
+      for (var k = 0; k < r.items.length; k++) {
+        if (!seen[r.items[k].url]) { seen[r.items[k].url] = true; count++ }
+      }
+    }
+  }
+  return { count: count, lowerBound: lowerBound }
+}
+
+function ageParts(ms, nowMs) {
+  var diff = Math.max(0, nowMs - ms)
+  if (diff < 60000) return { n: 0, unit: "now" }
+  if (diff < 3600000) return { n: Math.floor(diff / 60000), unit: "m" }
+  if (diff < 48 * 3600000) return { n: Math.floor(diff / 3600000), unit: "h" }
+  return { n: Math.floor(diff / (24 * 3600000)), unit: "d" }
+}
