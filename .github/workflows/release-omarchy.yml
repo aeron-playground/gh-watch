@@ -1,0 +1,62 @@
+name: Release Omarchy plugin
+
+on:
+  push:
+    tags:
+      - "@gh-watch/omarchy@*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-omarchy
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+
+      - name: Check the tag matches the plugin version
+        id: version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG##*@}"
+          built=$(node -p 'require("./apps/omarchy/dist/manifest.json").version')
+          if [ "$version" != "$built" ]; then
+            echo "Tag $TAG does not match the built manifest version $built"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        with:
+          repository: aeron-playground/omarchy-github-watch
+          ssh-key: ${{ secrets.OMARCHY_RELEASE_DEPLOY_KEY }}
+          path: release
+          fetch-depth: 0
+
+      - name: Commit the release
+        run: |
+          git -C release config user.name "github-actions[bot]"
+          git -C release config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          bash apps/omarchy/scripts/sync-release.sh apps/omarchy/dist release
+
+      - name: Push the release
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if git -C release rev-parse --quiet --verify "refs/tags/v$VERSION" >/dev/null; then
+            git -C release push --atomic origin HEAD:main "v$VERSION"
+          else
+            echo "Nothing to push"
+          fi
