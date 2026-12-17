@@ -8,6 +8,7 @@ See what is happening on GitHub for the repos and people you care about, whereve
 |---|---|
 | `packages/core` | Shared logic: watch targets, request planning, rate limits, counts. No I/O. |
 | `apps/omarchy` | The [Omarchy](https://omarchy.org) bar widget, released to [omarchy-github-watch](https://github.com/aeron-playground/omarchy-github-watch). |
+| `packaging/aur` | The Arch (AUR) recipe for the Omarchy plugin. |
 
 ## Develop
 
@@ -45,3 +46,14 @@ ssh-keygen -t ed25519 -N "" -C gh-watch-release -f release_key
 
 Add `release_key.pub` as a deploy key with write access on `aeron-playground/omarchy-github-watch`, save
 `release_key` as the `OMARCHY_RELEASE_DEPLOY_KEY` secret on `aeron-playground/gh-watch`, then delete both files.
+
+## Arch package
+
+`packaging/aur` holds the AUR recipe for the Omarchy plugin. Until it is on the AUR, build and install it
+from a clone:
+
+```
+cd packaging/aur
+makepkg -si
+omarchy-github-watch-setup
+```

@@ -1,0 +1,29 @@
+# Maintainer: aeron-gh
+
+pkgname=omarchy-github-watch
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Omarchy bar widget: watch GitHub repos and people at a glance"
+arch=('any')
+url="https://github.com/aeron-playground/omarchy-github-watch"
+license=('MIT')
+depends=('omarchy' 'curl' 'jq' 'coreutils')
+optdepends=('github-cli: use your gh login for 5000 requests an hour')
+install="$pkgname.install"
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"
+        "$pkgname-setup")
+sha256sums=('aaaa41e23f4a0be3ad40446f275b2bfeeede131e4026945759f73522f02e0266'
+            '056cf73690bcc806fb106b29a9ee2a04552a31f8e7f29a454d13192995a84419')
+
+package() {
+  cd "$pkgname-$pkgver"
+  local dest="$pkgdir/usr/share/$pkgname"
+  # Every plugin file in the release, so new files need no change here.
+  while IFS= read -r -d '' f; do
+    install -Dm644 "$f" "$dest/${f#./}"
+  done < <(find . -type f \( -name '*.qml' -o -name '*.js' -o -name '*.mjs' -o -name '*.json' \) \
+    -not -path './tests/*' -print0)
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm755 "$srcdir/$pkgname-setup" "$pkgdir/usr/bin/$pkgname-setup"
+}

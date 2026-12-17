@@ -1,0 +1,11 @@
+post_install() {
+  echo "==> To add GitHub Watch to your bar, run: omarchy-github-watch-setup"
+}
+
+post_upgrade() {
+  echo "==> Run 'omarchy restart shell' to load the new GitHub Watch."
+}
+
+post_remove() {
+  echo "==> If you added it to your bar, also run: omarchy plugin remove aeron-gh.github-watch"
+}
