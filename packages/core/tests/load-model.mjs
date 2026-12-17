@@ -1,10 +1,6 @@
-import { readFileSync } from "node:fs";
-import vm from "node:vm";
+import * as Core from "../dist/core.mjs";
 
-// Model.js is a QML JS file, not a module, so run it in a sandbox and read its globals.
+// Tests run against the built bundle, the same file the plugin ships.
 export function loadModel() {
-  const source = readFileSync(new URL("../src/index.js", import.meta.url), "utf8");
-  const context = vm.createContext({});
-  vm.runInContext(source, context, { filename: "index.js" });
-  return context;
+  return Core;
 }

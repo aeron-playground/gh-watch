@@ -1,21 +1,21 @@
 // Pure logic for the GitHub watch plugin: no QML, no I/O, so it also runs in node and other apps.
 
-var MAX_TARGETS = 20
-var USER_RE = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/
-var REPO_RE = /^[A-Za-z0-9._-]{1,100}$/
-var COLUMNS = ["opened", "merged", "issues"]
+export const MAX_TARGETS = 20
+export const USER_RE = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/
+export const REPO_RE = /^[A-Za-z0-9._-]{1,100}$/
+export const COLUMNS = ["opened", "merged", "issues"]
 
-function validUser(name) {
+export function validUser(name) {
   return USER_RE.test(String(name || ""))
 }
 
-function validRepo(name) {
+export function validRepo(name) {
   var s = String(name || "")
   return REPO_RE.test(s) && s !== "." && s !== ".."
 }
 
 // "owner/repo" -> {owner, repo} or an error code.
-function parseRepoPart(text) {
+export function parseRepoPart(text) {
   var parts = text.split("/")
   if (parts.length !== 2) return { error: "format" }
   if (!validUser(parts[0])) return { error: "user" }
@@ -23,7 +23,7 @@ function parseRepoPart(text) {
   return { owner: parts[0], repo: parts[1] }
 }
 
-function parseTarget(text) {
+export function parseTarget(text) {
   var s = String(text || "").replace(/\s+/g, " ").trim()
   if (s === "") return { ok: false, error: "empty" }
 
@@ -52,13 +52,13 @@ function parseTarget(text) {
 }
 
 // The text form stored in settings, with the user's casing kept.
-function targetText(target) {
+export function targetText(target) {
   if (target.kind === "user") return "@" + target.user
   if (target.kind === "user-in-repo") return "@" + target.user + " in " + target.owner + "/" + target.repo
   return target.owner + "/" + target.repo
 }
 
-function addTarget(list, text) {
+export function addTarget(list, text) {
   var parsed = parseTarget(text)
   if (!parsed.ok) return parsed
   var current = list || []
@@ -71,7 +71,7 @@ function addTarget(list, text) {
 }
 
 // Reuses addTarget's checks, then moves the entry back to where it was.
-function restoreTarget(list, text, index) {
+export function restoreTarget(list, text, index) {
   var added = addTarget(list, text)
   if (!added.ok) return (list || []).slice()
   var out = added.list.slice(0, -1)
@@ -79,7 +79,7 @@ function restoreTarget(list, text, index) {
   return out
 }
 
-function removeTarget(list, key) {
+export function removeTarget(list, key) {
   var out = []
   var current = list || []
   for (var i = 0; i < current.length; i++) {
@@ -89,12 +89,12 @@ function removeTarget(list, key) {
   return out
 }
 
-function checkPath(target) {
+export function checkPath(target) {
   if (target.kind === "user") return "/users/" + target.user + "/events/public?per_page=1"
   return "/repos/" + target.owner + "/" + target.repo + "/events?per_page=1"
 }
 
-function searchQuery(target, column, sinceIso) {
+export function searchQuery(target, column, sinceIso) {
   var terms = []
   if (target.kind !== "user") terms.push("repo:" + target.owner + "/" + target.repo)
   if (target.kind !== "repo") terms.push("author:" + target.user)
@@ -105,42 +105,42 @@ function searchQuery(target, column, sinceIso) {
   return terms.join(" ")
 }
 
-function searchPath(target, column, sinceIso) {
+export function searchPath(target, column, sinceIso) {
   var sort = column === "merged" ? "updated" : "created"
   return "/search/issues?q=" + encodeURIComponent(searchQuery(target, column, sinceIso)) +
     "&sort=" + sort + "&order=desc&per_page=100"
 }
 
-function targetUrl(target) {
+export function targetUrl(target) {
   if (target.kind === "user") return "https://github.com/" + target.user
   var base = "https://github.com/" + target.owner + "/" + target.repo
   if (target.kind === "user-in-repo") return base + "/pulls?q=" + encodeURIComponent("author:" + target.user.toLowerCase())
   return base
 }
 
-function searchHtmlUrl(target, column, sinceIso) {
+export function searchHtmlUrl(target, column, sinceIso) {
   return "https://github.com/search?q=" + encodeURIComponent(searchQuery(target, column, sinceIso)) + "&type=issues"
 }
 
-var MAX_TITLE = 200
-var MAX_LOGIN = 39
-var ETAG_RE = /^(W\/)?"[^"\r\n]{1,200}"$/
-var API_REPO_RE = /^https:\/\/api\.github\.com\/repos\/([^\/]+)\/([^\/]+)$/
+export const MAX_TITLE = 200
+export const MAX_LOGIN = 39
+export const ETAG_RE = /^(W\/)?"[^"\r\n]{1,200}"$/
+export const API_REPO_RE = /^https:\/\/api\.github\.com\/repos\/([^\/]+)\/([^\/]+)$/
 
 // Cuts control chars and newlines so one item always stays one line.
-function sanitizeText(value, maxLen) {
+export function sanitizeText(value, maxLen) {
   if (value === null || value === undefined) return ""
   var s = String(value).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim()
   if (s.length > maxLen) s = s.slice(0, maxLen - 1) + "\u2026"
   return s
 }
 
-function validEtag(s) {
+export function validEtag(s) {
   return ETAG_RE.test(String(s || ""))
 }
 
 // Parses `gh api -i` or `curl -i` output; gh mixes LF and CRLF line ends.
-function parseHttpResponse(raw, maxBytes) {
+export function parseHttpResponse(raw, maxBytes) {
   var text = String(raw || "")
   if (text.trim() === "") return { ok: false, error: "no-response" }
   if (text.length > maxBytes) return { ok: false, error: "too-large" }
@@ -169,20 +169,20 @@ function parseHttpResponse(raw, maxBytes) {
   }
 }
 
-function pollIntervalMs(headers, prevMs) {
+export function pollIntervalMs(headers, prevMs) {
   var raw = headers ? headers["x-poll-interval"] : undefined
   if (raw !== undefined && /^\d+$/.test(String(raw)) && parseInt(raw, 10) > 0) return parseInt(raw, 10) * 1000
   return prevMs > 0 ? prevMs : 60000
 }
 
-function isRateLimited(status, headers, bodyText) {
+export function isRateLimited(status, headers, bodyText) {
   var h = headers || {}
   if (status === 429) return true
   if (status !== 403) return false
   return h["retry-after"] !== undefined || h["x-ratelimit-remaining"] === "0" || /rate limit/i.test(String(bodyText || ""))
 }
 
-function nextPause(status, headers, bodyText, prevBackoffMs, nowMs) {
+export function nextPause(status, headers, bodyText, prevBackoffMs, nowMs) {
   if (!isRateLimited(status, headers, bodyText)) return null
   var h = headers || {}
   var retry = parseInt(h["retry-after"], 10)
@@ -196,14 +196,14 @@ function nextPause(status, headers, bodyText, prevBackoffMs, nowMs) {
   return { pausedUntilMs: nowMs + backoff, backoffMs: backoff }
 }
 
-function rateBucket(b) {
+export function rateBucket(b) {
   if (!b || typeof b !== "object") return null
   var limit = Number(b.limit), remaining = Number(b.remaining), used = Number(b.used), reset = Number(b.reset)
   if ([limit, remaining, used, reset].some(isNaN)) return null
   return { limit: limit, remaining: remaining, used: used, resetMs: reset * 1000 }
 }
 
-function parseRateLimit(body) {
+export function parseRateLimit(body) {
   var res = body && body.resources
   var core = rateBucket(res && res.core)
   var search = rateBucket(res && res.search)
@@ -211,13 +211,13 @@ function parseRateLimit(body) {
   return { core: core, search: search }
 }
 
-function parseTime(s) {
+export function parseTime(s) {
   var ms = Date.parse(String(s || ""))
   return isNaN(ms) ? null : ms
 }
 
 // Search items -> small bounded records; links are rebuilt, never copied from the response.
-function normalizeItems(body, max) {
+export function normalizeItems(body, max) {
   var out = []
   var items = body && body.items
   if (!items || typeof items.length !== "number") return out
@@ -247,43 +247,43 @@ function normalizeItems(body, max) {
   return out
 }
 
-var STATE_VERSION = 1
-var STALE_MS = 3600000
-var WINDOW_MS = 7 * 24 * 3600000
-var MAX_ITEMS = 100
+export const STATE_VERSION = 1
+export const STALE_MS = 3600000
+export const WINDOW_MS = 7 * 24 * 3600000
+export const MAX_ITEMS = 100
 
-function emptyState() {
+export function emptyState() {
   return { version: STATE_VERSION, lastSeenMs: 0, updatedMs: 0, pausedUntilMs: 0, backoffMs: 0, targets: {} }
 }
 
-function newTargetState() {
+export function newTargetState() {
   return { etag: "", pollMs: 60000, nextAllowedMs: 0, notFound: 0, status: "ok", error: "", movedTo: "",
     columns: { opened: null, merged: null, issues: null } }
 }
 
-function clone(x) {
+export function clone(x) {
   return JSON.parse(JSON.stringify(x))
 }
 
-function num(x, fallback) {
+export function num(x, fallback) {
   var n = Number(x)
   return typeof x === "number" && isFinite(n) ? n : fallback
 }
 
-function validItem(it) {
+export function validItem(it) {
   if (!it || typeof it !== "object" || itemUrl(it) === "") return false
   if (typeof it.title !== "string" || typeof it.author !== "string" || typeof it.repo !== "string") return false
   if (!(it.number > 0) || !isFinite(it.createdMs) || !isFinite(it.updatedMs)) return false
   return it.mergedMs === null || isFinite(it.mergedMs)
 }
 
-function loadColumn(c) {
+export function loadColumn(c) {
   if (!c || typeof c !== "object" || !(Array.isArray(c.items))) return null
   return { total: num(c.total, 0), items: c.items.filter(validItem).slice(0, MAX_ITEMS),
     searchedMs: num(c.searchedMs, 0), incomplete: c.incomplete === true }
 }
 
-function loadTargetState(t) {
+export function loadTargetState(t) {
   var out = newTargetState()
   if (!t || typeof t !== "object") return out
   out.etag = validEtag(t.etag) ? t.etag : ""
@@ -299,7 +299,7 @@ function loadTargetState(t) {
 }
 
 // Loads the state file; anything broken becomes empty, but a running pause is always kept.
-function parseState(text, nowMs) {
+export function parseState(text, nowMs) {
   var data = null
   try { data = JSON.parse(String(text || "")) } catch (e) { data = null }
   var state = emptyState()
@@ -325,11 +325,11 @@ function parseState(text, nowMs) {
   return state
 }
 
-function serializeState(state) {
+export function serializeState(state) {
   return JSON.stringify(state)
 }
 
-function pruneState(state, keys) {
+export function pruneState(state, keys) {
   var out = clone(state)
   out.targets = {}
   for (var i = 0; i < keys.length; i++) if (state.targets[keys[i]]) out.targets[keys[i]] = clone(state.targets[keys[i]])
@@ -338,19 +338,19 @@ function pruneState(state, keys) {
 
 // GitHub search wants seconds, not milliseconds, in the date.
 // GitHub search dates take whole seconds.
-function isoSeconds(ms) {
+export function isoSeconds(ms) {
   return new Date(ms).toISOString().replace(/\.\d{3}Z$/, "Z")
 }
 
-function sinceIso(nowMs) {
+export function sinceIso(nowMs) {
   return isoSeconds(nowMs - WINDOW_MS)
 }
 
-function windowSince(windowKey, nowMs) {
+export function windowSince(windowKey, nowMs) {
   return isoSeconds(nowMs - (windowKey === "24h" ? 86400000 : WINDOW_MS))
 }
 
-function staleColumns(ts, nowMs) {
+export function staleColumns(ts, nowMs) {
   var out = []
   for (var i = 0; i < COLUMNS.length; i++) {
     var c = ts.columns[COLUMNS[i]]
@@ -359,7 +359,7 @@ function staleColumns(ts, nowMs) {
   return out
 }
 
-function searchJobs(target, columns, nowMs) {
+export function searchJobs(target, columns, nowMs) {
   var since = sinceIso(nowMs)
   var jobs = []
   for (var i = 0; i < columns.length; i++) {
@@ -368,7 +368,7 @@ function searchJobs(target, columns, nowMs) {
   return jobs
 }
 
-function planRefresh(state, targets, force, nowMs) {
+export function planRefresh(state, targets, force, nowMs) {
   var out = clone(state)
   var jobs = []
   for (var i = 0; i < targets.length; i++) {
@@ -383,7 +383,7 @@ function planRefresh(state, targets, force, nowMs) {
   return { state: out, jobs: jobs }
 }
 
-function applyCheck(state, target, resp, nowMs) {
+export function applyCheck(state, target, resp, nowMs) {
   if (!state.targets[target.key]) return { state: state, jobs: [] }
   var out = clone(state)
   var ts = out.targets[target.key]
@@ -425,16 +425,16 @@ function applyCheck(state, target, resp, nowMs) {
   return { state: out, jobs: searchJobs(target, columns, nowMs) }
 }
 
-function movedName(name) {
+export function movedName(name) {
   var s = String(name || "")
   return parseRepoPart(s).error ? "" : s
 }
 
-function feedRepoName(body) {
+export function feedRepoName(body) {
   return Array.isArray(body) && body.length > 0 && body[0] && body[0].repo ? movedName(body[0].repo.name) : ""
 }
 
-function applySearch(state, target, column, resp, nowMs) {
+export function applySearch(state, target, column, resp, nowMs) {
   if (!state.targets[target.key]) return state
   var out = clone(state)
   var ts = out.targets[target.key]
@@ -451,14 +451,14 @@ function applySearch(state, target, column, resp, nowMs) {
   return out
 }
 
-function markUpdated(state, nowMs) {
+export function markUpdated(state, nowMs) {
   var out = clone(state)
   out.updatedMs = nowMs
   return out
 }
 
 // Searches that never ran leave old numbers, so their targets must search on the next refresh.
-function dropSearches(state, jobs) {
+export function dropSearches(state, jobs) {
   var out = clone(state)
   for (var i = 0; i < jobs.length; i++) {
     if (jobs[i].type === "search" && out.targets[jobs[i].key]) out.targets[jobs[i].key].etag = ""
@@ -467,13 +467,13 @@ function dropSearches(state, jobs) {
 }
 
 // Counts what GitHub charges: a 304 and our own rate_limit calls are free.
-function requestCost(job, resp) {
+export function requestCost(job, resp) {
   if (!resp || !resp.ok || job.type === "rate" || resp.status === 304) return 0
   return 1
 }
 
 // A good answer that used the last request: wait for the reset, not for a 403.
-function exhaustedPause(resp, nowMs) {
+export function exhaustedPause(resp, nowMs) {
   if (!resp || !resp.ok || resp.status < 200 || resp.status > 299) return null
   var h = resp.headers || {}
   var reset = parseInt(h["x-ratelimit-reset"], 10)
@@ -481,16 +481,16 @@ function exhaustedPause(resp, nowMs) {
   return { pausedUntilMs: reset * 1000 > nowMs ? reset * 1000 : nowMs + 60000, backoffMs: 0 }
 }
 
-function liveJobs(jobs, keys) {
+export function liveJobs(jobs, keys) {
   return jobs.filter(function(j) { return j.type === "rate" || keys.indexOf(j.key) !== -1 })
 }
 
-function isAuthFailure(resp) {
+export function isAuthFailure(resp) {
   return !!(resp && resp.ok && resp.status === 401)
 }
 
 // Refills the local search count when GitHub's minute window has passed; else says how long to wait.
-function searchBudgetGate(budget, nowMs) {
+export function searchBudgetGate(budget, nowMs) {
   if (!budget || !budget.search) return { budget: budget, pauseUntilMs: 0 }
   var b = clone(budget)
   if (nowMs >= b.search.resetMs) {
@@ -500,37 +500,37 @@ function searchBudgetGate(budget, nowMs) {
   return { budget: b, pauseUntilMs: b.search.remaining < 3 ? b.search.resetMs : 0 }
 }
 
-function markSeen(state, nowMs) {
+export function markSeen(state, nowMs) {
   var out = clone(state)
   out.lastSeenMs = nowMs
   return out
 }
 
-function applyPause(state, pause) {
+export function applyPause(state, pause) {
   var out = clone(state)
   out.pausedUntilMs = pause.pausedUntilMs
   out.backoffMs = pause.backoffMs
   return out
 }
 
-function clearPause(state) {
+export function clearPause(state) {
   var out = clone(state)
   out.pausedUntilMs = 0
   out.backoffMs = 0
   return out
 }
 
-function eventTime(item, column) {
+export function eventTime(item, column) {
   return column === "merged" ? item.mergedMs : item.createdMs
 }
 
 // Search sorts merged by update time, so that is what bounds what we fetched.
-function sortTime(item, column) {
+export function sortTime(item, column) {
   return column === "merged" ? item.updatedMs : item.createdMs
 }
 
 // Items in [startMs, now] and whether the count is exact or only a floor.
-function countRange(col, column, startMs, nowMs) {
+export function countRange(col, column, startMs, nowMs) {
   var matching = []
   var minSort = Infinity
   for (var i = 0; i < col.items.length; i++) {
@@ -546,7 +546,7 @@ function countRange(col, column, startMs, nowMs) {
   return { count: matching.length, lowerBound: incomplete || (!fetchedAll && !(minSort < startMs)), items: matching }
 }
 
-function authorCounts(items) {
+export function authorCounts(items) {
   var counts = {}
   for (var i = 0; i < items.length; i++) counts[items[i].author] = (counts[items[i].author] || 0) + 1
   var out = []
@@ -555,11 +555,11 @@ function authorCounts(items) {
   return out
 }
 
-function seenStart(lastSeenMs, nowMs) {
+export function seenStart(lastSeenMs, nowMs) {
   return Math.max(lastSeenMs || 0, nowMs - WINDOW_MS)
 }
 
-function summarize(targetState, window, lastSeenMs, nowMs) {
+export function summarize(targetState, window, lastSeenMs, nowMs) {
   var start = window === "24h" ? nowMs - 24 * 3600000 : nowMs - WINDOW_MS
   var newStart = seenStart(lastSeenMs, nowMs)
   var out = { lastMs: 0, seenCapped: (lastSeenMs || 0) < nowMs - WINDOW_MS }
@@ -584,7 +584,7 @@ function summarize(targetState, window, lastSeenMs, nowMs) {
 }
 
 // New items since Mark seen, each URL once, across every watched target and column.
-function badge(state, targets, lastSeenMs, nowMs) {
+export function badge(state, targets, lastSeenMs, nowMs) {
   var start = seenStart(lastSeenMs, nowMs)
   var seen = {}
   var count = 0
@@ -605,7 +605,7 @@ function badge(state, targets, lastSeenMs, nowMs) {
   return { count: count, lowerBound: lowerBound }
 }
 
-function ageParts(ms, nowMs) {
+export function ageParts(ms, nowMs) {
   var diff = Math.max(0, nowMs - ms)
   if (diff < 60000) return { n: 0, unit: "now" }
   if (diff < 3600000) return { n: Math.floor(diff / 60000), unit: "m" }
@@ -614,13 +614,13 @@ function ageParts(ms, nowMs) {
 }
 
 // The only way an item link reaches the browser.
-function itemUrl(item) {
+export function itemUrl(item) {
   var url = item && typeof item.url === "string" ? item.url : ""
   return url.indexOf("https://github.com/") === 0 ? url : ""
 }
 
 // One newest-first list across the three columns for an expanded row.
-function expandedItems(summary, max) {
+export function expandedItems(summary, max) {
   var lines = []
   var total = 0
   if (!summary) return { lines: lines, more: 0 }
