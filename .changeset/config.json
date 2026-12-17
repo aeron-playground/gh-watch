@@ -1,0 +1,18 @@
+{
+  "changelog": "@changesets/cli/changelog",
+  "commit": false,
+  "access": "restricted",
+  "baseBranch": "main",
+  "fixed": [
+    [
+      "@gh-watch/core",
+      "@gh-watch/omarchy"
+    ]
+  ],
+  "updateInternalDependencies": "patch",
+  "ignore": [],
+  "privatePackages": {
+    "version": true,
+    "tag": true
+  }
+}

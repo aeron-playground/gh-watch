@@ -1,0 +1,16 @@
+{
+  "name": "@gh-watch/omarchy",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/",
+    "dev:link": "bash scripts/dev-link.sh link",
+    "dev:restore": "bash scripts/dev-link.sh restore",
+    "dev:status": "bash scripts/dev-link.sh status"
+  },
+  "devDependencies": {
+    "@gh-watch/core": "workspace:*"
+  }
+}

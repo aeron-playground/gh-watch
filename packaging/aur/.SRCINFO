@@ -1,0 +1,19 @@
+pkgbase = omarchy-github-watch
+	pkgdesc = Omarchy bar widget: watch GitHub repos and people at a glance
+	pkgver = 0.1.0
+	pkgrel = 1
+	url = https://github.com/aeron-playground/omarchy-github-watch
+	install = omarchy-github-watch.install
+	arch = any
+	license = MIT
+	depends = omarchy
+	depends = curl
+	depends = jq
+	depends = coreutils
+	optdepends = github-cli: use your gh login for 5000 requests an hour
+	source = omarchy-github-watch-0.1.0.tar.gz::https://github.com/aeron-playground/omarchy-github-watch/archive/refs/tags/v0.1.0.tar.gz
+	source = omarchy-github-watch-setup
+	sha256sums = aaaa41e23f4a0be3ad40446f275b2bfeeede131e4026945759f73522f02e0266
+	sha256sums = 056cf73690bcc806fb106b29a9ee2a04552a31f8e7f29a454d13192995a84419
+
+pkgname = omarchy-github-watch

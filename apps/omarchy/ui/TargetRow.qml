@@ -2,7 +2,7 @@ import QtQuick
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
-import "../Model.js" as Model
+import "../core.mjs" as Model
 
 // One grid row: target name, three counts with author tooltips, and the age of the newest item.
 // Expanded, it lists the newest items; each line opens on GitHub.

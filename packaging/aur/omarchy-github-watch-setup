@@ -1,0 +1,47 @@
+#!/bin/bash
+# Links the packaged GitHub Watch plugin into your Omarchy plugins and enables it.
+
+set -euo pipefail
+
+id="aeron-gh.github-watch"
+share="$(readlink -f "$(dirname "$(readlink -f "$0")")/../share/omarchy-github-watch")"
+plugins="$HOME/.config/omarchy/plugins"
+link="$plugins/$id"
+
+fail() {
+  echo "omarchy-github-watch-setup: $*" >&2
+  exit 1
+}
+
+case "${1:-}" in
+  "") ;;
+  -h | --help)
+    echo "Usage: omarchy-github-watch-setup"
+    echo "Adds GitHub Watch to your Omarchy bar. Remove it with: omarchy plugin remove $id"
+    exit 0
+    ;;
+  *) fail "unknown argument: $1" ;;
+esac
+
+[[ -f $share/manifest.json ]] || fail "plugin files not found in $share"
+
+if [[ -L $link && $(readlink -f "$link") == "$share" ]]; then
+  echo "Already linked: $link"
+elif [[ -e $link || -L $link ]]; then
+  # A git copy from `omarchy plugin add` uses the same id, so only one can be installed.
+  fail "another copy of $id is installed at $link. Remove it first with: omarchy plugin remove $id"
+else
+  mkdir -p "$plugins"
+  ln -s "$share" "$link"
+  echo "Linked $link -> $share"
+fi
+
+# Same steps as `omarchy plugin add`: rescan, wait until the shell lists it, then enable.
+omarchy-shell shell rescanPlugins >/dev/null
+for ((attempt = 0; attempt < 40; attempt++)); do
+  if omarchy-plugin-list --json | jq -e --arg id "$id" 'any(.[]; .id == $id)' >/dev/null; then
+    exec omarchy-plugin-enable "$id"
+  fi
+  sleep 0.05
+done
+fail "the shell did not pick up $id. Try: omarchy restart shell"
