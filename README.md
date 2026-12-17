@@ -3,6 +3,8 @@
 An [Omarchy](https://omarchy.org) bar widget that shows what is happening on GitHub
 for the repos and people you care about, in one grid:
 
+![GitHub Watch panel](preview.png)
+
 ```
 target                     PR open   merged   issues    last
 omacom/omarchy               38 +1       13       19   1m ago
@@ -18,12 +20,30 @@ ghostty-org/ghostty              4        3        0  38m ago
 
 Switch between the last **24h** and **7d**. Click a row to see the actual items, then click
 one to open it. Hover a number to see who did the work. Click a name to open it on GitHub.
+Hover a row and click ✕ to stop watching it. **Undo** shows for 8 seconds.
 
 ## Install
 
 ```
 omarchy plugin add https://github.com/aeron-gh/omarchy-github-watch --enable
 ```
+
+Update later with `omarchy plugin update aeron-gh.github-watch`.
+
+## Remove
+
+```
+omarchy plugin remove aeron-gh.github-watch
+rm -rf ~/.local/state/omarchy-github-watch
+```
+
+The second line deletes the cached counts. If you made a token file, delete
+`~/.config/omarchy-github-watch/` too.
+
+## Requirements
+
+- `curl`, `timeout` and `stat`, which every Omarchy install already has.
+- Optional: the [GitHub CLI](https://cli.github.com) (`gh`), logged in, for the best limits.
 
 ## What you can watch
 
