@@ -10,7 +10,10 @@
     "smoke:qml": "bash scripts/qml-smoke.sh"
   },
   "exports": {
-    ".": "./dist/core.mjs"
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./dist/core.mjs"
+    }
   },
   "devDependencies": {
     "esbuild": "0.28.2",

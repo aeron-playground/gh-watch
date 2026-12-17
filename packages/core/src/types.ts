@@ -96,6 +96,18 @@ export type Job =
   | { type: "check"; key: string; path: string; etag: string }
   | { type: "rate"; phase?: "before" | "after" };
 
+export type RunOutcome = "" | "paused" | "auth-failed" | "offline";
+
+export interface Run {
+  jobs: Job[];
+  cost: number;
+  pollMs: number;
+  budget: Budget | null;
+  lastRequestMs: number;
+  lastSearchMs: number;
+  outcome: RunOutcome;
+}
+
 export interface Plan {
   state: State;
   jobs: Job[];

@@ -4,6 +4,7 @@ import type { Headers, HttpResponse, Loose, Pause, RateBucket, RateLimit } from 
 export const MAX_TITLE = 200;
 export const MAX_LOGIN = 39;
 export const ETAG_RE = /^(W\/)?"[^"\r\n]{1,200}"$/;
+export const TOKEN_RE = /^[A-Za-z0-9_]{20,255}$/;
 export const API_REPO_RE = /^https:\/\/api\.github\.com\/repos\/([^\/]+)\/([^\/]+)$/;
 
 // Cuts control chars and newlines so one item always stays one line.
@@ -12,6 +13,11 @@ export function sanitizeText(value: unknown, maxLen: number): string {
   let s = String(value).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
   if (s.length > maxLen) s = s.slice(0, maxLen - 1) + "\u2026";
   return s;
+}
+
+// Anything not shaped like a GitHub token is never sent.
+export function validToken(s: unknown): boolean {
+  return typeof s === "string" && TOKEN_RE.test(s);
 }
 
 export function validEtag(s: unknown): boolean {
