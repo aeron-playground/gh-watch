@@ -182,3 +182,13 @@ test("token shape check", () => {
   assert.equal(M.validToken("a".repeat(256)), false);
   assert.equal(M.validToken(null), false);
 });
+
+test("a failed opening rate check ends the run as offline", () => {
+  const r = run({ jobs: [{ type: "check", key: repo.key, path: "/x", etag: "" }, { type: "rate", phase: "after" }] });
+  const out = M.applyResponse(withTarget(repo, {}), r, { type: "rate", phase: "before" }, { ok: false, error: "network" }, [repo], T);
+  assert.equal(out.run.outcome, "offline");
+  assert.deepEqual(out.run.jobs, []);
+  assert.equal(M.finishRun(out.state, out.run, T).state.updatedMs, 0);
+  const late = M.applyResponse(M.emptyState(), run({}), { type: "rate", phase: "after" }, { ok: false, error: "timeout" }, [], T);
+  assert.equal(late.run.outcome, "");
+});

@@ -61,6 +61,8 @@ export function applyResponse(state: State, run: Run, job: Job, resp: HttpRespon
     if (pause) return abortRun(applyPause(s, pause), r, "paused");
   }
   if (job.type === "rate") {
+    // The first request could not reach GitHub, so the rest would only fail too, one timeout each.
+    if (job.phase === "before" && (!resp || !resp.ok)) return abortRun(s, r, "offline");
     const budget = resp && resp.ok && resp.status === 200 ? parseRateLimit(resp.body) : null;
     if (budget) r.budget = budget;
     return { state: s, run: r };

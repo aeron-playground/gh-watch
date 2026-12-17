@@ -96,7 +96,7 @@ export type Job =
   | { type: "check"; key: string; path: string; etag: string }
   | { type: "rate"; phase?: "before" | "after" };
 
-export type RunOutcome = "" | "paused" | "auth-failed";
+export type RunOutcome = "" | "paused" | "auth-failed" | "offline";
 
 export interface Run {
   jobs: Job[];

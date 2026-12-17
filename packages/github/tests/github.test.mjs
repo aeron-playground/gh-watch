@@ -129,3 +129,11 @@ test("progress reports done and remaining", async () => {
     onProgress: (done, left) => seen.push([done, left]) });
   assert.deepEqual(seen, [[1, 2], [2, 4], [3, 3], [4, 2], [5, 1], [6, 0]]);
 });
+
+test("a down network costs one request", async () => {
+  const t = fakeTransport(() => { throw new TypeError("fetch failed"); });
+  const out = await G.refresh({ state: Core.emptyState(), targets: [repo], token: TOKEN, transport: t });
+  assert.equal(t.calls.length, 1);
+  assert.equal(out.run.outcome, "offline");
+  assert.equal(out.state.updatedMs, 0);
+});

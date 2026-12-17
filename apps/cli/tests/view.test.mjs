@@ -60,8 +60,9 @@ test("a network failure still prints cached numbers", async (t) => {
   const down = fakeGitHub(() => { throw new TypeError("fetch failed"); }, clock + 2 * HOUR);
   const r = await cli(t, home, [], { transport: down, gh: ghLogin });
   assert.equal(r.code, 0, r.err);
+  assert.equal(down.calls.length, 1);
   assert.match(r.out, /omacom\/omarchy\s+2\s+1\s+1\+/);
-  assert.match(r.out, /could not reach GitHub/);
+  assert.match(r.err, /could not reach GitHub/);
 });
 
 test("a bad login exits 1 and says how to fix it", async (t) => {

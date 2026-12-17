@@ -46,6 +46,7 @@ async function update(io: Io, paths: Paths, args: Args, targets: Target[]): Prom
       (auth.source === "gh" ? "" : ", or fix " + auth.source) + ".\n");
     return { state: result.state, ok: false };
   }
+  if (result.run.outcome === "offline") io.stderr("gh-watch: could not reach GitHub, so these are saved numbers.\n");
   if (result.run.outcome === "paused") {
     io.stderr("gh-watch: GitHub asked us to wait. Updates resume in " + waitFor(result.state.pausedUntilMs, io.transport.now()) + ".\n");
   }
