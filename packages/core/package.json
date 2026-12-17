@@ -6,7 +6,8 @@
   "scripts": {
     "build": "esbuild src/index.ts --bundle --format=esm --target=es2016 --outfile=dist/core.mjs",
     "test": "node --test tests/",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "smoke:qml": "bash scripts/qml-smoke.sh"
   },
   "exports": {
     ".": "./dist/core.mjs"
