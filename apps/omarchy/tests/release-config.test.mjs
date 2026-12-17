@@ -1,13 +1,56 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 
-const config = JSON.parse(readFileSync(new URL("../../../.changeset/config.json", import.meta.url), "utf8"));
+const root = (p) => new URL("../../../" + p, import.meta.url);
+const config = JSON.parse(readFileSync(root(".changeset/config.json"), "utf8"));
 
-// The plugin ships the core inside it, so a core change must always release the plugin too.
-test("a core change always bumps the plugin version", () => {
-  const groups = config.fixed || [];
-  assert.ok(groups.some((g) => g.includes("@gh-watch/core") && g.includes("@gh-watch/omarchy")));
+// Each workspace package and the workspace packages it depends on.
+function workspaceDeps() {
+  const out = {};
+  for (const dir of ["packages", "apps"]) {
+    for (const name of readdirSync(root(dir))) {
+      if (!existsSync(root(dir + "/" + name + "/package.json"))) continue;
+      const pkg = JSON.parse(readFileSync(root(dir + "/" + name + "/package.json"), "utf8"));
+      const all = Object.assign({}, pkg.dependencies, pkg.devDependencies);
+      out[pkg.name] = Object.keys(all).filter((d) => String(all[d]).startsWith("workspace:"));
+    }
+  }
+  return out;
+}
+
+// The package names in a changeset's front matter.
+function bumped(text) {
+  const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
+  if (!m) return [];
+  return m[1].split(/\r?\n/).map((l) => /^\s*["']?([^"':]+?)["']?\s*:/.exec(l)).filter(Boolean).map((x) => x[1]);
+}
+
+// Apps ship a copy of what they depend on, so every dependent of a bumped package needs a bump too.
+function missingDependents(names, deps) {
+  return Object.keys(deps).filter((pkg) => !names.includes(pkg) && deps[pkg].some((d) => names.includes(d)));
+}
+
+test("the changeset rule catches a bump that skips a dependent", () => {
+  const deps = { "@gh-watch/core": [], "@gh-watch/github": ["@gh-watch/core"], "@gh-watch/omarchy": ["@gh-watch/core"],
+    "gh-watch": ["@gh-watch/core", "@gh-watch/github"] };
+  assert.deepEqual(missingDependents(["@gh-watch/core"], deps).sort(), ["@gh-watch/github", "@gh-watch/omarchy", "gh-watch"]);
+  assert.deepEqual(missingDependents(["@gh-watch/omarchy"], deps), []);
+  assert.deepEqual(bumped('---\n"@gh-watch/core": patch\ngh-watch: minor\n---\n\nFix.\n'), ["@gh-watch/core", "gh-watch"]);
+});
+
+test("every changeset bumps the packages that depend on what it bumps", () => {
+  const deps = workspaceDeps();
+  assert.ok(deps["gh-watch"].includes("@gh-watch/core"));
+  for (const file of readdirSync(root(".changeset")).filter((f) => f.endsWith(".md") && f !== "README.md")) {
+    const names = bumped(readFileSync(root(".changeset/" + file), "utf8"));
+    assert.deepEqual(missingDependents(names, deps), [], file + " must also bump these");
+  }
+});
+
+// Locked versions would release the plugin, and ask the marketplace to re-check it, for every CLI change.
+test("package versions are not locked together", () => {
+  assert.deepEqual(config.fixed || [], []);
 });
 
 const workflow = (name) => readFileSync(new URL(`../../../.github/workflows/${name}`, import.meta.url), "utf8");
@@ -25,7 +68,7 @@ test("the job holding the deploy key never installs packages", () => {
 });
 
 test("every action is pinned to a full commit SHA", () => {
-  for (const name of ["ci.yml", "release-omarchy.yml"]) {
+  for (const name of readdirSync(root(".github/workflows"))) {
     for (const line of workflow(name).match(/uses: \S+/g)) {
       assert.match(line, /@[0-9a-f]{40}$/, name + ": " + line);
     }
