@@ -74,5 +74,16 @@ export function run() {
   out.roundTrip = M.parseState(M.serializeState(M.markSeen(s, T)), T);
   out.cost = [M.requestCost({ type: "rate" }, resp(200, {}, null)), M.requestCost(plan.jobs[0], resp(304, {}, null))];
   out.exhausted = M.exhaustedPause(resp(200, { "x-ratelimit-remaining": "0", "x-ratelimit-reset": "1797500100" }, null), T);
+  const started = M.startRun(M.emptyState(), [t1, t2], false, T, null);
+  const step = M.nextJob(started.run, [t1.key], true, T);
+  const rated = M.applyResponse(started.state, step.run, step.job, resp(200, {}, { resources: {
+    core: { limit: 5000, remaining: 4990, used: 10, reset: 1797503600 },
+    search: { limit: 30, remaining: 2, used: 28, reset: 1797500060 } } }), [t1, t2], T);
+  out.runStart = started.run.jobs;
+  out.runStep = [step.job, M.nextJob(rated.run, [t1.key], true, T + 200), M.nextJob(rated.run, [t1.key], false, T + 1000)];
+  out.runBudget = rated.run.budget;
+  out.runAuth = M.applyResponse(rated.state, rated.run, step.job, resp(401, {}, null), [t1, t2], T);
+  out.runFinish = M.finishRun(rated.state, rated.run, T);
+  out.tokens = [M.validToken("ghp_" + "a".repeat(36)), M.validToken("bad token"), M.searchGapMs(false)];
   return JSON.stringify(out);
 }
