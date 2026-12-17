@@ -189,7 +189,11 @@ importers:
         specifier: 2.11.14
         version: 2.11.14
 
-  apps/omarchy: {}
+  apps/omarchy:
+    devDependencies:
+      '@gh-watch/core':
+        specifier: workspace:*
+        version: link:../../packages/core
 
   packages/core:
     devDependencies:

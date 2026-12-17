@@ -1,9 +1,9 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import "Model.js" as Model
+import "core.mjs" as Model
 
-// Runs GitHub requests one at a time and feeds each answer to the reducers in Model.js.
+// Runs GitHub requests one at a time and feeds each answer to the core's reducers.
 Item {
   id: root
 

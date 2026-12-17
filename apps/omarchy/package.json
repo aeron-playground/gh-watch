@@ -4,6 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build": "node scripts/build.mjs",
     "test": "node --test tests/"
+  },
+  "devDependencies": {
+    "@gh-watch/core": "workspace:*"
   }
 }

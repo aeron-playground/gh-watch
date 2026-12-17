@@ -7,7 +7,7 @@ const root = new URL("..", import.meta.url).pathname;
 
 function qmlFiles(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
-    if (e.name.startsWith(".") || e.name === "tests") return [];
+    if (e.name.startsWith(".") || ["tests", "dist", "node_modules", "scripts"].includes(e.name)) return [];
     const p = join(dir, e.name);
     return e.isDirectory() ? qmlFiles(p) : e.name.endsWith(".qml") ? [p] : [];
   });
@@ -22,7 +22,7 @@ test("only ui/PlainText.qml declares a raw Text", () => {
   }
 });
 
-test("links are only opened with URLs built by Model.js", () => {
+test("links are only opened with URLs built by the core", () => {
   for (const f of files) {
     for (const m of f.text.matchAll(/Qt\.openUrlExternally\(([^)]*)/g)) {
       assert.match(m[1].trim(), /^Model\./, f.name + ": " + m[0]);

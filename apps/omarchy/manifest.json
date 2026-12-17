@@ -2,7 +2,6 @@
   "schemaVersion": 1,
   "id": "aeron-gh.github-watch",
   "name": "GitHub Watch",
-  "version": "0.1.0",
   "author": "aeron-gh",
   "license": "MIT",
   "description": "Watch GitHub repos and people from the bar: PRs opened, PRs merged and issues opened, at a glance.",

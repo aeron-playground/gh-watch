@@ -89,13 +89,10 @@ whether to check every 30 minutes. You can change that later in the widget's set
 
 ## Development
 
-```
-node --test tests/
-omarchy plugin validate .
-```
-
-`Model.js` holds all the logic as plain functions with no QML, so it is tested with Node and
-could be reused outside Omarchy. `Service.qml` runs the requests. `Panel.qml` and `ui/` draw the widget.
+This plugin is built from [gh-watch](https://github.com/aeron-playground/gh-watch). Send issues and
+pull requests there. `core.mjs` holds all the logic as plain functions with no QML, shared with the
+other gh-watch apps and tested with Node. `Service.qml` runs the requests. `Panel.qml` and `ui/` draw
+the widget.
 
 ## License
 
