@@ -233,3 +233,189 @@ function normalizeItems(body, max) {
   }
   return out
 }
+
+var STATE_VERSION = 1
+var STALE_MS = 3600000
+var WINDOW_MS = 7 * 24 * 3600000
+var MAX_ITEMS = 100
+
+function emptyState() {
+  return { version: STATE_VERSION, lastSeenMs: 0, pausedUntilMs: 0, backoffMs: 0, targets: {} }
+}
+
+function newTargetState() {
+  return { etag: "", pollMs: 60000, nextAllowedMs: 0, notFound: 0, status: "ok", error: "",
+    columns: { opened: null, merged: null, issues: null } }
+}
+
+function clone(x) {
+  return JSON.parse(JSON.stringify(x))
+}
+
+function num(x, fallback) {
+  var n = Number(x)
+  return typeof x === "number" && isFinite(n) ? n : fallback
+}
+
+function loadColumn(c) {
+  if (!c || typeof c !== "object" || !(c.items instanceof Array)) return null
+  return { total: num(c.total, 0), items: c.items.slice(0, MAX_ITEMS), searchedMs: num(c.searchedMs, 0) }
+}
+
+function loadTargetState(t) {
+  var out = newTargetState()
+  if (!t || typeof t !== "object") return out
+  out.etag = validEtag(t.etag) ? t.etag : ""
+  out.pollMs = num(t.pollMs, 60000) > 0 ? num(t.pollMs, 60000) : 60000
+  out.nextAllowedMs = num(t.nextAllowedMs, 0)
+  out.notFound = num(t.notFound, 0)
+  out.status = ["ok", "error", "notFound", "stopped"].indexOf(t.status) !== -1 ? t.status : "ok"
+  out.error = sanitizeText(t.error, 80)
+  var cols = t.columns || {}
+  for (var i = 0; i < COLUMNS.length; i++) out.columns[COLUMNS[i]] = loadColumn(cols[COLUMNS[i]])
+  return out
+}
+
+// Loads the state file; anything broken becomes empty, but a running pause is always kept.
+function parseState(text, nowMs) {
+  var data = null
+  try { data = JSON.parse(String(text || "")) } catch (e) { data = null }
+  var state = emptyState()
+  if (!data || typeof data !== "object") return state
+  var until = num(data.pausedUntilMs, 0)
+  if (until > nowMs) {
+    state.pausedUntilMs = until
+    state.backoffMs = num(data.backoffMs, 0)
+  }
+  if (data.version !== STATE_VERSION) return state
+  state.lastSeenMs = num(data.lastSeenMs, 0)
+  var targets = data.targets
+  if (!targets || typeof targets !== "object" || targets instanceof Array) return state
+  var count = 0
+  for (var key in targets) {
+    if (count >= MAX_TARGETS) break
+    var parsed = parseTarget(key)
+    if (!parsed.ok || parsed.target.key !== key) continue
+    state.targets[key] = loadTargetState(targets[key])
+    count++
+  }
+  return state
+}
+
+function serializeState(state) {
+  return JSON.stringify(state)
+}
+
+function pruneState(state, keys) {
+  var out = clone(state)
+  out.targets = {}
+  for (var i = 0; i < keys.length; i++) if (state.targets[keys[i]]) out.targets[keys[i]] = clone(state.targets[keys[i]])
+  return out
+}
+
+// GitHub search wants seconds, not milliseconds, in the date.
+function sinceIso(nowMs) {
+  return new Date(nowMs - WINDOW_MS).toISOString().replace(/\.\d{3}Z$/, "Z")
+}
+
+function staleColumns(ts, nowMs) {
+  var out = []
+  for (var i = 0; i < COLUMNS.length; i++) {
+    var c = ts.columns[COLUMNS[i]]
+    if (!c || nowMs - c.searchedMs > STALE_MS) out.push(COLUMNS[i])
+  }
+  return out
+}
+
+function searchJobs(target, columns, nowMs) {
+  var since = sinceIso(nowMs)
+  var jobs = []
+  for (var i = 0; i < columns.length; i++) {
+    jobs.push({ type: "search", key: target.key, column: columns[i], path: searchPath(target, columns[i], since) })
+  }
+  return jobs
+}
+
+function planRefresh(state, targets, force, nowMs) {
+  var out = clone(state)
+  var jobs = []
+  for (var i = 0; i < targets.length; i++) {
+    var t = targets[i]
+    if (!out.targets[t.key]) out.targets[t.key] = newTargetState()
+    var ts = out.targets[t.key]
+    if (force) { jobs = jobs.concat(searchJobs(t, COLUMNS, nowMs)); continue }
+    if (ts.status === "stopped") continue
+    if (ts.nextAllowedMs > nowMs) { jobs = jobs.concat(searchJobs(t, staleColumns(ts, nowMs), nowMs)); continue }
+    jobs.push({ type: "check", key: t.key, path: checkPath(t), etag: ts.etag })
+  }
+  return { state: out, jobs: jobs }
+}
+
+function applyCheck(state, target, resp, nowMs) {
+  if (!state.targets[target.key]) return { state: state, jobs: [] }
+  var out = clone(state)
+  var ts = out.targets[target.key]
+  if (!resp || !resp.ok) {
+    ts.status = "error"
+    ts.error = resp && resp.error ? resp.error : "no-response"
+    return { state: out, jobs: [] }
+  }
+  if (resp.status === 404) {
+    ts.notFound += 1
+    ts.status = ts.notFound >= 3 ? "stopped" : "notFound"
+    return { state: out, jobs: [] }
+  }
+  if (resp.status !== 200 && resp.status !== 304) {
+    ts.status = "error"
+    ts.error = String(resp.status)
+    return { state: out, jobs: [] }
+  }
+  ts.notFound = 0
+  ts.status = "ok"
+  ts.error = ""
+  ts.pollMs = pollIntervalMs(resp.headers, ts.pollMs)
+  ts.nextAllowedMs = nowMs + ts.pollMs
+  if (resp.status === 200) {
+    var etag = resp.headers ? resp.headers["etag"] : ""
+    ts.etag = validEtag(etag) ? etag : ""
+    return { state: out, jobs: searchJobs(target, COLUMNS, nowMs) }
+  }
+  var columns = staleColumns(ts, nowMs)
+  // A person's own feed misses merges done by others, so merged is always re-checked.
+  if (target.kind === "user" && columns.indexOf("merged") === -1) columns.push("merged")
+  return { state: out, jobs: searchJobs(target, columns, nowMs) }
+}
+
+function applySearch(state, target, column, resp, nowMs) {
+  if (!state.targets[target.key]) return state
+  var out = clone(state)
+  var ts = out.targets[target.key]
+  var body = resp && resp.ok ? resp.body : null
+  if (!resp || !resp.ok || resp.status !== 200 || !body || typeof body.total_count !== "number") {
+    ts.status = "error"
+    ts.error = resp && resp.ok ? String(resp.status) : (resp && resp.error ? resp.error : "no-response")
+    return out
+  }
+  ts.columns[column] = { total: body.total_count, items: normalizeItems(body, MAX_ITEMS), searchedMs: nowMs }
+  return out
+}
+
+function markSeen(state, nowMs) {
+  var out = clone(state)
+  out.lastSeenMs = nowMs
+  return out
+}
+
+function applyPause(state, pause) {
+  var out = clone(state)
+  out.pausedUntilMs = pause.pausedUntilMs
+  out.backoffMs = pause.backoffMs
+  return out
+}
+
+function clearPause(state) {
+  var out = clone(state)
+  out.pausedUntilMs = 0
+  out.backoffMs = 0
+  return out
+}
