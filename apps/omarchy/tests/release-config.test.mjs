@@ -31,3 +31,11 @@ test("every action is pinned to a full commit SHA", () => {
     }
   }
 });
+
+// CI has no Quickshell, so this is the only check of the core inside the real QML engine.
+test("release steps run the QML smoke test before tagging", () => {
+  const readme = readFileSync(new URL("../../../README.md", import.meta.url), "utf8");
+  const steps = readme.slice(readme.indexOf("## Release the Omarchy plugin"));
+  const smoke = steps.indexOf("smoke:qml");
+  assert.ok(smoke > 0 && smoke < steps.indexOf("git-tag"));
+});

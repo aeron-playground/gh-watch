@@ -32,10 +32,12 @@ omarchy restart shell
 
 1. Describe each change with `pnpm changeset`, and pick patch, minor or major for `@gh-watch/omarchy`.
 2. To release, run `pnpm changeset version`, check the new version and changelog, and commit.
-3. On `main`, run `pnpm changeset git-tag` and push the new tag: `git push origin @gh-watch/omarchy@<version>`.
-4. The **Release Omarchy plugin** workflow builds the plugin and adds one `Release <version>` commit and a
+3. On an Omarchy machine, run `pnpm --filter @gh-watch/core smoke:qml`. It runs the core inside Quickshell,
+   which CI cannot do. It must print `QML parity: OK`.
+4. On `main`, run `pnpm changeset git-tag` and push the new tag: `git push origin @gh-watch/omarchy@<version>`.
+5. The **Release Omarchy plugin** workflow builds the plugin and adds one `Release <version>` commit and a
    `v<version>` tag to [omarchy-github-watch](https://github.com/aeron-playground/omarchy-github-watch).
-5. Open a "[Verify]" issue on the [plugin marketplace](https://github.com/omacom/omarchy-plugin-marketplace)
+6. Open a "[Verify]" issue on the [plugin marketplace](https://github.com/omacom/omarchy-plugin-marketplace)
    for the new commit.
 
 One-time setup: the workflow pushes with a deploy key that only works for the plugin repo.
