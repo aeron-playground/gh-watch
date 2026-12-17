@@ -22,7 +22,7 @@ function write(dir, files) {
   }
 }
 
-const manifest = (version) => JSON.stringify({ schemaVersion: 1, id: "aeron-gh.github-watch", name: "GitHub Watch", version }) + "\n";
+const manifest = (version, id = "aeron-gh.github-watch") => JSON.stringify({ schemaVersion: 1, id, name: "GitHub Watch", version }) + "\n";
 const released = {
   "manifest.json": manifest("0.1.0"), "Model.js": "var x = 1\n", "tests/a.test.mjs": "// old\n",
   "README.md": "readme\n", "LICENSE": "license\n", "preview.png": "png\n"
@@ -33,7 +33,7 @@ const build = {
 };
 
 // A release repo at v0.1.0 plus a build folder, both in a temp dir removed after the test.
-function setup(t, buildFiles = build) {
+function setup(t, buildFiles = build, extraEnv = {}) {
   const dir = mkdtempSync(join(tmpdir(), "sync-release-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const rel = join(dir, "release");
@@ -46,7 +46,7 @@ function setup(t, buildFiles = build) {
   git(rel, "commit", "-q", "-m", "Release 0.1.0");
   git(rel, "tag", "-a", "v0.1.0", "-m", "v0.1.0");
   write(out, buildFiles);
-  const run = () => spawnSync("bash", [script, out, rel], { env, encoding: "utf8" });
+  const run = () => spawnSync("bash", [script, out, rel], { env: { ...env, ...extraEnv }, encoding: "utf8" });
   return { rel, out, run, head: git(rel, "rev-parse", "HEAD") };
 }
 
@@ -105,5 +105,24 @@ test("refuses a build that contains a symlink", (t) => {
   const r = s.run();
   assert.notEqual(r.status, 0);
   assert.match(r.stderr, /symlink/);
+  assert.equal(git(s.rel, "rev-parse", "HEAD"), s.head);
+});
+
+test("refuses a build whose plugin id differs from the release", (t) => {
+  const s = setup(t, { ...build, "manifest.json": manifest("0.2.0", "someone.github-watch") });
+  const r = s.run();
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /id/);
+  assert.equal(git(s.rel, "rev-parse", "HEAD"), s.head);
+});
+
+test("refuses a required file that git would ignore", (t) => {
+  const config = mkdtempSync(join(tmpdir(), "sync-release-xdg-"));
+  t.after(() => rmSync(config, { recursive: true, force: true }));
+  write(config, { "git/ignore": "preview.png\n" });
+  const s = setup(t, build, { XDG_CONFIG_HOME: config });
+  const r = s.run();
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /preview\.png/);
   assert.equal(git(s.rel, "rev-parse", "HEAD"), s.head);
 });
