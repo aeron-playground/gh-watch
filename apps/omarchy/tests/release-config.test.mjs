@@ -9,3 +9,25 @@ test("a core change always bumps the plugin version", () => {
   const groups = config.fixed || [];
   assert.ok(groups.some((g) => g.includes("@gh-watch/core") && g.includes("@gh-watch/omarchy")));
 });
+
+const workflow = (name) => readFileSync(new URL(`../../../.github/workflows/${name}`, import.meta.url), "utf8");
+
+// Splits a workflow into its jobs by the two-space job keys under "jobs:".
+function jobs(text) {
+  const body = text.slice(text.indexOf("\njobs:\n") + 7);
+  return body.split(/^(?=  [\w-]+:$)/m).filter((j) => j.trim());
+}
+
+test("the job holding the deploy key never installs packages", () => {
+  const withKey = jobs(workflow("release-omarchy.yml")).filter((j) => j.includes("OMARCHY_RELEASE_DEPLOY_KEY"));
+  assert.equal(withKey.length, 1);
+  assert.doesNotMatch(withKey[0], /pnpm|npm install|action-setup/);
+});
+
+test("every action is pinned to a full commit SHA", () => {
+  for (const name of ["ci.yml", "release-omarchy.yml"]) {
+    for (const line of workflow(name).match(/uses: \S+/g)) {
+      assert.match(line, /@[0-9a-f]{40}$/, name + ": " + line);
+    }
+  }
+});

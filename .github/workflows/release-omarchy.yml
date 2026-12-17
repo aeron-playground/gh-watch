@@ -13,12 +13,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
+  build:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
           cache: pnpm
@@ -38,7 +40,25 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/checkout@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: omarchy-plugin
+          path: apps/omarchy/dist
+          if-no-files-found: error
+
+  # Holds the deploy key, so it runs no package installs and no code from dependencies.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: omarchy-plugin
+          path: build
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: aeron-playground/omarchy-github-watch
           ssh-key: ${{ secrets.OMARCHY_RELEASE_DEPLOY_KEY }}
@@ -49,11 +69,11 @@ jobs:
         run: |
           git -C release config user.name "github-actions[bot]"
           git -C release config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          bash apps/omarchy/scripts/sync-release.sh apps/omarchy/dist release
+          bash apps/omarchy/scripts/sync-release.sh build release
 
       - name: Push the release
         env:
-          VERSION: ${{ steps.version.outputs.version }}
+          VERSION: ${{ needs.build.outputs.version }}
         run: |
           if git -C release rev-parse --quiet --verify "refs/tags/v$VERSION" >/dev/null; then
             git -C release push --atomic origin HEAD:main "v$VERSION"
