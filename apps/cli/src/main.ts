@@ -1,30 +1,18 @@
 // Reads the command line and runs one command. Returns the exit code.
-import { MAX_TARGETS, addTarget, parseTarget, removeTarget } from "@gh-watch/core";
-import type { TargetError } from "@gh-watch/core";
-import type { Transport } from "@gh-watch/github";
+import { addTarget, parseTarget, removeTarget } from "@gh-watch/core";
 import { groupTargets, parse } from "./args.ts";
 import type { Args } from "./args.ts";
-import type { AuthIo } from "./auth.ts";
+import { fail, readConfig, targetError, usage } from "./common.ts";
+import type { Io, Paths } from "./common.ts";
 import { configPath, statePath } from "./paths.ts";
-import { isWindow, loadConfig, saveConfig } from "./store.ts";
+import { isWindow, saveConfig } from "./store.ts";
 import type { Config } from "./store.ts";
+import { items, seen, show, status } from "./view.ts";
+
+export type { Io } from "./common.ts";
 
 declare const __VERSION__: string | undefined;
 export const VERSION = typeof __VERSION__ === "string" ? __VERSION__ : "0.0.0-dev";
-
-export interface Io extends AuthIo {
-  argv: string[];
-  platform: string;
-  home: string;
-  isTTY: boolean;
-  stdout(text: string): void;
-  transport: Transport;
-}
-
-export interface Paths {
-  config: string;
-  state: string;
-}
 
 export const HELP = `gh-watch: new PRs and issues for the GitHub repos and people you watch.
 
@@ -65,34 +53,12 @@ export async function main(io: Io): Promise<number> {
     case "remove": return remove(io, paths, args);
     case "list": return list(io, paths, args);
     case "window": return setWindow(io, paths, args);
+    case "show": return show(io, paths, args);
+    case "items": return items(io, paths, args);
+    case "seen": return seen(io, paths);
+    case "status": return status(io, paths, args);
     default: return usage(io, "unknown command \"" + args.command + "\"");
   }
-}
-
-export function usage(io: Io, message: string): number {
-  io.stderr("gh-watch: " + message + ". Run gh-watch --help.\n");
-  return 2;
-}
-
-export function fail(io: Io, message: string): number {
-  io.stderr("gh-watch: " + message + "\n");
-  return 1;
-}
-
-// Loads the config or prints why it cannot; null means the command must stop.
-export function readConfig(io: Io, paths: Paths): Config | null {
-  const loaded = loadConfig(paths.config);
-  if (loaded.ok) return loaded.config;
-  fail(io, loaded.error);
-  return null;
-}
-
-export function targetError(text: string, error: TargetError | "duplicate" | "limit"): string {
-  if (error === "duplicate") return "Already watching " + text + ".";
-  if (error === "limit") return "You can watch up to " + MAX_TARGETS + " targets. Remove one first.";
-  if (error === "user") return "\"" + text + "\" is not a valid GitHub login.";
-  if (error === "repo") return "\"" + text + "\" is not a valid owner/repo.";
-  return "Cannot read \"" + text + "\". Use owner/repo, @login, or \"@login in owner/repo\".";
 }
 
 function add(io: Io, paths: Paths, args: Args): number {
