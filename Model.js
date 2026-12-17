@@ -179,7 +179,10 @@ function nextPause(status, headers, bodyText, prevBackoffMs, nowMs) {
   var retry = parseInt(h["retry-after"], 10)
   if (!isNaN(retry) && retry >= 0) return { pausedUntilMs: nowMs + retry * 1000, backoffMs: prevBackoffMs || 0 }
   var reset = parseInt(h["x-ratelimit-reset"], 10)
-  if (h["x-ratelimit-remaining"] === "0" && !isNaN(reset)) return { pausedUntilMs: reset * 1000, backoffMs: prevBackoffMs || 0 }
+  if (h["x-ratelimit-remaining"] === "0" && !isNaN(reset)) {
+    var until = reset * 1000 > nowMs ? reset * 1000 : nowMs + 60000
+    return { pausedUntilMs: until, backoffMs: prevBackoffMs || 0 }
+  }
   var backoff = prevBackoffMs > 0 ? Math.min(prevBackoffMs * 2, 1800000) : 60000
   return { pausedUntilMs: nowMs + backoff, backoffMs: backoff }
 }
@@ -241,7 +244,7 @@ var WINDOW_MS = 7 * 24 * 3600000
 var MAX_ITEMS = 100
 
 function emptyState() {
-  return { version: STATE_VERSION, lastSeenMs: 0, pausedUntilMs: 0, backoffMs: 0, targets: {} }
+  return { version: STATE_VERSION, lastSeenMs: 0, updatedMs: 0, pausedUntilMs: 0, backoffMs: 0, targets: {} }
 }
 
 function newTargetState() {
@@ -258,9 +261,17 @@ function num(x, fallback) {
   return typeof x === "number" && isFinite(n) ? n : fallback
 }
 
+function validItem(it) {
+  if (!it || typeof it !== "object" || itemUrl(it) === "") return false
+  if (typeof it.title !== "string" || typeof it.author !== "string" || typeof it.repo !== "string") return false
+  if (!(it.number > 0) || !isFinite(it.createdMs) || !isFinite(it.updatedMs)) return false
+  return it.mergedMs === null || isFinite(it.mergedMs)
+}
+
 function loadColumn(c) {
   if (!c || typeof c !== "object" || !(Array.isArray(c.items))) return null
-  return { total: num(c.total, 0), items: c.items.slice(0, MAX_ITEMS), searchedMs: num(c.searchedMs, 0) }
+  return { total: num(c.total, 0), items: c.items.filter(validItem).slice(0, MAX_ITEMS),
+    searchedMs: num(c.searchedMs, 0), incomplete: c.incomplete === true }
 }
 
 function loadTargetState(t) {
@@ -291,6 +302,7 @@ function parseState(text, nowMs) {
   }
   if (data.version !== STATE_VERSION) return state
   state.lastSeenMs = num(data.lastSeenMs, 0)
+  state.updatedMs = num(data.updatedMs, 0)
   var targets = data.targets
   if (!targets || typeof targets !== "object" || Array.isArray(targets)) return state
   var count = 0
@@ -345,8 +357,8 @@ function planRefresh(state, targets, force, nowMs) {
     var t = targets[i]
     if (!out.targets[t.key]) out.targets[t.key] = newTargetState()
     var ts = out.targets[t.key]
-    if (force) { jobs = jobs.concat(searchJobs(t, COLUMNS, nowMs)); continue }
     if (ts.status === "stopped" || ts.status === "moved") continue
+    if (force) { jobs = jobs.concat(searchJobs(t, COLUMNS, nowMs)); continue }
     if (ts.nextAllowedMs > nowMs) { jobs = jobs.concat(searchJobs(t, staleColumns(ts, nowMs), nowMs)); continue }
     jobs.push({ type: "check", key: t.key, path: checkPath(t), etag: ts.etag })
   }
@@ -412,10 +424,43 @@ function applySearch(state, target, column, resp, nowMs) {
   if (!resp || !resp.ok || resp.status !== 200 || !body || typeof body.total_count !== "number") {
     ts.status = "error"
     ts.error = resp && resp.ok ? String(resp.status) : (resp && resp.error ? resp.error : "no-response")
+    // Forget the etag so the next check returns 200 and searches again.
+    ts.etag = ""
     return out
   }
-  ts.columns[column] = { total: body.total_count, items: normalizeItems(body, MAX_ITEMS), searchedMs: nowMs }
+  ts.columns[column] = { total: body.total_count, items: normalizeItems(body, MAX_ITEMS), searchedMs: nowMs,
+    incomplete: body.incomplete_results === true }
   return out
+}
+
+function markUpdated(state, nowMs) {
+  var out = clone(state)
+  out.updatedMs = nowMs
+  return out
+}
+
+// Searches that never ran leave old numbers, so their targets must search on the next refresh.
+function dropSearches(state, jobs) {
+  var out = clone(state)
+  for (var i = 0; i < jobs.length; i++) {
+    if (jobs[i].type === "search" && out.targets[jobs[i].key]) out.targets[jobs[i].key].etag = ""
+  }
+  return out
+}
+
+function isAuthFailure(resp) {
+  return !!(resp && resp.ok && resp.status === 401)
+}
+
+// Refills the local search count when GitHub's minute window has passed; else says how long to wait.
+function searchBudgetGate(budget, nowMs) {
+  if (!budget || !budget.search) return { budget: budget, pauseUntilMs: 0 }
+  var b = clone(budget)
+  if (nowMs >= b.search.resetMs) {
+    b.search.remaining = b.search.limit
+    b.search.resetMs = nowMs + 60000
+  }
+  return { budget: b, pauseUntilMs: b.search.remaining < 3 ? b.search.resetMs : 0 }
 }
 
 function markSeen(state, nowMs) {
@@ -458,8 +503,10 @@ function countRange(col, column, startMs, nowMs) {
     minSort = Math.min(minSort, sortTime(it, column))
   }
   var fetchedAll = col.total <= col.items.length
-  if (!fetchedAll && startMs <= nowMs - WINDOW_MS) return { count: col.total, lowerBound: false, items: matching }
-  return { count: matching.length, lowerBound: !fetchedAll && !(minSort < startMs), items: matching }
+  // GitHub marks timed-out searches as incomplete, so their totals are only a floor.
+  var incomplete = col.incomplete === true
+  if (!fetchedAll && startMs <= nowMs - WINDOW_MS) return { count: col.total, lowerBound: incomplete, items: matching }
+  return { count: matching.length, lowerBound: incomplete || (!fetchedAll && !(minSort < startMs)), items: matching }
 }
 
 function authorCounts(items) {

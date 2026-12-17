@@ -14,7 +14,7 @@ Item {
   property var state: Model.emptyState()
   property bool stateLoaded: false
   property bool busy: false
-  property real updatedMs: 0
+  readonly property real updatedMs: state.updatedMs || 0
   readonly property real pausedUntilMs: state.pausedUntilMs
   property real nextRefreshAtMs: 0
   property var budget: null
@@ -102,12 +102,10 @@ Item {
     var now = Date.now()
     var wait = Math.max(0, _lastRequestMs + 1000 - now)
     if (job.type === "search") {
-      if (budget && budget.search.remaining < 3) {
-        state = Model.applyPause(state, { pausedUntilMs: budget.search.resetMs, backoffMs: state.backoffMs })
-        abortRun()
-        return
-      }
-      wait = Math.max(wait, _lastSearchMs + searchGapMs() - now)
+      // Search allows a few calls per minute; when they run low, wait for the next minute.
+      var gate = Model.searchBudgetGate(budget, now)
+      budget = gate.budget
+      wait = Math.max(wait, _lastSearchMs + searchGapMs() - now, gate.pauseUntilMs - now)
     }
     if (wait > 0) { pumpTimer.interval = wait; pumpTimer.restart(); return }
     _jobs.shift()
@@ -145,6 +143,13 @@ Item {
 
   function handleResponse(job, resp) {
     var now = Date.now()
+    if (Model.isAuthFailure(resp)) {
+      // Bad credentials: stop now and look for a working login before the next refresh.
+      abortRun()
+      authMode = "unknown"
+      tokenFile.path = ""
+      return
+    }
     if (resp.ok) {
       var pause = Model.nextPause(resp.status, resp.headers, resp.bodyText, state.backoffMs, now)
       if (pause) { state = Model.applyPause(state, pause); abortRun(); return }
@@ -179,14 +184,14 @@ Item {
     if (!busy) return
     var now = Date.now()
     busy = false
-    updatedMs = now
     nextRefreshAtMs = now + _runPollMs
-    state = Model.clearPause(state)
+    state = Model.markUpdated(Model.clearPause(state), now)
     save()
   }
 
   function abortRun() {
     busy = false
+    state = Model.dropSearches(state, _jobs)
     _jobs = []
     nextRefreshAtMs = Math.max(nextRefreshAtMs, state.pausedUntilMs)
     save()
