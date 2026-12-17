@@ -5,7 +5,10 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node --test tests/"
+    "test": "node --test tests/",
+    "dev:link": "bash scripts/dev-link.sh link",
+    "dev:restore": "bash scripts/dev-link.sh restore",
+    "dev:status": "bash scripts/dev-link.sh status"
   },
   "devDependencies": {
     "@gh-watch/core": "workspace:*"
