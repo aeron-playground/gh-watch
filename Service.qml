@@ -19,6 +19,7 @@ Item {
   property real nextRefreshAtMs: 0
   property var budget: null
   property int lastRefreshCost: -1
+  property bool authRejected: false
 
   readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/omarchy-github-watch"
   readonly property string tokenPath: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/omarchy-github-watch/token"
@@ -28,7 +29,7 @@ Item {
   property var _job: null
   property real _lastRequestMs: 0
   property real _lastSearchMs: 0
-  property var _before: null
+  property int _runCost: 0
   property real _runPollMs: 60000
   property bool _pending: false
   property bool _pendingForce: false
@@ -40,7 +41,7 @@ Item {
   function parseTargets(list) {
     var out = []
     var keys = {}
-    var items = list instanceof Array ? list : []
+    var items = Array.isArray(list) ? list : []
     for (var i = 0; i < items.length && out.length < 20; i++) {
       var r = Model.parseTarget(items[i])
       if (r.ok && !keys[r.target.key]) { keys[r.target.key] = true; out.push(r.target) }
@@ -80,7 +81,7 @@ Item {
     _authFresh = false
     busy = true
     _runPollMs = 60000
-    _before = null
+    _runCost = 0
     var keys = []
     for (var i = 0; i < targets.length; i++) keys.push(targets[i].key)
     state = Model.pruneState(state, keys)
@@ -97,6 +98,8 @@ Item {
 
   function pump() {
     if (_job !== null) return
+    // A target removed mid-run must not cost a request.
+    _jobs = Model.liveJobs(_jobs, targets.map(function(t) { return t.key }))
     if (_jobs.length === 0) { finishRun(); return }
     var job = _jobs[0]
     var now = Date.now()
@@ -130,6 +133,7 @@ Item {
     }
     request.stdinEnabled = authMode === "token"
     request.running = true
+    watchdog.restart()
   }
 
   function requestDone() {
@@ -137,31 +141,47 @@ Item {
     var job = _job
     var resp = Model.parseHttpResponse(requestOut.text, maxBytes)
     _job = null
-    handleResponse(job, resp)
-    Qt.callLater(pump)
+    watchdog.stop()
+    try {
+      handleResponse(job, resp)
+    } finally {
+      Qt.callLater(pump)
+    }
+  }
+
+  // A request that hangs or never starts must not leave the widget busy forever.
+  function requestStuck() {
+    if (_job === null) return
+    var job = _job
+    _job = null
+    request.running = false
+    _lastRequestMs = Date.now() // Gives the killed process a second to send its last signals.
+    try {
+      handleResponse(job, { ok: false, error: "timeout" })
+    } finally {
+      Qt.callLater(pump)
+    }
   }
 
   function handleResponse(job, resp) {
     var now = Date.now()
+    _runCost += Model.requestCost(job, resp)
     if (Model.isAuthFailure(resp)) {
-      // Bad credentials: stop now and look for a working login before the next refresh.
+      // Bad credentials: stop now, and ask GitHub itself before trusting this login again.
+      authRejected = true
       abortRun()
       authMode = "unknown"
       tokenFile.path = ""
       return
     }
+    authRejected = false
     if (resp.ok) {
       var pause = Model.nextPause(resp.status, resp.headers, resp.bodyText, state.backoffMs, now)
       if (pause) { state = Model.applyPause(state, pause); abortRun(); return }
     }
     if (job.type === "rate") {
       var b = resp.ok && resp.status === 200 ? Model.parseRateLimit(resp.body) : null
-      if (!b) return
-      budget = b
-      if (job.phase === "before") _before = b
-      else if (_before) {
-        lastRefreshCost = Math.max(0, b.core.used - _before.core.used) + Math.max(0, b.search.used - _before.search.used)
-      }
+      if (b) budget = b
       return
     }
     var target = targetByKey(job.key)
@@ -178,18 +198,22 @@ Item {
       state = Model.applySearch(state, target, job.column, resp, now)
       if (budget) budget.search.remaining = Math.max(0, budget.search.remaining - 1)
     }
+    var spent = Model.exhaustedPause(resp, now)
+    if (spent) { state = Model.applyPause(state, spent); abortRun() }
   }
 
   function finishRun() {
     if (!busy) return
     var now = Date.now()
     busy = false
+    lastRefreshCost = _runCost
     nextRefreshAtMs = now + _runPollMs
     state = Model.markUpdated(Model.clearPause(state), now)
     save()
   }
 
   function abortRun() {
+    if (busy) lastRefreshCost = _runCost
     busy = false
     state = Model.dropSearches(state, _jobs)
     _jobs = []
@@ -199,6 +223,9 @@ Item {
 
   function detectAuth() {
     if (ghAuth.running || tokenStat.running) return
+    // The offline check survives a boot without wifi. After a 401, ask GitHub itself.
+    ghAuth.command = authRejected ? ["timeout", "10", "env", "gh", "auth", "status"]
+      : ["timeout", "10", "env", "gh", "config", "get", "-h", "github.com", "user"]
     ghAuth.running = true
   }
 
@@ -215,13 +242,12 @@ Item {
     return JSON.stringify({
       authMode: authMode, busy: busy, targets: targets.length, updatedMs: updatedMs,
       pausedUntilMs: state.pausedUntilMs, nextRefreshAtMs: nextRefreshAtMs, budget: budget,
-      lastRefreshCost: lastRefreshCost, badge: Model.badge(state, targets, state.lastSeenMs, Date.now())
+      lastRefreshCost: lastRefreshCost, authRejected: authRejected, badge: Model.badge(state, targets, state.lastSeenMs, Date.now())
     })
   }
 
   Component.onCompleted: {
     mkdir.running = true
-    detectAuth()
   }
 
   Process {
@@ -244,7 +270,6 @@ Item {
 
   Process {
     id: ghAuth
-    command: ["env", "gh", "auth", "status"]
     onExited: function(code) {
       if (code === 0) root.authDecided("gh")
       else tokenStat.running = true
@@ -286,6 +311,13 @@ Item {
       }
     }
     onExited: { root._exited = true; root.requestDone() }
+  }
+
+  Timer {
+    id: watchdog
+    interval: 30000
+    repeat: false
+    onTriggered: root.requestStuck()
   }
 
   Timer {

@@ -70,6 +70,15 @@ function addTarget(list, text) {
   return { ok: true, list: current.concat([targetText(parsed.target)]) }
 }
 
+// Reuses addTarget's checks, then moves the entry back to where it was.
+function restoreTarget(list, text, index) {
+  var added = addTarget(list, text)
+  if (!added.ok) return (list || []).slice()
+  var out = added.list.slice(0, -1)
+  out.splice(Math.max(0, Math.min(index, out.length)), 0, added.list[added.list.length - 1])
+  return out
+}
+
 function removeTarget(list, key) {
   var out = []
   var current = list || []
@@ -328,8 +337,17 @@ function pruneState(state, keys) {
 }
 
 // GitHub search wants seconds, not milliseconds, in the date.
+// GitHub search dates take whole seconds.
+function isoSeconds(ms) {
+  return new Date(ms).toISOString().replace(/\.\d{3}Z$/, "Z")
+}
+
 function sinceIso(nowMs) {
-  return new Date(nowMs - WINDOW_MS).toISOString().replace(/\.\d{3}Z$/, "Z")
+  return isoSeconds(nowMs - WINDOW_MS)
+}
+
+function windowSince(windowKey, nowMs) {
+  return isoSeconds(nowMs - (windowKey === "24h" ? 86400000 : WINDOW_MS))
 }
 
 function staleColumns(ts, nowMs) {
@@ -446,6 +464,25 @@ function dropSearches(state, jobs) {
     if (jobs[i].type === "search" && out.targets[jobs[i].key]) out.targets[jobs[i].key].etag = ""
   }
   return out
+}
+
+// Counts what GitHub charges: a 304 and our own rate_limit calls are free.
+function requestCost(job, resp) {
+  if (!resp || !resp.ok || job.type === "rate" || resp.status === 304) return 0
+  return 1
+}
+
+// A good answer that used the last request: wait for the reset, not for a 403.
+function exhaustedPause(resp, nowMs) {
+  if (!resp || !resp.ok || resp.status < 200 || resp.status > 299) return null
+  var h = resp.headers || {}
+  var reset = parseInt(h["x-ratelimit-reset"], 10)
+  if (h["x-ratelimit-remaining"] !== "0" || isNaN(reset)) return null
+  return { pausedUntilMs: reset * 1000 > nowMs ? reset * 1000 : nowMs + 60000, backoffMs: 0 }
+}
+
+function liveJobs(jobs, keys) {
+  return jobs.filter(function(j) { return j.type === "rate" || keys.indexOf(j.key) !== -1 })
 }
 
 function isAuthFailure(resp) {
@@ -597,5 +634,15 @@ function expandedItems(summary, max) {
   }
   lines.sort(function(a, b) { return b.timeMs - a.timeMs })
   var shown = lines.slice(0, max)
-  return { lines: shown, more: Math.max(0, total - shown.length) }
+  var moreByColumn = {}
+  var moreLowerBound = false
+  for (var k = 0; k < COLUMNS.length; k++) {
+    var col = summary[COLUMNS[k]]
+    if (!col || col.missing) continue
+    var seen = shown.filter(function(l) { return l.column === COLUMNS[k] }).length
+    if (col.count - seen <= 0) continue
+    moreByColumn[COLUMNS[k]] = { count: col.count - seen, lowerBound: col.lowerBound }
+    if (col.lowerBound) moreLowerBound = true
+  }
+  return { lines: shown, more: Math.max(0, total - shown.length), moreByColumn: moreByColumn, moreLowerBound: moreLowerBound }
 }
