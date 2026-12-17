@@ -8,7 +8,7 @@ export const STALE_MS = 3600000;
 export const WINDOW_MS = 7 * 24 * 3600000;
 export const MAX_ITEMS = 100;
 
-const STATUSES: readonly TargetStatus[] = ["ok", "error", "notFound", "stopped", "moved"];
+const STATUSES: readonly TargetStatus[] = Object.freeze(["ok", "error", "notFound", "stopped", "moved"] as TargetStatus[]);
 
 interface RawItem {
   number?: unknown;

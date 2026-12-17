@@ -42,3 +42,15 @@ test("source has no top-level let or var", () => {
 test("src holds TypeScript only", () => {
   for (const f of sources) assert.match(f.name, /\.ts$/);
 });
+
+test("exports hold no shared mutable state", async () => {
+  const core = await import(new URL("../dist/core.mjs", import.meta.url).href);
+  for (const [name, value] of Object.entries(core)) {
+    if (typeof value === "function" || value === null || typeof value !== "object") continue;
+    if (value instanceof RegExp) {
+      assert.doesNotMatch(value.flags, /[gy]/, name + " keeps lastIndex between calls");
+      continue;
+    }
+    assert.ok(Object.isFrozen(value), name + " can be changed by any QML component");
+  }
+});

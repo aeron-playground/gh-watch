@@ -4,7 +4,7 @@ import type { AddTargetResult, Column, ParseTargetResult, RepoPart, Target } fro
 export const MAX_TARGETS = 20;
 export const USER_RE = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
 export const REPO_RE = /^[A-Za-z0-9._-]{1,100}$/;
-export const COLUMNS: readonly Column[] = ["opened", "merged", "issues"];
+export const COLUMNS: readonly Column[] = Object.freeze(["opened", "merged", "issues"] as Column[]);
 
 export function validUser(name: unknown): boolean {
   return USER_RE.test(String(name || ""));
