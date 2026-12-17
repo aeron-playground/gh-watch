@@ -56,6 +56,14 @@ test("curl style status line and a 100-continue block are handled", () => {
   assert.equal(r.body.total_count, 0);
 });
 
+test("curl -L output skips the redirect block", () => {
+  const raw = "HTTP/2 301\r\nLocation: https://api.github.com/repositories/1/events\r\n\r\nHTTP/2 200\r\nEtag: \"b\"\r\n\r\n[]";
+  const r = M.parseHttpResponse(raw, 2e6);
+  assert.equal(r.status, 200);
+  assert.equal(r.headers["etag"], '"b"');
+  assert.equal(r.body.length, 0);
+});
+
 test("poll interval falls back when the header is missing", () => {
   const h = M.parseHttpResponse(raw304, 2e6).headers;
   assert.equal(M.pollIntervalMs(h, 90000), 90000);

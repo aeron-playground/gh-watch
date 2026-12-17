@@ -143,7 +143,8 @@ function parseHttpResponse(raw, maxBytes) {
     var head = split ? text.slice(0, split.index) : text
     var rest = split ? text.slice(split.index + split[0].length) : ""
     var code = parseInt(status[1], 10)
-    if (code >= 100 && code < 200 && /^HTTP\//.test(rest)) { text = rest; continue }
+    // Skip 1xx and redirect blocks; curl -L prints every hop.
+    if ((code < 200 || (code >= 300 && code < 400)) && /^HTTP\//.test(rest)) { text = rest; continue }
 
     var headers = {}
     var lines = head.split(/\r?\n/)
@@ -244,7 +245,7 @@ function emptyState() {
 }
 
 function newTargetState() {
-  return { etag: "", pollMs: 60000, nextAllowedMs: 0, notFound: 0, status: "ok", error: "",
+  return { etag: "", pollMs: 60000, nextAllowedMs: 0, notFound: 0, status: "ok", error: "", movedTo: "",
     columns: { opened: null, merged: null, issues: null } }
 }
 
@@ -258,7 +259,7 @@ function num(x, fallback) {
 }
 
 function loadColumn(c) {
-  if (!c || typeof c !== "object" || !(c.items instanceof Array)) return null
+  if (!c || typeof c !== "object" || !(Array.isArray(c.items))) return null
   return { total: num(c.total, 0), items: c.items.slice(0, MAX_ITEMS), searchedMs: num(c.searchedMs, 0) }
 }
 
@@ -269,7 +270,8 @@ function loadTargetState(t) {
   out.pollMs = num(t.pollMs, 60000) > 0 ? num(t.pollMs, 60000) : 60000
   out.nextAllowedMs = num(t.nextAllowedMs, 0)
   out.notFound = num(t.notFound, 0)
-  out.status = ["ok", "error", "notFound", "stopped"].indexOf(t.status) !== -1 ? t.status : "ok"
+  out.status = ["ok", "error", "notFound", "stopped", "moved"].indexOf(t.status) !== -1 ? t.status : "ok"
+  out.movedTo = movedName(t.movedTo)
   out.error = sanitizeText(t.error, 80)
   var cols = t.columns || {}
   for (var i = 0; i < COLUMNS.length; i++) out.columns[COLUMNS[i]] = loadColumn(cols[COLUMNS[i]])
@@ -290,7 +292,7 @@ function parseState(text, nowMs) {
   if (data.version !== STATE_VERSION) return state
   state.lastSeenMs = num(data.lastSeenMs, 0)
   var targets = data.targets
-  if (!targets || typeof targets !== "object" || targets instanceof Array) return state
+  if (!targets || typeof targets !== "object" || Array.isArray(targets)) return state
   var count = 0
   for (var key in targets) {
     if (count >= MAX_TARGETS) break
@@ -344,7 +346,7 @@ function planRefresh(state, targets, force, nowMs) {
     if (!out.targets[t.key]) out.targets[t.key] = newTargetState()
     var ts = out.targets[t.key]
     if (force) { jobs = jobs.concat(searchJobs(t, COLUMNS, nowMs)); continue }
-    if (ts.status === "stopped") continue
+    if (ts.status === "stopped" || ts.status === "moved") continue
     if (ts.nextAllowedMs > nowMs) { jobs = jobs.concat(searchJobs(t, staleColumns(ts, nowMs), nowMs)); continue }
     jobs.push({ type: "check", key: t.key, path: checkPath(t), etag: ts.etag })
   }
@@ -378,12 +380,28 @@ function applyCheck(state, target, resp, nowMs) {
   if (resp.status === 200) {
     var etag = resp.headers ? resp.headers["etag"] : ""
     ts.etag = validEtag(etag) ? etag : ""
+    // The events feed follows renames but search does not, so a moved repo would only fail.
+    var moved = target.kind === "user" ? "" : feedRepoName(resp.body)
+    if (moved !== "" && moved.toLowerCase() !== (target.owner + "/" + target.repo).toLowerCase()) {
+      ts.status = "moved"
+      ts.movedTo = moved
+      return { state: out, jobs: [] }
+    }
     return { state: out, jobs: searchJobs(target, COLUMNS, nowMs) }
   }
   var columns = staleColumns(ts, nowMs)
   // A person's own feed misses merges done by others, so merged is always re-checked.
   if (target.kind === "user" && columns.indexOf("merged") === -1) columns.push("merged")
   return { state: out, jobs: searchJobs(target, columns, nowMs) }
+}
+
+function movedName(name) {
+  var s = String(name || "")
+  return parseRepoPart(s).error ? "" : s
+}
+
+function feedRepoName(body) {
+  return Array.isArray(body) && body.length > 0 && body[0] && body[0].repo ? movedName(body[0].repo.name) : ""
 }
 
 function applySearch(state, target, column, resp, nowMs) {

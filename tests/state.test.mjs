@@ -178,3 +178,27 @@ test("markSeen, applyPause and clearPause set their fields", () => {
   assert.equal(cleared.pausedUntilMs, 0);
   assert.equal(cleared.backoffMs, 0);
 });
+
+test("a moved repo is reported and not searched", () => {
+  const old = target("basecamp/omarchy");
+  const s = M.planRefresh(M.emptyState(), [old], false, T).state;
+  const out = M.applyCheck(s, old, resp(200, { etag: '"e"' }, [{ repo: { name: "omacom/omarchy" } }]), T);
+  assert.equal(out.jobs.length, 0);
+  assert.equal(out.state.targets["basecamp/omarchy"].status, "moved");
+  assert.equal(out.state.targets["basecamp/omarchy"].movedTo, "omacom/omarchy");
+  assert.equal(M.planRefresh(out.state, [old], false, T + HOUR).jobs.length, 0);
+  assert.equal(M.parseState(M.serializeState(out.state), T).targets["basecamp/omarchy"].movedTo, "omacom/omarchy");
+});
+
+test("same repo in other case is not a move", () => {
+  const s = M.planRefresh(M.emptyState(), [repo], false, T).state;
+  const out = M.applyCheck(s, repo, resp(200, {}, [{ repo: { name: "Basecamp/Omarchy" } }]), T);
+  assert.equal(out.jobs.length, 3);
+  assert.equal(out.state.targets["basecamp/omarchy"].status, "ok");
+});
+
+test("a person feed or a bad repo name never counts as a move", () => {
+  const s = M.planRefresh(M.emptyState(), [user, repo], false, T).state;
+  assert.equal(M.applyCheck(s, user, resp(200, {}, [{ repo: { name: "a/b" } }]), T).jobs.length, 3);
+  assert.equal(M.applyCheck(s, repo, resp(200, {}, [{ repo: { name: "<x>/y z" } }]), T).jobs.length, 3);
+});
