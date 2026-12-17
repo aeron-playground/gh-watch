@@ -112,3 +112,124 @@ function targetUrl(target) {
 function searchHtmlUrl(target, column, sinceIso) {
   return "https://github.com/search?q=" + encodeURIComponent(searchQuery(target, column, sinceIso)) + "&type=issues"
 }
+
+var MAX_TITLE = 200
+var MAX_LOGIN = 39
+var ETAG_RE = /^(W\/)?"[^"\r\n]{1,200}"$/
+var API_REPO_RE = /^https:\/\/api\.github\.com\/repos\/([^\/]+)\/([^\/]+)$/
+
+// Cuts control chars and newlines so one item always stays one line.
+function sanitizeText(value, maxLen) {
+  if (value === null || value === undefined) return ""
+  var s = String(value).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim()
+  if (s.length > maxLen) s = s.slice(0, maxLen - 1) + "\u2026"
+  return s
+}
+
+function validEtag(s) {
+  return ETAG_RE.test(String(s || ""))
+}
+
+// Parses `gh api -i` or `curl -i` output; gh mixes LF and CRLF line ends.
+function parseHttpResponse(raw, maxBytes) {
+  var text = String(raw || "")
+  if (text.trim() === "") return { ok: false, error: "no-response" }
+  if (text.length > maxBytes) return { ok: false, error: "too-large" }
+
+  while (true) {
+    var status = /^HTTP\/[0-9.]+ (\d{3})/.exec(text)
+    if (!status) return { ok: false, error: "bad-format" }
+    var split = /\r?\n\r?\n/.exec(text)
+    var head = split ? text.slice(0, split.index) : text
+    var rest = split ? text.slice(split.index + split[0].length) : ""
+    var code = parseInt(status[1], 10)
+    if (code >= 100 && code < 200 && /^HTTP\//.test(rest)) { text = rest; continue }
+
+    var headers = {}
+    var lines = head.split(/\r?\n/)
+    for (var i = 1; i < lines.length; i++) {
+      var colon = lines[i].indexOf(":")
+      if (colon > 0) headers[lines[i].slice(0, colon).trim().toLowerCase()] = lines[i].slice(colon + 1).trim()
+    }
+    var body = null
+    if (rest.trim() !== "") {
+      try { body = JSON.parse(rest) } catch (e) { body = null }
+    }
+    return { ok: true, status: code, headers: headers, body: body, bodyText: rest }
+  }
+}
+
+function pollIntervalMs(headers, prevMs) {
+  var raw = headers ? headers["x-poll-interval"] : undefined
+  if (raw !== undefined && /^\d+$/.test(String(raw)) && parseInt(raw, 10) > 0) return parseInt(raw, 10) * 1000
+  return prevMs > 0 ? prevMs : 60000
+}
+
+function isRateLimited(status, headers, bodyText) {
+  var h = headers || {}
+  if (status === 429) return true
+  if (status !== 403) return false
+  return h["retry-after"] !== undefined || h["x-ratelimit-remaining"] === "0" || /rate limit/i.test(String(bodyText || ""))
+}
+
+function nextPause(status, headers, bodyText, prevBackoffMs, nowMs) {
+  if (!isRateLimited(status, headers, bodyText)) return null
+  var h = headers || {}
+  var retry = parseInt(h["retry-after"], 10)
+  if (!isNaN(retry) && retry >= 0) return { pausedUntilMs: nowMs + retry * 1000, backoffMs: prevBackoffMs || 0 }
+  var reset = parseInt(h["x-ratelimit-reset"], 10)
+  if (h["x-ratelimit-remaining"] === "0" && !isNaN(reset)) return { pausedUntilMs: reset * 1000, backoffMs: prevBackoffMs || 0 }
+  var backoff = prevBackoffMs > 0 ? Math.min(prevBackoffMs * 2, 1800000) : 60000
+  return { pausedUntilMs: nowMs + backoff, backoffMs: backoff }
+}
+
+function rateBucket(b) {
+  if (!b || typeof b !== "object") return null
+  var limit = Number(b.limit), remaining = Number(b.remaining), used = Number(b.used), reset = Number(b.reset)
+  if ([limit, remaining, used, reset].some(isNaN)) return null
+  return { limit: limit, remaining: remaining, used: used, resetMs: reset * 1000 }
+}
+
+function parseRateLimit(body) {
+  var res = body && body.resources
+  var core = rateBucket(res && res.core)
+  var search = rateBucket(res && res.search)
+  if (!core || !search) return null
+  return { core: core, search: search }
+}
+
+function parseTime(s) {
+  var ms = Date.parse(String(s || ""))
+  return isNaN(ms) ? null : ms
+}
+
+// Search items -> small bounded records; links are rebuilt, never copied from the response.
+function normalizeItems(body, max) {
+  var out = []
+  var items = body && body.items
+  if (!items || typeof items.length !== "number") return out
+  for (var i = 0; i < items.length && out.length < max; i++) {
+    var it = items[i] || {}
+    var repo = API_REPO_RE.exec(String(it.repository_url || ""))
+    if (!repo || !validUser(repo[1]) || !validRepo(repo[2])) continue
+    var number = Number(it.number)
+    var created = parseTime(it.created_at)
+    var updated = parseTime(it.updated_at)
+    if (!(number > 0) || Math.floor(number) !== number || created === null || updated === null) continue
+    var isPr = !!it.pull_request
+    var merged = isPr ? parseTime(it.pull_request.merged_at) : null
+    var fullName = repo[1] + "/" + repo[2]
+    out.push({
+      url: "https://github.com/" + fullName + (isPr ? "/pull/" : "/issues/") + number,
+      repo: fullName,
+      number: number,
+      isPr: isPr,
+      title: sanitizeText(it.title, MAX_TITLE),
+      author: sanitizeText(it.user && it.user.login, MAX_LOGIN) || "ghost",
+      createdMs: created,
+      updatedMs: updated,
+      mergedMs: merged
+    })
+  }
+  return out
+}
