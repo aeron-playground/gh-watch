@@ -207,6 +207,19 @@ importers:
         specifier: 7.0.2
         version: 7.0.2
 
+  packages/github:
+    dependencies:
+      '@gh-watch/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      esbuild:
+        specifier: 0.28.2
+        version: 0.28.2
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+
 packages:
 
   '@changesets/apply-release-plan@8.2.0':

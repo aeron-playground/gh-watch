@@ -1,0 +1,24 @@
+{
+  "name": "@gh-watch/github",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./dist/github.mjs"
+    }
+  },
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --format=esm --platform=neutral --target=es2022 --external:@gh-watch/core --outfile=dist/github.mjs",
+    "test": "node --test tests/",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@gh-watch/core": "workspace:*"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2"
+  }
+}
