@@ -19,11 +19,19 @@ Panel {
 
   Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
 
+  Service {
+    id: watch
+    settings: root.settings
+  }
+
   ShellIpc {
     target: root.ipcTarget
     function open(): void { root.open() }
     function close(): void { root.close() }
     function toggle(): void { root.toggle() }
+    function refresh(): string { return watch.refresh(false) }
+    function forceRefresh(): string { return watch.refresh(true) }
+    function status(): string { return watch.statusJson() }
   }
 
   BarIconButton {
