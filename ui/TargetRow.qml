@@ -272,10 +272,12 @@ Item {
         }
 
         Row {
+          id: lineRow
           anchors.verticalCenter: parent.verticalCenter
           spacing: Style.space(6)
 
           PlainText {
+            id: tagCell
             width: Style.space(34)
             text: row.tagText(line.modelData.column)
             color: line.modelData.column === "issues" ? Commons.Color.urgent : Commons.Color.accent
@@ -285,14 +287,17 @@ Item {
           }
 
           PlainText {
+            id: numberCell
             text: "#" + line.modelData.item.number
             color: row.dim
             font.family: row.fontFamily
             font.pixelSize: Style.font.bodySmall
           }
 
+          // The title takes only the space the other parts leave, so long ages never clip.
           PlainText {
-            width: Math.min(implicitWidth, details.width - Style.space(330))
+            width: Math.max(0, Math.min(implicitWidth, details.width - tagCell.width - numberCell.width
+              - authorCell.width - ageCell.width - 4 * lineRow.spacing - Style.space(4)))
             text: line.modelData.item.title
             color: row.foreground
             font.family: row.fontFamily
@@ -301,6 +306,9 @@ Item {
           }
 
           PlainText {
+            id: authorCell
+            width: Math.min(implicitWidth, Style.space(130))
+            elide: Text.ElideRight
             text: "@" + line.modelData.item.author
             color: Commons.Color.accent
             font.family: row.fontFamily
@@ -308,6 +316,7 @@ Item {
           }
 
           PlainText {
+            id: ageCell
             text: row.lineAge(line.modelData)
             color: row.dim
             font.family: row.fontFamily
