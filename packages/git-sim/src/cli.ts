@@ -3,6 +3,7 @@ import { restore, snapshot, type IndexEntry, type OpKind, type Repo, type Work, 
 import type { ErrCode } from "./errors.ts";
 import { headId } from "./refs.ts";
 import { editFile } from "./files.ts";
+import { GIT } from "./git/index.ts";
 
 export type Tone = "added" | "removed" | "branch" | "remote" | "head" | "dim";
 export interface Span { text: string; tone?: Tone }
@@ -125,5 +126,147 @@ export function act(w: World, a: Action): Result {
       fail("sim.bad-action", 2, "The simulator does not know this action.");
     }
     editFile(ctx, a.path, a.text);
+  });
+}
+
+const MAX_LINE = 2000;
+const CURLY = /[“”‘’]/;
+const SHELL: Record<string, string> = {
+  "|": "The simulator does not know pipes (|) yet. Type one git command at a time.",
+  ">": "The simulator does not know redirection (>) yet.",
+  "<": "The simulator does not know redirection (<) yet.",
+  "*": 'The simulator does not know wildcards (*) yet. Name the files, or use "git add ." for everything.',
+  "$": "The simulator does not know variables ($) yet. Use single quotes to type a plain $.",
+  "`": "The simulator does not know backticks (`) yet.",
+  "(": "The simulator does not know brackets like ( in a command yet.",
+  ")": "The simulator does not know brackets like ) in a command yet.",
+  "&&": "The simulator does not know && yet. Type one command at a time.",
+  "&": "The simulator does not know & yet. Type one command at a time.",
+  ";": "The simulator does not know ; yet. Type one command at a time.",
+  "~": "The simulator does not know ~ (your home folder) yet.",
+  "\n": "The simulator takes one line at a time.",
+};
+
+export type Tokens = { words: string[] } | { err: ErrCode; what: string };
+
+// Splits a line into words the way a shell does: quotes, backslashes, and # comments.
+export function tokenize(line: string): Tokens {
+  if (line.length > MAX_LINE) return { err: "sim.too-long", what: "long" };
+  const curly = CURLY.exec(line);
+  if (curly) return { err: "sim.curly-quotes", what: curly[0] };
+  const words: string[] = [];
+  let word = "";
+  let open = false; // a word has started, even if it is still empty ("")
+  const end = () => { if (open) words.push(word); word = ""; open = false; };
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === " " || ch === "\t") { end(); continue; }
+    if (ch === "'") {
+      const close = line.indexOf("'", i + 1);
+      if (close < 0) return { err: "sim.unclosed-quote", what: "quote" };
+      word += line.slice(i + 1, close); open = true; i = close; continue;
+    }
+    if (ch === '"') {
+      open = true;
+      for (i++; ; i++) {
+        if (i >= line.length) return { err: "sim.unclosed-quote", what: "quote" };
+        const q = line[i];
+        if (q === '"') break;
+        if (q === "\\" && i + 1 < line.length && '"\\$`\n'.includes(line[i + 1])) { if (line[i + 1] !== "\n") word += line[i + 1]; i++; continue; }
+        if (q === "`" || (q === "$" && /[A-Za-z0-9_{(?!@#*$-]/.test(line[i + 1] ?? ""))) return { err: "sim.not-supported", what: q };
+        word += q;
+      }
+      continue;
+    }
+    if (ch === "\\") {
+      if (i + 1 >= line.length) return { err: "sim.unclosed-quote", what: "quote" };
+      if (line[i + 1] !== "\n") { word += line[i + 1]; open = true; }
+      i++; continue;
+    }
+    if (ch === "#" && !open) break;
+    if (ch === "~" && !open) return { err: "sim.not-supported", what: "~" };
+    if (ch === "&" && line[i + 1] === "&") return { err: "sim.not-supported", what: "&&" };
+    if (ch !== "~" && Object.hasOwn(SHELL, ch)) return { err: "sim.not-supported", what: ch };
+    word += ch; open = true;
+  }
+  end();
+  return { words };
+}
+
+function tokenNote(err: ErrCode, what: string): string {
+  if (err === "sim.too-long") return "That line is too long for the simulator.";
+  if (err === "sim.curly-quotes") return `This line has curly quotes like ${what}. A terminal needs straight quotes: " or '.`;
+  if (err === "sim.unclosed-quote") return "A quote was opened but never closed. Add the closing quote.";
+  return SHELL[what];
+}
+
+export interface Args { opts: Record<string, string[] | true>; args: string[]; paths: string[] | null }
+
+// Reads flags. `flags` says which exist and which take a value. `paths` is what follows "--".
+export function parseArgs(words: string[], flags: Record<string, "flag" | "value">, aliases: Record<string, string> = {}): Args {
+  const opts: Record<string, string[] | true> = {};
+  const args: string[] = [];
+  let paths: string[] | null = null;
+  const kind = (f: string) => (Object.hasOwn(flags, f) ? flags[f] : undefined);
+  const unknown = (f: string): never => fail("sim.unknown-flag", 2, `The simulator does not know the option ${f} here.`);
+  const needs = (f: string): never => fail("git.flag-needs-value", 129,
+    f.startsWith("--") ? `error: option \`${f.slice(2)}' requires a value` : `error: switch \`${f.slice(1)}' requires a value`);
+  const set = (f: string, value?: string) => {
+    const key = Object.hasOwn(aliases, f) ? aliases[f] : f;
+    if (value === undefined) { opts[key] = true; return; }
+    const had = Object.hasOwn(opts, key) ? opts[key] : undefined;
+    if (Array.isArray(had)) had.push(value); else opts[key] = [value];
+  };
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    if (w === "--") { paths = words.slice(i + 1); break; }
+    if (w.startsWith("--")) {
+      const eq = w.indexOf("=");
+      const f = eq < 0 ? w : w.slice(0, eq);
+      const k = kind(f);
+      if (!k || (k === "flag" && eq >= 0)) unknown(f);
+      if (k === "flag") set(f);
+      else if (eq >= 0) set(f, w.slice(eq + 1));
+      else if (i + 1 < words.length) set(f, words[++i]);
+      else needs(f);
+      continue;
+    }
+    if (w.length > 1 && w[0] === "-") {
+      if (/^-\d+$/.test(w) && kind("-n") === "value") { set("-n", w.slice(1)); continue; }
+      for (let j = 1; j < w.length; j++) {
+        const f = "-" + w[j];
+        const k = kind(f);
+        if (!k) unknown(f);
+        if (k === "flag") { set(f); continue; }
+        if (j + 1 < w.length) set(f, w.slice(j + 1));
+        else if (i + 1 < words.length) set(f, words[++i]);
+        else needs(f);
+        break;
+      }
+      continue;
+    }
+    args.push(w);
+  }
+  return { opts, args, paths };
+}
+
+export type Handler = (ctx: Ctx, argv: string[]) => number | void;
+
+// Real git commands that the simulator does not have yet.
+const NOT_YET = new Set(["tag", "rm", "mv", "init", "bisect", "blame", "config", "clean", "worktree", "submodule", "grep", "describe", "gc",
+  "apply", "am", "format-patch", "notes", "shortlog", "rev-parse", "ls-files", "cat-file", "help", "version", "remote", "fetch", "pull", "push", "clone"]);
+
+// Runs one command line.
+export function exec(w: World, line: string): Result {
+  return guarded(w, (ctx) => {
+    const t = tokenize(String(line ?? ""));
+    if ("err" in t) fail(t.err, 2, tokenNote(t.err, t.what));
+    const [program, sub, ...argv] = t.words;
+    if (program === undefined) return;
+    if (program !== "git") fail("sim.unknown-command", 2, `This simulator does not know the command "${program}". It knows git commands.`);
+    if (sub === undefined) fail("sim.not-yet", 2, 'Type a command after git, for example: git status');
+    if (Object.hasOwn(GIT, sub)) return GIT[sub](ctx, argv);
+    if (NOT_YET.has(sub) || sub.startsWith("-")) fail("sim.not-yet", 2, `The simulator does not have "git ${sub}" yet.`);
+    fail("git.unknown-command", 1, `git: '${sub}' is not a git command. See 'git --help'.`);
   });
 }

@@ -67,8 +67,29 @@ export function step(world, real, raw, where, opts = {}) {
   return true;
 }
 
+// PARITY_SHOW=1 prints what real git says for every step and skips the simulator. A tool for writing the engine.
+function show(name, inputs, scenario) {
+  const real = openReal(scenario);
+  let clock = 1797552000 + 60 * (scenario.seed.length - 1);
+  console.log(`\n######## ${name}`);
+  try {
+    for (const raw of inputs) {
+      clock += 60;
+      const fake = { me: "x", clock, repos: { x: { work: { files: realState(real).files } } } };
+      let input;
+      try { input = settle(raw, fake).input; } catch (e) { console.log(`(skipped an input: ${e.message})`); continue; }
+      if (typeof input !== "string") { real.edit(input.path, input.text); console.log(`~ edit ${input.path}`); continue; }
+      const r = real.run(input, clock);
+      console.log(`$ ${input}   [exit ${r.code}]`);
+      if (r.out) console.log(r.out.replace(/\n$/, "").split("\n").map((l) => "  out| " + l).join("\n"));
+      if (r.err) console.log(r.err.replace(/\n$/, "").split("\n").map((l) => "  err| " + l.replaceAll("\r", "<CR>")).join("\n"));
+    }
+  } finally { real.close(); }
+}
+
 // One test: the same inputs in the simulator and in a real repository, compared after every input.
 export function parity(name, inputs, opts = {}) {
+  if (process.env.PARITY_SHOW) { if (name.includes(process.env.PARITY_SHOW) || process.env.PARITY_SHOW === "1") show(name, inputs, opts.scenario ?? SEED); return; }
   test(name, () => {
     const scenario = opts.scenario ?? SEED;
     const world = sim.createWorld(scenario);
