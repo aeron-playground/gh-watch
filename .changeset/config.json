@@ -4,7 +4,7 @@
   "access": "restricted",
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
-  "ignore": ["@gh-watch/docs"],
+  "ignore": ["@gh-watch/docs", "@gh-watch/git-sim"],
   "privatePackages": {
     "version": true,
     "tag": true
