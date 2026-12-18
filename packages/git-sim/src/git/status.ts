@@ -3,9 +3,13 @@ import { detachedFrom, headBranch } from "../refs.ts";
 import { changes, type Change } from "../status.ts";
 
 const LABEL: Record<string, string> = { M: "modified:   ", A: "new file:   ", D: "deleted:    " };
+// How git names a path in conflict, by its two status letters.
+const CLASH: Record<string, string> = {
+  UU: "both modified:   ", AA: "both added:      ", DD: "both deleted:    ", UD: "deleted by them: ", DU: "deleted by us:   ", AU: "added by us:     ", UA: "added by them:   ",
+};
 
 function shortLine(c: Change): Span[] {
-  if (c.x === "?") return [{ text: "??", tone: "removed" }, { text: " " + c.path }];
+  if (c.x === "?" || c.unmerged) return [{ text: c.x + c.y, tone: "removed" }, { text: " " + c.path }];
   const spans: Span[] = [];
   let plain = "";
   const flush = () => { if (plain) spans.push({ text: plain }); plain = ""; };
@@ -28,14 +32,36 @@ export function whereLine(ctx: Ctx): string {
 // With amend, nothing counts as staged and the last line says so.
 export function statusBody(ctx: Ctx, amend = false): void {
   const all = changes(ctx.world, ctx.name);
-  const staged = amend ? [] : all.filter((c) => c.x !== " " && c.x !== "?" && Object.hasOwn(LABEL, c.x));
-  const unstaged = all.filter((c) => c.y !== " " && c.y !== "?" && c.x !== "U" && c.y !== "U" && Object.hasOwn(LABEL, c.y));
+  const staged = amend ? [] : all.filter((c) => !c.unmerged && c.x !== " " && c.x !== "?" && Object.hasOwn(LABEL, c.x));
+  const unmerged = all.filter((c) => c.unmerged);
+  const unstaged = all.filter((c) => !c.unmerged && c.y !== " " && c.y !== "?" && Object.hasOwn(LABEL, c.y));
   const untracked = all.filter((c) => c.x === "?");
+  const merging = ctx.work.op !== undefined && ctx.work.op.kind === "merge";
   ctx.out(whereLine(ctx));
+  if (merging && unmerged.length) {
+    ctx.out("You have unmerged paths.");
+    ctx.out('  (fix conflicts and run "git commit")');
+    ctx.out('  (use "git merge --abort" to abort the merge)');
+    ctx.out("");
+  } else if (merging) {
+    ctx.out("All conflicts fixed but you are still merging.");
+    ctx.out('  (use "git commit" to conclude merge)');
+    ctx.out("");
+  }
+  // In the middle of a merge git does not offer "restore --staged".
+  const unstageHint = !merging;
   if (staged.length) {
     ctx.out("Changes to be committed:");
-    ctx.out('  (use "git restore --staged <file>..." to unstage)');
+    if (unstageHint) ctx.out('  (use "git restore --staged <file>..." to unstage)');
     for (const c of staged) ctx.out([{ text: "\t" }, { text: LABEL[c.x] + c.path, tone: "added" }]);
+    ctx.out("");
+  }
+  if (unmerged.length) {
+    ctx.out("Unmerged paths:");
+    if (unstageHint) ctx.out('  (use "git restore --staged <file>..." to unstage)');
+    const deleted = unmerged.some((c) => c.x === "D" || c.y === "D");
+    ctx.out(deleted ? '  (use "git add/rm <file>..." as appropriate to mark resolution)' : '  (use "git add <file>..." to mark resolution)');
+    for (const c of unmerged) ctx.out([{ text: "\t" }, { text: CLASH[c.x + c.y] + c.path, tone: "removed" }]);
     ctx.out("");
   }
   if (unstaged.length) {
@@ -51,9 +77,9 @@ export function statusBody(ctx: Ctx, amend = false): void {
     for (const c of untracked) ctx.out([{ text: "\t" }, { text: c.path, tone: "removed" }]);
     ctx.out("");
   }
-  if (staged.length) return;
+  if (staged.length || (merging && !unmerged.length)) return;
   if (amend) ctx.out("No changes");
-  else if (unstaged.length) ctx.out('no changes added to commit (use "git add" and/or "git commit -a")');
+  else if (unstaged.length || unmerged.length) ctx.out('no changes added to commit (use "git add" and/or "git commit -a")');
   else if (untracked.length) ctx.out('nothing added to commit but untracked files present (use "git add" to track)');
   else ctx.out("nothing to commit, working tree clean");
 }

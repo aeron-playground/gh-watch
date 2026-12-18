@@ -4,7 +4,7 @@ import { matchPaths } from "../paths.ts";
 import { headId, moveHead, short } from "../refs.ts";
 import { revThenPaths } from "../revs.ts";
 import { subjectOf } from "../text.ts";
-import { moveFiles } from "../trees.ts";
+import { moveFiles, unmergedPaths } from "../trees.ts";
 
 // Tracked files whose working copy differs from the index, as git lists them: "M\tREADME.md".
 export function unstagedList(ctx: Ctx): string[] {
@@ -52,6 +52,13 @@ export function reset(ctx: Ctx, argv: string[]): void {
     return;
   }
 
+  const op = ctx.work.op;
+  if (mode === "soft" && ((op && op.kind === "merge") || unmergedPaths(ctx).length)) fail("reset.in-merge", 128, "fatal: Cannot do a soft reset in the middle of a merge.");
+  // Git forgets a merge when the index is reset. A rebase stays.
+  if (op && op.kind !== "rebase" && mode !== "soft") {
+    delete ctx.work.op;
+    ctx.emit({ type: "op", repo: ctx.name, kind: op.kind, state: mode === "hard" ? "abort" : "quit" });
+  }
   const old = headId(ctx.repo);
   if (mode === "hard") moveFiles(ctx, old, target, "force");
   else if (mode !== "soft") {

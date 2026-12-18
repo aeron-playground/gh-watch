@@ -21,6 +21,11 @@ export function cleanMessage(raw: string): string {
   return out.length ? out.join("\n") + "\n" : "";
 }
 
+// What git does to a message that went through the editor: lines that start with # go away too.
+export function cleanEdited(raw: string): string {
+  return cleanMessage(raw.split("\n").filter((l) => !l.startsWith("#")).join("\n"));
+}
+
 // The subject: the first paragraph of the message on one line.
 export function subjectOf(message: string): string {
   const lines = message.split("\n");

@@ -41,3 +41,6 @@ parity("checkout: files from a commit, and a dash with nowhere to go back to", [
   "git checkout HEAD~2 src", "git status -s", "git checkout nope -- README.md", "git checkout HEAD -- nope.txt", "git checkout -b new nope", "git checkout", "git switch --detach",
   "git status", "git branch", "git switch main", "git reflog -n 3", rm("src/router.js"), "git checkout HEAD~2 -- src", "git status -s", "git checkout HEAD src docs", "git status -s",
   "git checkout --detach HEAD~1", "git checkout -", "git reflog -n 4", "git branch --show-current", "git branch -l", "git branch --list -v"]);
+parity("switch and checkout: when git lists your changed files", [port, "git switch -c a", "git switch -c b main", "git switch -c b2 a", "git checkout -b d", "git checkout -b e main", "git checkout -b e2 HEAD",
+  "git switch --detach", "git checkout --detach", "git switch --detach main", "git checkout --detach main", "git checkout", "git switch main", "git switch main", "git checkout main",
+  "git switch -c f HEAD~0", "git checkout -b g @", "git switch --detach HEAD", "git checkout HEAD", "git checkout --detach HEAD"]);

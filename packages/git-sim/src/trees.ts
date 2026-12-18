@@ -1,5 +1,10 @@
-import type { Ctx } from "./cli.ts";
-import { blobText, byteOrder, filesAt } from "./objects.ts";
+import { fail, type Ctx } from "./cli.ts";
+import { splitLines } from "./difflines.ts";
+import { merge3 } from "./merge3.ts";
+import { blobText, byteOrder, filesAt, putBlob } from "./objects.ts";
+import type { IndexEntry } from "./world.ts";
+
+type Files = Readonly<Record<string, string>>;
 
 // What stops a move: changed files, untracked files, and folders with untracked files in them.
 export interface Blocked { local: string[]; untracked: string[]; dirs: string[] }
@@ -11,8 +16,12 @@ const inside = (a: string, b: string) => a.startsWith(b + "/");
 // A file that is the same in both commits keeps its local changes.
 // In "safe" mode, a file that would lose work blocks the move, and then nothing changes.
 export function moveFiles(ctx: Ctx, from: string, to: string, mode: "safe" | "force"): Blocked | null {
+  return moveTrees(ctx, filesAt(ctx.world.objects, from), filesAt(ctx.world.objects, to), mode);
+}
+
+// The same move, between two lists of files (path to blob id).
+export function moveTrees(ctx: Ctx, was: Files, next: Files, mode: "safe" | "force"): Blocked | null {
   const store = ctx.world.objects;
-  const was = filesAt(store, from), next = filesAt(store, to);
   const { files, index } = ctx.work;
   const blocked: Blocked = { local: [], untracked: [], dirs: [] };
   const writes: [string, string | null][] = [];
@@ -87,4 +96,86 @@ export function localChanges(ctx: Ctx, head: string): string[] {
     if (letter) out.push(`${letter}\t${p}`);
   }
   return out;
+}
+
+// Paths in the index that are still in conflict, in git's order.
+export function unmergedPaths(ctx: Ctx): string[] {
+  return Object.keys(ctx.work.index).filter((p) => !ctx.work.index[p].id).sort(byteOrder);
+}
+
+// Paths whose staged version differs from a commit, in git's order.
+export function stagedPaths(ctx: Ctx, commit: string): string[] {
+  const tree = filesAt(ctx.world.objects, commit);
+  const { index } = ctx.work;
+  return [...new Set([...Object.keys(tree), ...Object.keys(index)])].sort(byteOrder).filter((p) => {
+    const e = own(index, p);
+    return (e ? e.id ?? "conflict" : undefined) !== own(tree, p);
+  });
+}
+
+export interface Merged { conflicts: string[]; said: string[] }
+
+// Three-way merge of three commits' files into the index and the working files.
+// `said` holds git's "Auto-merging" and "CONFLICT" lines. When it is blocked, nothing changes.
+export function mergeInto(ctx: Ctx, base: string | null, ours: string, theirs: string, names: { ours: string; theirs: string }): Merged | { blocked: Blocked } {
+  const store = ctx.world.objects;
+  const B: Files = base ? filesAt(store, base) : {}, O = filesAt(store, ours), T = filesAt(store, theirs);
+  const result: Record<string, string> = {};
+  const stages: Record<string, IndexEntry> = {};
+  const said: string[] = [];
+  const lines = (id: string | undefined) => (id ? splitLines(blobText(store, id)) : []);
+  for (const p of [...new Set([...Object.keys(B), ...Object.keys(O), ...Object.keys(T)])].sort(byteOrder)) {
+    const b = own(B, p), o = own(O, p), t = own(T, p);
+    let r: string | undefined;
+    if (o === t || b === t) r = o; // nothing to do, or only our side changed it
+    else if (b === o) r = t; // only their side changed it
+    else if (o && t) {
+      said.push(`Auto-merging ${p}`);
+      const m = merge3(lines(b), lines(o), lines(t), names.ours, names.theirs);
+      r = putBlob(store, m.lines.map((l) => l + "\n").join(""));
+      if (m.conflicts) {
+        said.push(`CONFLICT (${b ? "content" : "add/add"}): Merge conflict in ${p}`);
+        stages[p] = b ? { base: b, ours: o, theirs: t } : { ours: o, theirs: t };
+      }
+    } else {
+      // One side deleted the file and the other changed it. The changed file stays.
+      const [gone, kept] = o ? [names.theirs, names.ours] : [names.ours, names.theirs];
+      said.push(`CONFLICT (modify/delete): ${p} deleted in ${gone} and modified in ${kept}.  Version ${kept} of ${p} left in tree.`);
+      stages[p] = o ? { base: b, ours: o } : { base: b, theirs: t };
+      r = o ?? t;
+    }
+    if (r) result[p] = r;
+  }
+  for (const p of Object.keys(result)) {
+    for (let cut = p.indexOf("/"); cut >= 0; cut = p.indexOf("/", cut + 1)) {
+      const folder = p.slice(0, cut);
+      if (Object.hasOwn(result, folder)) fail("sim.not-supported", 2, `The simulator cannot join these two histories. "${folder}" is a file on one side and a folder on the other.`);
+    }
+  }
+  const blocked = moveTrees(ctx, O, result, "safe");
+  if (blocked) return { blocked };
+  for (const p of Object.keys(stages)) ctx.work.index[p] = stages[p];
+  return { conflicts: Object.keys(stages).sort(byteOrder), said };
+}
+
+// What "git reset --merge" does: the index goes back to a commit, and files you changed but did not stage stay.
+// Returns git's error line when a file would lose work, and then nothing changes.
+export function undoStaged(ctx: Ctx, commit: string): string | null {
+  const store = ctx.world.objects;
+  const tree = filesAt(store, commit);
+  const { files, index } = ctx.work;
+  const writes: [string, string | undefined][] = [];
+  for (const p of [...new Set([...Object.keys(tree), ...Object.keys(index)])].sort(byteOrder)) {
+    const want = own(tree, p), e = own(index, p), w = own(files, p);
+    if (e && e.id === want) continue;
+    if (e && e.id && w !== undefined && w !== blobText(store, e.id)) return `error: Entry '${p}' not uptodate. Cannot merge.`;
+    if (!e && w !== undefined) return `error: Untracked working tree file '${p}' would be overwritten by merge.`;
+    writes.push([p, want]);
+  }
+  for (const [p, id] of writes) {
+    if (id === undefined) { delete files[p]; delete index[p]; continue; }
+    files[p] = blobText(store, id);
+    index[p] = { id };
+  }
+  return null;
 }

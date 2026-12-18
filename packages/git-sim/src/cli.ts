@@ -16,7 +16,7 @@ export type Event =
   | { type: "files" | "staged" | "unstaged" | "conflict"; repo: string; paths: string[] }
   | { type: "copy"; repo: string; pairs: [string, string][] }
   | { type: "merge"; repo: string; id: string; fast: boolean }
-  | { type: "op"; repo: string; kind: OpKind; state: "start" | "done" | "abort" }
+  | { type: "op"; repo: string; kind: OpKind; state: "start" | "done" | "abort" | "quit" }
   | { type: "stash"; repo: string; dir: "save" | "back"; id: string };
 export interface Result { lines: Line[]; events: Event[]; code: number; err?: ErrCode }
 export type Action = { type: "edit"; path: string; text: string | null };

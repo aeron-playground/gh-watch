@@ -37,6 +37,13 @@ export function tidy(spans: Span[]): Span[] {
   return out;
 }
 
+// Git shows a tab in a message as spaces up to the next column that is a multiple of 8.
+function untab(line: string): string {
+  let out = "";
+  for (const ch of line) out += ch === "\t" ? " ".repeat(8 - (out.length % 8)) : ch;
+  return out;
+}
+
 function entry(ctx: Ctx, id: string): void {
   const store = ctx.world.objects;
   const c = commitAt(store, id);
@@ -45,7 +52,7 @@ function entry(ctx: Ctx, id: string): void {
   ctx.out(`Author: ${c.author.name} <${c.author.email}>`);
   ctx.out(`Date:   ${dateText(c.author.time)}`);
   ctx.out("");
-  for (const l of c.message.replace(/\n$/, "").split("\n")) ctx.out("    " + l);
+  for (const l of c.message.replace(/\n$/, "").split("\n")) ctx.out("    " + untab(l));
 }
 
 export const oneLine = (ctx: Ctx, id: string): Span[] =>

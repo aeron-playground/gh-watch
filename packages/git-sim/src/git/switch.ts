@@ -4,7 +4,8 @@ import { matchPaths } from "../paths.ts";
 import { headBranch, headId, setHead, setRef, short } from "../refs.ts";
 import { find, walk } from "../revs.ts";
 import { subjectOf } from "../text.ts";
-import { blockedLines, localChanges, moveFiles } from "../trees.ts";
+import { blockedLines, localChanges, moveFiles, unmergedPaths } from "../trees.ts";
+import type { OpKind } from "../world.ts";
 import { checkNewName, checkNoClash, refOf } from "./branch.ts";
 
 const has = (ctx: Ctx, name: string) => Object.hasOwn(ctx.repo.refs, refOf(name));
@@ -33,17 +34,39 @@ function leaving(ctx: Ctx, old: string, next: string): void {
   ctx.err("");
 }
 
-interface Move { id: string; branch: string | null; label: string; created?: boolean; named: boolean }
+// Git will not move while a file is still in conflict. Prints git's words and returns true then.
+function needsMerge(ctx: Ctx): boolean {
+  const unmerged = unmergedPaths(ctx);
+  for (const p of unmerged) ctx.out(`${p}: needs merge`);
+  if (unmerged.length) ctx.err("error: you need to resolve your current index first");
+  return unmerged.length > 0;
+}
+
+// A move forgets a merge that was going on. Only "git checkout" gets this far.
+function forgetOp(ctx: Ctx): void {
+  const op = ctx.work.op;
+  if (!op || op.kind === "rebase") return;
+  delete ctx.work.op;
+  ctx.emit({ type: "op", repo: ctx.name, kind: op.kind, state: "quit" });
+}
+
+// strict is "git switch", which refuses to leave a merge. "git checkout" leaves it and forgets it.
+interface Move { id: string; branch: string | null; label: string; created?: boolean; named: boolean; strict: boolean }
+const DOING: Record<OpKind, string> = { merge: "merging", rebase: "rebasing", "cherry-pick": "cherry-picking", revert: "reverting" };
 
 // The one place where HEAD moves to another branch or commit.
-function go(ctx: Ctx, m: Move): void {
+function go(ctx: Ctx, m: Move): number | void {
   const oldId = headId(ctx.repo), oldBranch = headBranch(ctx.repo);
-  // Git only touches the files when you named where to go.
+  const op = ctx.work.op;
+  if (m.strict && op) fail("switch.in-progress", 128, `fatal: cannot switch branch while ${DOING[op.kind]}`, `Consider "git ${op.kind} --quit" or "git worktree add".`);
+  // Git only looks at the files when you named where to go.
   if (m.named) {
+    if (needsMerge(ctx)) return ctx.stop("switch.unmerged", 1);
     const blocked = moveFiles(ctx, oldId, m.id, "safe");
     if (blocked) fail("switch.blocked", 1, ...blockedLines(blocked, "checkout", "switch branches"));
     for (const l of localChanges(ctx, m.id)) ctx.out(l);
   }
+  forgetOp(ctx);
   if (!oldBranch && oldId !== m.id) leaving(ctx, oldId, m.id);
   if (m.created) setRef(ctx, refOf(m.branch!), m.id);
   setHead(ctx, m.branch ? refOf(m.branch) : m.id, `checkout: moving from ${oldBranch ?? oldId} to ${m.label}`);
@@ -52,7 +75,7 @@ function go(ctx: Ctx, m: Move): void {
   else ctx.err(`HEAD is now at ${describe(ctx, m.id)}`);
 }
 
-function newBranch(ctx: Ctx, name: string, rest: string[], badStart: (start: string) => string): void {
+function newBranch(ctx: Ctx, name: string, rest: string[], strict: boolean, badStart: (start: string) => string): number | void {
   if (rest.length > 1) fail("sim.not-supported", 2, "Give the new branch name and, if you want, where it starts.");
   checkNewName(name);
   if (has(ctx, name)) fail("branch.exists", 128, `fatal: a branch named '${name}' already exists`);
@@ -63,23 +86,23 @@ function newBranch(ctx: Ctx, name: string, rest: string[], badStart: (start: str
     id = found.id;
   }
   checkNoClash(ctx, name);
-  go(ctx, { id, branch: name, label: name, created: true, named: rest.length > 0 });
+  return go(ctx, { id, branch: name, label: name, created: true, named: rest.length > 0, strict });
 }
 
-function detach(ctx: Ctx, rest: string[]): void {
+function detach(ctx: Ctx, rest: string[], strict: boolean): number | void {
   if (rest.length > 1) fail("sim.not-supported", 2, "Give one commit to go to.");
   const text = rest[0] ?? "HEAD";
   const found = find(ctx, text);
   if (!("id" in found)) fail("switch.bad-ref", 128, `fatal: invalid reference: ${text}`);
-  go(ctx, { id: found.id, branch: null, label: text, named: rest.length > 0 });
+  return go(ctx, { id: found.id, branch: null, label: text, named: rest.length > 0 || !strict, strict });
 }
 
-export function switchTo(ctx: Ctx, argv: string[]): void {
+export function switchTo(ctx: Ctx, argv: string[]): number | void {
   const a = parseArgs(argv, { "-c": "value", "--create": "value", "--detach": "flag", "-d": "flag" }, { "--create": "-c", "-d": "--detach" });
   const args = [...a.args, ...(a.paths ?? [])];
   const create = last(a.opts["-c"]);
-  if (create !== undefined) return newBranch(ctx, create, args, (s) => `fatal: invalid reference: ${s}`);
-  if (a.opts["--detach"]) return detach(ctx, args);
+  if (create !== undefined) return newBranch(ctx, create, args, true, (s) => `fatal: invalid reference: ${s}`);
+  if (a.opts["--detach"]) return detach(ctx, args, true);
   if (!args.length) fail("switch.missing", 128, "fatal: missing branch or commit argument");
   if (args.length > 1) fail("sim.not-supported", 2, "Give one branch to switch to: git switch <branch>");
   let name = args[0];
@@ -88,7 +111,7 @@ export function switchTo(ctx: Ctx, argv: string[]): void {
     if (!before) fail("switch.bad-ref", 128, "fatal: invalid reference: @{-1}");
     name = before;
   }
-  if (has(ctx, name)) return go(ctx, { id: ctx.repo.refs[refOf(name)], branch: name, label: name, named: true });
+  if (has(ctx, name)) return go(ctx, { id: ctx.repo.refs[refOf(name)], branch: name, label: name, named: true, strict: true });
   if ("id" in find(ctx, name)) fail("switch.need-branch", 128, `fatal: a branch is expected, got commit '${name}'`);
   fail("switch.bad-ref", 128, `fatal: invalid reference: ${name}`);
 }
@@ -131,27 +154,33 @@ function restorePaths(ctx: Ctx, rev: string | undefined, specs: string[], quiet:
   if (!quiet) ctx.err(`Updated ${count} ${count === 1 ? "path" : "paths"} from ${short(store, commitAt(store, found.id).tree)}`);
 }
 
-export function checkout(ctx: Ctx, argv: string[]): void {
+export function checkout(ctx: Ctx, argv: string[]): number | void {
   const a = parseArgs(argv, { "-b": "value", "--detach": "flag" });
   const create = last(a.opts["-b"]);
   if (create !== undefined) {
-    return newBranch(ctx, create, [...a.args, ...(a.paths ?? [])], (s) => `fatal: '${s}' is not a commit and a branch '${create}' cannot be created from it`);
+    return newBranch(ctx, create, [...a.args, ...(a.paths ?? [])], false, (s) => `fatal: '${s}' is not a commit and a branch '${create}' cannot be created from it`);
   }
-  if (a.opts["--detach"]) return detach(ctx, [...a.args, ...(a.paths ?? [])]);
+  if (a.opts["--detach"]) return detach(ctx, [...a.args, ...(a.paths ?? [])], false);
   if (a.paths && a.paths.length) {
     if (a.args.length > 1) fail("sim.not-supported", 2, "Before the --, give at most one commit: git checkout [<commit>] -- <files>");
     return restorePaths(ctx, a.args[0], a.paths, true);
   }
   const args = a.args;
-  if (!args.length) { for (const l of localChanges(ctx, headId(ctx.repo))) ctx.out(l); return; }
+  // "git checkout", "git checkout HEAD" and "git checkout @" stay where they are.
+  if (!args.length || (args.length === 1 && (args[0] === "HEAD" || args[0] === "@"))) {
+    if (needsMerge(ctx)) return ctx.stop("switch.unmerged", 1);
+    for (const l of localChanges(ctx, headId(ctx.repo))) ctx.out(l);
+    forgetOp(ctx);
+    return;
+  }
   let first = args[0];
   if (first === "-" && args.length === 1) {
     // With nowhere to go back to, git reads the dash as a file name.
     first = previous(ctx) ?? first;
   }
   const found = has(ctx, first) ? { id: ctx.repo.refs[refOf(first)] } : find(ctx, first);
-  if (args.length === 1 && has(ctx, first)) return go(ctx, { id: ctx.repo.refs[refOf(first)], branch: first, label: first, named: true });
-  if (args.length === 1 && "id" in found) return go(ctx, { id: found.id, branch: null, label: first, named: true });
+  if (args.length === 1 && has(ctx, first)) return go(ctx, { id: ctx.repo.refs[refOf(first)], branch: first, label: first, named: true, strict: false });
+  if (args.length === 1 && "id" in found) return go(ctx, { id: found.id, branch: null, label: first, named: true, strict: false });
   if (args.length > 1 && "id" in found) return restorePaths(ctx, first, args.slice(1), false);
   restorePaths(ctx, undefined, args, false);
 }

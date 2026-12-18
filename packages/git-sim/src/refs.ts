@@ -1,4 +1,4 @@
-import { fail, type Ctx } from "./cli.ts";
+import type { Ctx } from "./cli.ts";
 import { counts } from "./difflines.ts";
 import { blobText, byteOrder, putCommit, putTree, type Who } from "./objects.ts";
 import { plural } from "./text.ts";
@@ -45,7 +45,7 @@ export function indexTree(ctx: Ctx): string {
   const blobs: Record<string, string> = {};
   for (const path of Object.keys(ctx.work.index)) {
     const id = ctx.work.index[path].id;
-    if (!id) fail("commit.unmerged", 128, "error: Committing is not possible because you have unmerged files.", "fatal: Exiting because of an unresolved conflict.");
+    if (!id) throw new Error("the index still has a conflict");
     blobs[path] = id;
   }
   return putTree(ctx.world.objects, blobs);
@@ -59,26 +59,80 @@ export function moveHead(ctx: Ctx, to: string, logText: string): void {
   ctx.work.reflog.unshift({ from, to, text: logText });
 }
 
-// The summary git prints after a commit: " 1 file changed, ..." and one line per new or deleted file.
-export function statLines(ctx: Ctx, from: Readonly<Record<string, string>>, to: Readonly<Record<string, string>>): string[] {
+type Files = Readonly<Record<string, string>>;
+interface FileCount { path: string; added: number; removed: number; isNew: boolean; isGone: boolean }
+
+// How many lines each file gained and lost between two lists of files.
+function fileCounts(ctx: Ctx, from: Files, to: Files): FileCount[] {
   const store = ctx.world.objects;
-  let files = 0, added = 0, removed = 0;
-  const modes: string[] = [];
+  const out: FileCount[] = [];
   for (const path of [...new Set([...Object.keys(from), ...Object.keys(to)])].sort(byteOrder)) {
     const was = Object.hasOwn(from, path) ? from[path] : undefined;
     const now = Object.hasOwn(to, path) ? to[path] : undefined;
     if (was === now) continue;
-    files++;
     const n = counts(was === undefined ? null : blobText(store, was), now === undefined ? null : blobText(store, now));
-    added += n.added; removed += n.removed;
-    if (was === undefined) modes.push(` create mode 100644 ${path}`);
-    if (now === undefined) modes.push(` delete mode 100644 ${path}`);
+    out.push({ path, added: n.added, removed: n.removed, isNew: was === undefined, isGone: now === undefined });
   }
-  if (!files) return [];
-  let line = ` ${plural(files, "file", "files")} changed`;
+  return out;
+}
+
+function summary(rows: FileCount[]): string[] {
+  if (!rows.length) return [];
+  let added = 0, removed = 0;
+  const modes: string[] = [];
+  for (const r of rows) {
+    added += r.added; removed += r.removed;
+    if (r.isNew) modes.push(` create mode 100644 ${r.path}`);
+    if (r.isGone) modes.push(` delete mode 100644 ${r.path}`);
+  }
+  let line = ` ${plural(rows.length, "file", "files")} changed`;
   if (added || !removed) line += `, ${plural(added, "insertion", "insertions")}(+)`;
   if (removed || !added) line += `, ${plural(removed, "deletion", "deletions")}(-)`;
   return [line, ...modes];
+}
+
+// The summary git prints after a commit: " 1 file changed, ..." and one line per new or deleted file.
+export function statLines(ctx: Ctx, from: Files, to: Files): string[] {
+  return summary(fileCounts(ctx, from, to));
+}
+
+const STAT_WIDTH = 80; // git draws the picture for a screen 80 letters wide when it cannot see a real one
+
+// The picture git draws after a merge: " README.md | 2 +-" for each file, then the summary.
+export function statPicture(ctx: Ctx, from: Files, to: Files): string[] {
+  const rows = fileCounts(ctx, from, to);
+  if (!rows.length) return [];
+  const most = Math.max(...rows.map((r) => r.added + r.removed));
+  const digits = String(most).length;
+  let nameW = Math.max(...rows.map((r) => r.path.length));
+  let barW = most;
+  const room = STAT_WIDTH - digits - 6; // what is left for the name and the bar
+  if (nameW + barW > room) {
+    // The bar gets at most three eighths of the screen, the name gets the rest.
+    barW = Math.min(barW, Math.max(6, Math.floor((STAT_WIDTH * 3) / 8) - digits - 6));
+    if (nameW > room - barW) nameW = room - barW; else barW = room - nameW;
+  }
+  // A long bar is shrunk, but a file that changed never shrinks to nothing.
+  const shrink = (n: number) => (n ? 1 + Math.floor((n * (barW - 1)) / most) : 0);
+  const out: string[] = [];
+  for (const r of rows) {
+    let name = r.path;
+    if (name.length > nameW) {
+      name = name.slice(name.length - (nameW - 3));
+      const slash = name.indexOf("/");
+      name = "..." + (slash < 0 ? name : name.slice(slash));
+    }
+    let plus = r.added, minus = r.removed;
+    if (barW <= most) {
+      let total = shrink(plus + minus);
+      if (total < 2 && plus && minus) total = 2;
+      if (plus < minus) { plus = shrink(plus); minus = total - plus; }
+      else { minus = shrink(minus); plus = total - minus; }
+    }
+    const bar = "+".repeat(plus) + "-".repeat(minus);
+    out.push(` ${name.padEnd(nameW)} | ${String(r.added + r.removed).padStart(digits)}${bar ? " " + bar : ""}`);
+  }
+  return [...out, ...summary(rows)];
 }
 
 // Points HEAD at a branch ("refs/heads/x") or straight at a commit, and notes it in the reflog.

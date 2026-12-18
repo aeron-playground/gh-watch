@@ -35,7 +35,7 @@ function runSim(world, input) {
 const linesOf = (result, kind) => result.lines.filter((l) => l.kind === kind).map((l) => l.spans.map((s) => s.text).join("")).join("\n");
 const trimEnd = (s) => s.replace(/\n+$/, "");
 // Git's own hints are not printed by the simulator, and a "\r" means the line was overwritten.
-const cleanErr = (s) => trimEnd(s.split("\n").filter((l) => !l.startsWith("hint: ")).map((l) => l.slice(l.lastIndexOf("\r") + 1)).join("\n"));
+const cleanErr = (s) => trimEnd(s.split("\n").filter((l) => l !== "hint:" && !l.startsWith("hint: ")).map((l) => l.slice(l.lastIndexOf("\r") + 1)).join("\n"));
 
 function sameText(where, name, ours, theirs) {
   if (ours === theirs) return;
@@ -82,7 +82,8 @@ function show(name, inputs, scenario) {
       try { input = settle(raw, fake).input; } catch (e) { console.log(`(skipped an input: ${e.message})`); continue; }
       if (typeof input !== "string") { real.edit(input.path, input.text); console.log(`~ edit ${input.path}`); continue; }
       const r = real.run(input, clock);
-      console.log(`$ ${input}   [exit ${r.code}]`);
+      const op = realState(real).op;
+      console.log(`$ ${input}   [exit ${r.code}]${op ? ` [in the middle of: ${op}]` : ""}`);
       if (r.out) console.log(r.out.replace(/\n$/, "").split("\n").map((l) => "  out| " + l).join("\n"));
       if (r.err) console.log(r.err.replace(/\n$/, "").split("\n").map((l) => "  err| " + l.replaceAll("\r", "<CR>")).join("\n"));
     }

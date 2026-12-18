@@ -3,7 +3,7 @@ import { headId } from "./refs.ts";
 import type { IndexEntry, World } from "./world.ts";
 
 // The two letters git status --short prints for a path.
-export interface Change { path: string; x: string; y: string }
+export interface Change { path: string; x: string; y: string; unmerged?: true }
 
 const own = <T>(o: Readonly<Record<string, T>>, k: string): T | undefined => (Object.hasOwn(o, k) ? o[k] : undefined);
 
@@ -23,7 +23,7 @@ export function changes(w: World, name: string = w.me): Change[] {
   const out: Change[] = [];
   for (const path of [...new Set([...Object.keys(head), ...Object.keys(work.index)])].sort(byteOrder)) {
     const entry = own(work.index, path);
-    if (entry && !entry.id) { const [x, y] = conflictLetters(entry); out.push({ path, x, y }); continue; }
+    if (entry && !entry.id) { const [x, y] = conflictLetters(entry); out.push({ path, x, y, unmerged: true }); continue; }
     const inHead = own(head, path);
     const file = own(work.files, path);
     let x = " ", y = " ";
