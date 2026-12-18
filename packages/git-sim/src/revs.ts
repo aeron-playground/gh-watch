@@ -1,0 +1,179 @@
+import { fail, type Ctx } from "./cli.ts";
+import { commitAt, type Store } from "./objects.ts";
+import { headBranch, headId } from "./refs.ts";
+import type { Repo, World } from "./world.ts";
+
+export type Found =
+  | { id: string }
+  | { problem: "unknown" | "ambiguous" | "no-upstream" }
+  | { problem: "short-reflog"; count: number };
+
+const HEX = /^[0-9a-f]{4,40}$/;
+const own = <T>(o: Record<string, T>, k: string): T | undefined => (Object.hasOwn(o, k) ? o[k] : undefined);
+
+// A name is HEAD, @, a branch, a full id, a short id, or a reflog entry like HEAD@{1}.
+function byName(repo: Repo, name: string): Found {
+  if (name === "HEAD" || name === "@") return { id: headId(repo) };
+  if (/@\{(u|upstream|push)\}$/i.test(name)) return { problem: "no-upstream" };
+  const log = /^(HEAD|@|)@\{(\d+)\}$/.exec(name);
+  if (log && repo.work) {
+    const n = Number(log[2]), entries = repo.work.reflog;
+    return n < entries.length ? { id: entries[n].to } : { problem: "short-reflog", count: entries.length };
+  }
+  for (const full of [name, `refs/${name}`, `refs/heads/${name}`, `refs/remotes/${name}`]) {
+    const id = full.startsWith("refs/") ? own(repo.refs, full) : undefined;
+    if (id) return { id };
+  }
+  if (!HEX.test(name)) return { problem: "unknown" };
+  if (name.length === 40) return Object.hasOwn(repo.commits, name) ? { id: name } : { problem: "unknown" };
+  const hits = Object.keys(repo.commits).filter((id) => id.startsWith(name));
+  return hits.length === 1 ? { id: hits[0] } : { problem: hits.length ? "ambiguous" : "unknown" };
+}
+
+// A revision is a name, then any number of ~, ~n, ^ and ^n steps.
+function findIn(store: Store, repo: Repo, rev: string): Found {
+  const m = /^(.*?)((?:[~^]\d*)*)$/s.exec(rev);
+  if (!m) return { problem: "unknown" };
+  const found = byName(repo, m[1]);
+  if (!("id" in found)) return found;
+  let id = found.id;
+  for (const step of m[2].match(/[~^]\d*/g) ?? []) {
+    const n = step.length > 1 ? Number(step.slice(1)) : 1;
+    if (step[0] === "^") {
+      if (n === 0) continue;
+      const parent = commitAt(store, id).parents[n - 1];
+      if (!parent) return { problem: "unknown" };
+      id = parent;
+      continue;
+    }
+    for (let i = 0; i < n; i++) {
+      const parent = commitAt(store, id).parents[0];
+      if (!parent) return { problem: "unknown" };
+      id = parent;
+    }
+  }
+  return { id };
+}
+
+export function find(ctx: Ctx, rev: string): Found {
+  return findIn(ctx.world.objects, ctx.repo, rev);
+}
+
+// The commit a revision names, or null. For tests and for the website.
+export function resolve(w: World, rev: string, repo: string = w.me): string | null {
+  const r = Object.hasOwn(w.repos, repo) ? w.repos[repo] : undefined;
+  if (!r || typeof rev !== "string") return null;
+  const found = findIn(w.objects, r, rev);
+  return "id" in found ? found.id : null;
+}
+
+const USE = ["Use '--' to separate paths from revisions, like this:", "'git <command> [<revision>...] -- [<file>...]'"];
+
+// Git's words for a revision that cannot be found, for commands that also take paths.
+export function badRev(ctx: Ctx, rev: string, found: Found, dashed = false): never {
+  if ("id" in found) throw new Error("not a problem");
+  if (found.problem === "no-upstream") {
+    const branch = headBranch(ctx.repo);
+    fail("git.no-upstream", 128, branch ? `fatal: no upstream configured for branch '${branch}'` : "fatal: HEAD does not point to a branch");
+  }
+  if (found.problem === "short-reflog") fail("git.bad-revision", 128, `fatal: log for 'HEAD' only has ${found.count} entries`);
+  if (dashed) fail("git.bad-revision", 128, `fatal: bad revision '${rev}'`);
+  const lines = [`fatal: ambiguous argument '${rev}': unknown revision or path not in the working tree.`, ...USE];
+  if (found.problem === "ambiguous") lines.unshift(`error: short object ID ${rev} is ambiguous`);
+  fail("git.bad-revision", 128, ...lines);
+}
+
+export function bothRevAndFile(rev: string): never {
+  fail("git.ambiguous-argument", 128, `fatal: ambiguous argument '${rev}': both revision and filename`, ...USE);
+}
+
+// Every commit reachable from the tips, the tips included.
+export function ancestors(store: Store, tips: string[]): Set<string> {
+  const seen = new Set<string>(tips);
+  const todo = [...tips];
+  while (todo.length) for (const p of commitAt(store, todo.pop()!).parents) if (!seen.has(p)) { seen.add(p); todo.push(p); }
+  return seen;
+}
+
+// True when a is b, or b has a somewhere in its past.
+export function isAncestor(store: Store, a: string, b: string): boolean {
+  return a === b || ancestors(store, [b]).has(a);
+}
+
+// The newest commits that both a and b have in their past.
+export function mergeBases(store: Store, a: string, b: string): string[] {
+  const left = ancestors(store, [a]);
+  const common = [...ancestors(store, [b])].filter((id) => left.has(id));
+  const older = new Set<string>();
+  for (const id of common) for (const p of ancestors(store, commitAt(store, id).parents)) older.add(p);
+  return common.filter((id) => !older.has(id)).sort((x, y) => commitAt(store, y).committer.time - commitAt(store, x).committer.time || (x < y ? -1 : 1));
+}
+
+// Walks history the way git log does: newest commit time first, and on a tie the one that was found first.
+export function walk(store: Store, tips: string[], hide: string[] = []): string[] {
+  const hidden = hide.length ? ancestors(store, hide) : new Set<string>();
+  const seen = new Set<string>();
+  const queue: string[] = [];
+  const time = (id: string) => commitAt(store, id).committer.time;
+  const push = (id: string) => {
+    if (seen.has(id) || hidden.has(id)) return;
+    seen.add(id);
+    let at = 0;
+    while (at < queue.length && time(queue[at]) >= time(id)) at++;
+    queue.splice(at, 0, id);
+  };
+  for (const tip of tips) push(tip);
+  const out: string[] = [];
+  while (queue.length) {
+    const id = queue.shift()!;
+    out.push(id);
+    for (const p of commitAt(store, id).parents) push(p);
+  }
+  return out;
+}
+
+// The commits of from..to, in git log order. With no from, all of to's history.
+export function between(store: Store, from: string | null, to: string): string[] {
+  return walk(store, [to], from ? [from] : []);
+}
+
+// True when the working folder has this file or folder.
+function onDisk(ctx: Ctx, spec: string): boolean {
+  let s = spec;
+  while (s.startsWith("./")) s = s.slice(2);
+  s = s.replace(/\/+$/, "");
+  if (s === "." || s === "") return true;
+  return Object.keys(ctx.work.files).some((k) => k === s || k.startsWith(s + "/"));
+}
+
+export interface RevArg { text: string; from?: string; to: string } // from is set for a range like a..b
+
+// Reads one revision or one a..b range. Returns null when it is neither.
+function revArg(ctx: Ctx, text: string): RevArg | Found {
+  if (text.includes("...")) fail("sim.not-supported", 2, "The simulator does not know the three-dot form (a...b) yet. Use two dots: a..b");
+  const cut = text.indexOf("..");
+  if (cut < 0) { const f = find(ctx, text); return "id" in f ? { text, to: f.id } : f; }
+  const left = find(ctx, text.slice(0, cut) || "HEAD"), right = find(ctx, text.slice(cut + 2) || "HEAD");
+  if (!("id" in left)) return left;
+  if (!("id" in right)) return right;
+  return { text, from: left.id, to: right.id };
+}
+
+// Splits what follows a command into revisions and paths, the way git does.
+export function revsAndPaths(ctx: Ctx, args: string[], dashed: string[] | null): { revs: RevArg[]; files: string[] } {
+  const revs: RevArg[] = [];
+  let i = 0;
+  for (; i < args.length; i++) {
+    const r = revArg(ctx, args[i]);
+    if (!("to" in r)) {
+      if (dashed !== null || !onDisk(ctx, args[i])) badRev(ctx, args[i], r as Found, dashed !== null);
+      break;
+    }
+    if (dashed === null && onDisk(ctx, args[i])) bothRevAndFile(args[i]);
+    revs.push(r);
+  }
+  if (dashed !== null) return { revs, files: dashed };
+  const files = args.slice(i);
+  for (const f of files) if (!onDisk(ctx, f)) badRev(ctx, f, { problem: "unknown" });
+  return { revs, files };
+}

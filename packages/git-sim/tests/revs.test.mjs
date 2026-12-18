@@ -1,0 +1,31 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { act, exec, headId, resolve, isAncestor, mergeBases, between } from "./helpers/sim.mjs";
+import { fresh, README } from "./helpers/seed.mjs";
+
+test("ways to name a commit", () => {
+  const w = fresh(); const tip = headId(w.repos.laptop); const one = resolve(w, "HEAD~1");
+  for (const r of ["HEAD", "@", "main", "refs/heads/main", "heads/main", tip, tip.slice(0, 7), tip.slice(0, 4), "HEAD~0", "main^0"]) assert.equal(resolve(w, r), tip, r);
+  for (const r of ["HEAD^", "HEAD~", "main~1", "HEAD^1", one.slice(0, 8) + "~0"]) assert.equal(resolve(w, r), one, r);
+  assert.equal(resolve(w, "HEAD~1^"), resolve(w, "HEAD~2"));
+  for (const r of ["HEAD~9", "HEAD^2", "nope", "abc", "", "HEAD~x", "0".repeat(40), "@{u}"]) assert.equal(resolve(w, r), null, r);
+});
+test("ancestors, merge base and ranges", () => {
+  const w = fresh(); const s = w.objects; const [c3, c2, c1] = ["HEAD", "HEAD~1", "HEAD~2"].map((r) => resolve(w, r));
+  assert.ok(isAncestor(s, c1, c3)); assert.ok(isAncestor(s, c3, c3)); assert.ok(!isAncestor(s, c3, c1));
+  assert.deepEqual(mergeBases(s, c2, c3), [c2]); assert.deepEqual(between(s, c1, c3), [c3, c2]); assert.deepEqual(between(s, null, c2), [c2, c1]);
+});
+test("diff lines carry tones", () => {
+  const w = fresh(); act(w, { type: "edit", path: "README.md", text: README.replace("teh", "the") });
+  const lines = exec(w, "git diff").lines; const tone = (start) => lines.find((l) => l.spans[0].text.startsWith(start)).spans[0].tone;
+  assert.equal(tone("+Lumen"), "added"); assert.equal(tone("-Lumen"), "removed"); assert.equal(tone("@@"), "dim");
+});
+test("a name that looks like an object key is just an unknown name", () => {
+  const w = fresh();
+  for (const r of ["constructor", "__proto__", "toString", "refs/heads/constructor", "HEAD~-1", "HEAD^^^^", "~1", "^", "HEAD~1.5", " HEAD"]) assert.equal(resolve(w, r), null, r);
+});
+test("log marks where HEAD and the branch are", () => {
+  const w = fresh(); const line = exec(w, "git log --oneline -n 1").lines[0];
+  assert.deepEqual(line.spans.map((s) => s.tone ?? "-"), ["dim", "-", "head", "-", "branch", "-"]);
+  assert.equal(line.spans.map((s) => s.text).join(""), `${headId(w.repos.laptop).slice(0, 7)} (HEAD -> main) Write the setup guide`);
+});

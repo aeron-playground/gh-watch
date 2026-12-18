@@ -12,3 +12,4 @@ export { changes } from "./status.ts";
 export type { Change } from "./status.ts";
 export { counts, diffLines, hunkText, splitLines } from "./difflines.ts";
 export type { Edit } from "./difflines.ts";
+export { between, isAncestor, mergeBases, resolve } from "./revs.ts";

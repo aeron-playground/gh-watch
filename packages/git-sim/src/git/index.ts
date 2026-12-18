@@ -1,10 +1,12 @@
 import type { Handler } from "../cli.ts";
 import { add, restore } from "./add.ts";
 import { commit } from "./commit.ts";
+import { diff } from "./diff.ts";
+import { log, reflog, show } from "./log.ts";
 import { status } from "./status.ts";
 
 // Every git command the simulator runs.
-export const GIT: Record<string, Handler> = { status, add, restore, commit };
+export const GIT: Record<string, Handler> = { status, add, restore, commit, diff, log, show, reflog };
 
 // How closely each command's text must match real git in the tests.
-export const TEXT_LEVEL: Record<string, "exact" | "shape" | "ours"> = { status: "exact", add: "exact", restore: "exact", commit: "exact" };
+export const TEXT_LEVEL: Record<string, "exact" | "shape" | "ours"> = { status: "exact", add: "exact", restore: "exact", commit: "exact", diff: "exact", log: "exact", show: "exact", reflog: "exact" };

@@ -35,6 +35,11 @@ export function byteOrder(a: string, b: string): number {
   return x.length - y.length;
 }
 
+// The id a file's text would get, without storing it.
+export function blobId(text: string): string {
+  return idOf("blob", encoder.encode(text));
+}
+
 export function putBlob(store: Store, text: string): string {
   const id = idOf("blob", encoder.encode(text));
   if (!Object.hasOwn(store, id)) store[id] = { type: "blob", text };
