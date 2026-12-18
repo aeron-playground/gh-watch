@@ -57,3 +57,10 @@ test("guide pages use the name with a dot, and load the site font", () => {
   assert.match(page(""), /class="[^"]*nbadge[^"]*\bdot\b/);
   assert.ok(tags(page("")).some((t) => t.name === "link" && t.attrs.rel === "preload" && t.attrs.as === "font"));
 });
+
+test("the guide says what is only true with a login, and quotes the panel exactly", () => {
+  assert.match(main("gentle"), /With a login, that answer does not count/);
+  assert.match(main("login"), /Without a login every check counts/);
+  assert.match(main(""), /new since you last pressed Mark seen/);
+  assert.match(main("good-to-know"), /error \(\S+\) · will retry on next refresh/);
+});

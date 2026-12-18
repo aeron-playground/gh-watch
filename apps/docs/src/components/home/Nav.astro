@@ -66,6 +66,7 @@ import Logo from "../Logo.astro";
   @media (max-width: 900px) {
     nav { grid-template-columns: 1fr auto; }
     .github { display: none; }
+    .menu { display: inline-block; }
     .links {
       display: none;
       position: absolute;
@@ -83,9 +84,9 @@ import Logo from "../Logo.astro";
     /* Without scripts the button could not open the list, so the list stays visible. */
     @media (scripting: none) {
       .links { display: flex; position: static; grid-column: 1 / -1; box-shadow: none; border: 0; }
+      .menu { display: none; }
       nav { border-radius: 24px; }
     }
-    @media (scripting: enabled) { .menu { display: inline-block; } }
   }
   @media (max-width: 360px) { .cta { display: none; } }
 </style>

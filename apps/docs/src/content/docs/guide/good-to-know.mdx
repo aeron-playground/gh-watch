@@ -11,7 +11,7 @@ description: What each message in the panel means, and what gh-watch can and can
 | not found | GitHub does not know this repo or person, or it is private. | Check the spelling. |
 | not found 3 times · no longer checked | The plugin stopped asking about it. | Remove it and add the right name. |
 | moved to owner/repo · update this target | The repo has a new name or owner. | Remove the row and add the new name. |
-| error · will retry on next refresh | This one request failed. | Nothing. It tries again. |
+| error (502) · will retry on next refresh | This one request failed. | Nothing. It tries again. |
 | Rate limit reached: paused | GitHub asked for a break. | Wait. The line counts down. |
 | GitHub rejected the login | Your login is no longer valid. | Run `gh auth login` again, or replace the token file. |
 
