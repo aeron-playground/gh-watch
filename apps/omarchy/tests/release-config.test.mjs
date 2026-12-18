@@ -101,3 +101,10 @@ test("release steps tag only the package being released", () => {
   assert.match(readme, /git tag -a @gh-watch\/omarchy@<version> -m @gh-watch\/omarchy@<version>/);
   assert.match(readme, /git tag -a gh-watch@<version> -m gh-watch@<version>/);
 });
+
+test("a release never waits for the website or its font download", () => {
+  for (const name of ["release-omarchy.yml", "release-cli.yml"]) {
+    const runs = [...workflow(name).matchAll(/run: (pnpm .*test.*)/g)].map((m) => m[1]);
+    assert.deepEqual(runs, ["pnpm turbo run test --filter=!@gh-watch/docs"], name);
+  }
+});
