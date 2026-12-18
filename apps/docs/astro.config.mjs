@@ -19,6 +19,23 @@ export default defineConfig({
   integrations: [
     starlight({
       title: "gh-watch",
+      description: "New pull requests, merges and issues for the GitHub repos and people you watch.",
+      customCss: ["./src/styles/tokens.css", "./src/styles/starlight.css"],
+      components: {
+        Head: "./src/components/starlight/Head.astro",
+        SiteTitle: "./src/components/starlight/SiteTitle.astro",
+      },
+      social: [{ icon: "github", label: "GitHub", href: "https://github.com/aeron-playground/gh-watch" }],
+      editLink: { baseUrl: "https://github.com/aeron-playground/gh-watch/edit/main/apps/docs/" },
+      sidebar: [
+        { label: "Getting started", items: ["guide", "guide/install", "guide/first-targets", "guide/reading-the-panel"] },
+        {
+          label: "Using it",
+          items: ["guide/what-you-can-watch", "guide/time-windows", "guide/new-items", "guide/refresh", "guide/login"],
+        },
+        "guide/contributing",
+        { label: "More", items: ["guide/gentle", "guide/terminal", "guide/good-to-know"] },
+      ],
     }),
   ],
 });

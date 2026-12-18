@@ -1,0 +1,40 @@
+---
+title: Your first targets
+description: Add a repo, a person, or a person in one repo. Open the items, and undo a mistake.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+A target is one thing you watch: a repo, a person, or a person in one repo.
+
+<Steps>
+
+1. Click the GitHub icon on your bar.
+
+2. Type a repo in the box at the bottom, for example `omacom/omarchy`, and press Enter.
+
+   The new row shows "–" for now. Adding a target does not contact GitHub.
+
+3. Press **Refresh**. The numbers fill in.
+
+4. Click the row to see the pull requests and issues behind the numbers. Click one to open it on GitHub.
+
+</Steps>
+
+The first time you open the panel, it also asks whether it may check GitHub every 30 minutes in the
+background. [Both answers are fine](../refresh/#background-refresh), and you can change your mind later.
+
+## Remove a target
+
+Move the mouse over a row and click ✕. If that was a mistake, press **Undo**. It stays for 8 seconds and puts
+the row back where it was.
+
+## If the box complains
+
+| It says | What to do |
+|---|---|
+| Use owner/repo, @user or @user in owner/repo. | Type the short name, not the full web address. |
+| Already watching that. | Nothing. It is in your list. |
+| You can watch up to 20 targets. | Remove one you no longer read. |
+
+Next: [read the panel](../reading-the-panel/), or see [everything you can watch](../what-you-can-watch/).

@@ -1,0 +1,36 @@
+---
+title: What you can watch
+description: Watch a whole repo, a person everywhere, or a person in one repo. Up to 20 targets.
+---
+
+| Type this | To watch |
+|---|---|
+| `owner/repo` | Everything in that repo |
+| `@user` | Everything that person opens, in any public repo |
+| `@user in owner/repo` | That person, in that repo only |
+
+You can watch up to 20 targets.
+
+## Which one to pick
+
+- Pick **a repo** when you want to know how busy a project is.
+- Pick **a person** when you care about their work, wherever it happens. It also works for
+  [your own username](../contributing/#watch-yourself).
+- Pick **a person in a repo** when the repo is too busy to read, but one person's work matters to you.
+
+## Good to know about people
+
+Counts for a person follow the **author**. If `@ana-k` merges a pull request that someone else wrote, it counts
+for the person who wrote it.
+
+Only public activity is counted.
+
+## From a script
+
+The plugin also listens to commands, so you can fill your list from a script:
+
+```sh
+omarchy-shell aeron-gh.github-watch addTarget omacom/omarchy
+omarchy-shell aeron-gh.github-watch refresh
+omarchy-shell aeron-gh.github-watch status
+```
