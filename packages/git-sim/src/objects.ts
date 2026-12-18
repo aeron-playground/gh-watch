@@ -29,7 +29,7 @@ function rawId(id: string): Uint8Array {
   return raw;
 }
 
-function byteOrder(a: string, b: string): number {
+export function byteOrder(a: string, b: string): number {
   const x = encoder.encode(a), y = encoder.encode(b);
   for (let i = 0; i < x.length && i < y.length; i++) if (x[i] !== y[i]) return x[i] - y[i];
   return x.length - y.length;

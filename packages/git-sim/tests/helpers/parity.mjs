@@ -1,0 +1,88 @@
+import { test } from "node:test";
+import * as sim from "./sim.mjs";
+import { SEED } from "./seed.mjs";
+import { openReal } from "./real.mjs";
+import { compare, realState, simState } from "./state.mjs";
+
+// Inputs for a script: a command line, an action, or a function of the world that returns one of those.
+export const edit = (path, text) => ({ type: "edit", path, text });
+export const rm = (path) => ({ type: "edit", path, text: null });
+export const sub = (path, from, to) => (w) => {
+  const now = w.repos[w.me].work.files[path];
+  if (now === undefined || !now.includes(from)) throw new Error(`script error: "${from}" is not in ${path}`);
+  return edit(path, now.replace(from, to));
+};
+// Resolves every conflict in a file by keeping one side, or both.
+export const take = (path, side) => (w) => edit(path, sim.pickSide(w.repos[w.me].work.files[path], side));
+// Compare state and exit code for this input, but not the text.
+export const stateOnly = (input) => ({ stateOnly: input });
+
+function settle(raw, world) {
+  let input = raw, quiet = false;
+  for (;;) {
+    if (typeof input === "function") input = input(world);
+    else if (input && input.stateOnly !== undefined) { quiet = true; input = input.stateOnly; }
+    else return { input, quiet };
+  }
+}
+
+function runSim(world, input) {
+  if (typeof input !== "string") return sim.act(world, input);
+  if (!sim.exec) throw new Error("no exec yet");
+  return sim.exec(world, input);
+}
+
+const linesOf = (result, kind) => result.lines.filter((l) => l.kind === kind).map((l) => l.spans.map((s) => s.text).join("")).join("\n");
+const trimEnd = (s) => s.replace(/\n+$/, "");
+// Git's own hints are not printed by the simulator, and a "\r" means the line was overwritten.
+const cleanErr = (s) => trimEnd(s.split("\n").filter((l) => !l.startsWith("hint: ")).map((l) => l.slice(l.lastIndexOf("\r") + 1)).join("\n"));
+
+function sameText(where, name, ours, theirs) {
+  if (ours === theirs) return;
+  throw new Error(`${where}: ${name} differs\n--- simulator\n${ours}\n--- real git\n${theirs}`);
+}
+
+// Runs one input on both sides and compares exit code, state and text. Returns false when the simulator refused it.
+export function step(world, real, raw, where, opts = {}) {
+  const { input, quiet } = settle(raw, world);
+  const at = `${where} ${JSON.stringify(input)}`;
+  const result = runSim(world, input);
+  if (result.err === "sim.crash") throw new Error(`${at}: the simulator crashed`);
+  if (result.err && result.err.startsWith("sim.")) return false;
+  if (typeof input !== "string") {
+    const now = world.repos[world.me].work.files[input.path];
+    real.edit(input.path, now === undefined ? null : now);
+    compare(simState(world), realState(real), at);
+    return true;
+  }
+  const git = real.run(input, world.clock);
+  if (result.code !== git.code) {
+    throw new Error(`${at}: exit code differs\n--- simulator ${result.code}\n${linesOf(result, "err")}\n--- real git ${git.code}\n${git.err}`);
+  }
+  compare(simState(world), realState(real), at);
+  const level = (sim.TEXT_LEVEL && sim.TEXT_LEVEL[input.trim().split(/\s+/)[1]]) || "exact";
+  if (quiet || opts.text === false || level !== "exact") return true;
+  sameText(at, "stdout", trimEnd(linesOf(result, "out")), trimEnd(git.out));
+  sameText(at, "stderr", trimEnd(linesOf(result, "err")), cleanErr(git.err));
+  return true;
+}
+
+// One test: the same inputs in the simulator and in a real repository, compared after every input.
+export function parity(name, inputs, opts = {}) {
+  test(name, () => {
+    const scenario = opts.scenario ?? SEED;
+    const world = sim.createWorld(scenario);
+    const real = openReal(scenario);
+    try {
+      compare(simState(world), realState(real), `${name}: start`);
+      inputs.forEach((raw, i) => step(world, real, raw, `${name}: step ${i + 1}`, opts));
+    } finally { real.close(); }
+  });
+}
+
+// Simulator only: runs the inputs and returns the world.
+export function world(inputs, scenario = SEED) {
+  const w = sim.createWorld(scenario);
+  for (const raw of inputs) runSim(w, settle(raw, w).input);
+  return w;
+}

@@ -7,3 +7,5 @@ export type { Action, Event, Line, Result, Span, Tone } from "./cli.ts";
 export { ERR } from "./errors.ts";
 export type { ErrCode } from "./errors.ts";
 export { headBranch, headId } from "./refs.ts";
+export { changes } from "./status.ts";
+export type { Change } from "./status.ts";
