@@ -3,6 +3,7 @@ import { commitAt, filesAt, blobText } from "../objects.ts";
 import { headBranch, headId, short } from "../refs.ts";
 import { revsAndPaths, walk } from "../revs.ts";
 import { dateText, subjectOf } from "../text.ts";
+import { NO_ID } from "../world.ts";
 import { printDiff } from "./diff.ts";
 
 // The names in brackets after a commit: " (HEAD -> main, topic)". Empty when no name points at it.
@@ -101,6 +102,7 @@ export function reflog(ctx: Ctx, argv: string[]): void {
   const a = parseArgs(argv, { "-n": "value", "--max-count": "value" }, { "--max-count": "-n" });
   if (a.args.length || a.paths) fail("sim.not-supported", 2, "The simulator shows the reflog of HEAD: git reflog");
   const max = limit(a);
-  ctx.work.reflog.slice(0, max).forEach((e, i) =>
+  // A branch rename leaves one entry that points nowhere. Git keeps its number but does not show it.
+  ctx.work.reflog.map((e, i) => ({ e, i })).filter(({ e }) => e.to !== NO_ID).slice(0, max).forEach(({ e, i }) =>
     ctx.out(tidy([{ text: short(ctx.world.objects, e.to), tone: "dim" }, ...decoration(ctx, e.to), { text: ` HEAD@{${i}}: ${e.text}` }])));
 }

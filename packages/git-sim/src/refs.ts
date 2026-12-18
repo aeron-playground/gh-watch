@@ -80,3 +80,49 @@ export function statLines(ctx: Ctx, from: Readonly<Record<string, string>>, to: 
   if (removed || !added) line += `, ${plural(removed, "deletion", "deletions")}(-)`;
   return [line, ...modes];
 }
+
+// Points HEAD at a branch ("refs/heads/x") or straight at a commit, and notes it in the reflog.
+export function setHead(ctx: Ctx, to: string, logText: string): void {
+  const from = headId(ctx.repo);
+  ctx.repo.head = to;
+  ctx.work.reflog.unshift({ from, to: headId(ctx.repo), text: logText });
+}
+
+// Sets a ref, or deletes it when id is null.
+export function setRef(ctx: Ctx, name: string, id: string | null): void {
+  if (id === null) delete ctx.repo.refs[name];
+  else ctx.repo.refs[name] = id;
+}
+
+// "git" when git itself refuses the name, "sim" when only the simulator does, null when it is fine.
+export function branchNameProblem(name: string): "git" | "sim" | null {
+  if (name === "" || name === "HEAD" || name.startsWith("-") || name.startsWith("/") || name.endsWith("/") || name.endsWith(".")) return "git";
+  if (name.includes("..") || name.includes("//") || name.includes("@{") || /[\x00-\x20\x7f~^:?*[\\]/.test(name)) return "git";
+  if (name.split("/").some((part) => part.startsWith(".") || part.endsWith(".lock"))) return "git";
+  if (!/^[A-Za-z0-9._/-]+$/.test(name) || /^[0-9a-f]{40}$/.test(name)) return "sim";
+  return null;
+}
+
+// The ref that is in the way: git cannot have both "fix" and "fix/typo".
+export function refInTheWay(repo: Repo, full: string, ignore?: string): string | null {
+  for (const other of Object.keys(repo.refs)) {
+    if (other === ignore) continue;
+    if (other.startsWith(full + "/") || full.startsWith(other + "/")) return other;
+  }
+  return null;
+}
+
+// Where a detached HEAD came from, read from the reflog the way git status does.
+export function detachedFrom(ctx: Ctx): { name: string; at: boolean } {
+  const head = headId(ctx.repo);
+  const entry = ctx.work.reflog.find((e) => e.text.startsWith("checkout: moving from "));
+  if (!entry) return { name: short(ctx.world.objects, head), at: true };
+  const target = entry.text.slice(entry.text.lastIndexOf(" to ") + 4);
+  let name = short(ctx.world.objects, entry.to);
+  for (const full of [target, `refs/${target}`, `refs/heads/${target}`, `refs/remotes/${target}`]) {
+    if (!full.startsWith("refs/") || !Object.hasOwn(ctx.repo.refs, full)) continue;
+    if (ctx.repo.refs[full] === entry.to) name = full.replace(/^refs\/remotes\//, "");
+    break;
+  }
+  return { name, at: head === entry.to };
+}

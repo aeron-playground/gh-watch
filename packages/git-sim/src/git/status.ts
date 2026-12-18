@@ -1,5 +1,5 @@
 import { fail, parseArgs, type Ctx, type Span } from "../cli.ts";
-import { headBranch } from "../refs.ts";
+import { detachedFrom, headBranch } from "../refs.ts";
 import { changes, type Change } from "../status.ts";
 
 const LABEL: Record<string, string> = { M: "modified:   ", A: "new file:   ", D: "deleted:    " };
@@ -19,7 +19,9 @@ function shortLine(c: Change): Span[] {
 // The first line of the long status: where HEAD is.
 export function whereLine(ctx: Ctx): string {
   const branch = headBranch(ctx.repo);
-  return branch ? `On branch ${branch}` : "HEAD detached";
+  if (branch) return `On branch ${branch}`;
+  const d = detachedFrom(ctx);
+  return `HEAD detached ${d.at ? "at" : "from"} ${d.name}`;
 }
 
 // The long status, as git prints it. Other commands print the same text.

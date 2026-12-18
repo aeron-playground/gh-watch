@@ -1,7 +1,7 @@
 import { fail, type Ctx } from "./cli.ts";
 import { commitAt, type Store } from "./objects.ts";
 import { headBranch, headId } from "./refs.ts";
-import type { Repo, World } from "./world.ts";
+import { NO_ID, type Repo, type World } from "./world.ts";
 
 export type Found =
   | { id: string }
@@ -18,7 +18,8 @@ function byName(repo: Repo, name: string): Found {
   const log = /^(HEAD|@|)@\{(\d+)\}$/.exec(name);
   if (log && repo.work) {
     const n = Number(log[2]), entries = repo.work.reflog;
-    return n < entries.length ? { id: entries[n].to } : { problem: "short-reflog", count: entries.length };
+    if (n >= entries.length) return { problem: "short-reflog", count: entries.length };
+    return entries[n].to === NO_ID ? { problem: "unknown" } : { id: entries[n].to };
   }
   for (const full of [name, `refs/${name}`, `refs/heads/${name}`, `refs/remotes/${name}`]) {
     const id = full.startsWith("refs/") ? own(repo.refs, full) : undefined;
@@ -146,16 +147,32 @@ function onDisk(ctx: Ctx, spec: string): boolean {
   return Object.keys(ctx.work.files).some((k) => k === s || k.startsWith(s + "/"));
 }
 
+// Git warns when a branch name could also be read as the start of an object id.
+function warnIfAmbiguous(ctx: Ctx, rev: string): void {
+  const name = /^(.*?)((?:[~^]\d*)*)$/s.exec(rev)![1];
+  if (!HEX.test(name) || name.length === 40) return;
+  const isRef = [`refs/${name}`, `refs/heads/${name}`, `refs/remotes/${name}`].some((full) => Object.hasOwn(ctx.repo.refs, full));
+  if (isRef && Object.keys(ctx.world.objects).some((id) => id.startsWith(name))) ctx.err(`warning: refname '${name}' is ambiguous.`);
+}
+
 export interface RevArg { text: string; from?: string; to: string } // from is set for a range like a..b
 
 // Reads one revision or one a..b range. Returns null when it is neither.
 function revArg(ctx: Ctx, text: string): RevArg | Found {
   if (text.includes("...")) fail("sim.not-supported", 2, "The simulator does not know the three-dot form (a...b) yet. Use two dots: a..b");
   const cut = text.indexOf("..");
-  if (cut < 0) { const f = find(ctx, text); return "id" in f ? { text, to: f.id } : f; }
-  const left = find(ctx, text.slice(0, cut) || "HEAD"), right = find(ctx, text.slice(cut + 2) || "HEAD");
+  if (cut < 0) {
+    const f = find(ctx, text);
+    if (!("id" in f)) return f;
+    warnIfAmbiguous(ctx, text);
+    return { text, to: f.id };
+  }
+  const a = text.slice(0, cut) || "HEAD", b = text.slice(cut + 2) || "HEAD";
+  const left = find(ctx, a), right = find(ctx, b);
   if (!("id" in left)) return left;
   if (!("id" in right)) return right;
+  warnIfAmbiguous(ctx, a);
+  warnIfAmbiguous(ctx, b);
   return { text, from: left.id, to: right.id };
 }
 

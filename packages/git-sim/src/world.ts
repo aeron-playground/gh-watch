@@ -5,6 +5,8 @@ export type { Person };
 export const ENGINE_VERSION = 1;
 export const T0 = 1797552000; // 2026-12-18 00:00:00 UTC
 export const NO_ID = "0".repeat(40);
+// Where the learner's project folder is said to be, when git prints a path.
+export const WORK_DIR = "/home/you/lumen";
 
 export interface SeedCommit { by: Person; message: string; files: Record<string, string | null> }
 export interface Scenario { user: Person; seed: SeedCommit[] }

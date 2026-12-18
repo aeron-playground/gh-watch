@@ -62,8 +62,10 @@ export function step(world, real, raw, where, opts = {}) {
   compare(simState(world), realState(real), at);
   const level = (sim.TEXT_LEVEL && sim.TEXT_LEVEL[input.trim().split(/\s+/)[1]]) || "exact";
   if (quiet || opts.text === false || level !== "exact") return true;
-  sameText(at, "stdout", trimEnd(linesOf(result, "out")), trimEnd(git.out));
-  sameText(at, "stderr", trimEnd(linesOf(result, "err")), cleanErr(git.err));
+  // Git prints the real temp folder. The simulator has one made-up folder.
+  const here = (s) => s.replaceAll(real.dir, "/home/you/lumen");
+  sameText(at, "stdout", trimEnd(linesOf(result, "out")), trimEnd(here(git.out)));
+  sameText(at, "stderr", trimEnd(linesOf(result, "err")), cleanErr(here(git.err)));
   return true;
 }
 
