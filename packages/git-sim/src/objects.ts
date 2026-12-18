@@ -41,6 +41,9 @@ export function putBlob(store: Store, text: string): string {
   return id;
 }
 
+// The id of a tree with nothing in it.
+export const EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
+
 // Takes path -> blob id, makes a tree for every folder, and returns the top tree's id.
 export function putTree(store: Store, files: Record<string, string>): string {
   const entries: TreeEntry[] = [];
