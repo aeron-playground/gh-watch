@@ -1,0 +1,24 @@
+{
+  "name": "@gh-watch/docs",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The gh-watch website",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "test": "node --test tests/ && node scripts/check-site.mjs",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@astrojs/starlight": "0.43.3",
+    "astro": "7.4.14"
+  },
+  "devDependencies": {
+    "@gh-watch/core": "workspace:*",
+    "@types/node": "26.6.12",
+    "typescript": "7.0.2"
+  }
+}

@@ -3,3 +3,6 @@ packages:
   - apps/*
 allowBuilds:
   esbuild: true
+overrides:
+  # Starlight 0.43 still uses markdown-satteri 0.4, which mdx 8.2 dropped
+  "@astrojs/mdx": 8.1.6
