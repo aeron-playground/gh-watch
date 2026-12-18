@@ -1,0 +1,36 @@
+---
+import { REPO_URL } from "../../lib/links.ts";
+
+const steps = [
+  ["Get the newest changes:", "git fetch upstream"],
+  ["Put your work on top:", "git rebase upstream/main"],
+  ["Share it:", "git push --force-with-lease"],
+];
+---
+<div class="wrap">
+  <section class="reveal">
+    <div>
+      <span class="tag">Coming soon</span>
+      <h2>Learn git and gh, one step at a time</h2>
+      <p>Short lessons for your first contributions: fork, branch, keep up to date, open a PR. You type along right in the page.</p>
+      <a class="pill white" href={REPO_URL}>Follow along on GitHub</a>
+    </div>
+    <div class="lesson">
+      <b>Lesson 3 · Keep your branch up to date</b>
+      <ol>{steps.map(([text, command]) => <li>{text} <code data-type>{command}</code></li>)}</ol>
+    </div>
+  </section>
+</div>
+
+<style>
+  section { display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; gap: 24px; margin-top: 60px; padding: 34px; border-radius: 32px; background: var(--sun); }
+  h2 { margin-top: 12px; font-size: clamp(30px, 3.4vw, 38px); text-align: left; }
+  p { margin: 0 0 18px; color: var(--body); font-size: 16px; line-height: 1.5; }
+  .lesson { padding: 18px; border-radius: 22px; background: #fff; font-size: 14px; }
+  .lesson b { font-weight: 600; }
+  ol { margin: 8px 0 0; padding-left: 20px; line-height: 2; }
+  code { padding: 2px 6px; border-radius: 6px; background: var(--bg); font: 12px var(--mono); white-space: nowrap; }
+  code :global(i) { opacity: 0; font-style: normal; }
+  code:global(.typing) :global(span)::after { content: ""; display: inline-block; width: 0; height: 1em; box-shadow: 1px 0 0 1px var(--blue); vertical-align: -0.15em; animation: blink 0.8s steps(1) infinite; }
+  @media (max-width: 800px) { section { grid-template-columns: 1fr; padding: 26px 20px; } }
+</style>

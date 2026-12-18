@@ -1,19 +1,20 @@
 ---
-import { Font } from "astro:assets";
-import "../styles/tokens.css";
-import { page } from "../lib/links.ts";
+import Home from "../layouts/Home.astro";
+import EndCta from "../components/home/EndCta.astro";
+import Features from "../components/home/Features.astro";
+import Footer from "../components/home/Footer.astro";
+import Hero from "../components/home/Hero.astro";
+import LearnBand from "../components/home/LearnBand.astro";
+import Nav from "../components/home/Nav.astro";
 ---
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width" />
-    <title>gh-watch</title>
-    <Font cssVariable="--font-sans" preload />
-    <link rel="icon" href={page("favicon.svg")} type="image/svg+xml" />
-  </head>
-  <body>
-    <h1>gh-watch</h1>
-    <a href={page("guide/")}>Guide</a>
-  </body>
-</html>
+<Home>
+  <Nav />
+  <main>
+    <Hero />
+    <section id="demo"></section>
+    <Features />
+    <LearnBand />
+    <EndCta />
+  </main>
+  <Footer />
+</Home>
