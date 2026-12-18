@@ -1,4 +1,6 @@
 ---
+import { Font } from "astro:assets";
+import "../styles/tokens.css";
 import { page } from "../lib/links.ts";
 ---
 <!doctype html>
@@ -7,6 +9,7 @@ import { page } from "../lib/links.ts";
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width" />
     <title>gh-watch</title>
+    <Font cssVariable="--font-sans" preload />
     <link rel="icon" href={page("favicon.svg")} type="image/svg+xml" />
   </head>
   <body>
