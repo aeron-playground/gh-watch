@@ -10,3 +10,5 @@ export { headBranch, headId, short } from "./refs.ts";
 export { GIT, TEXT_LEVEL } from "./git/index.ts";
 export { changes } from "./status.ts";
 export type { Change } from "./status.ts";
+export { counts, diffLines, hunkText, splitLines } from "./difflines.ts";
+export type { Edit } from "./difflines.ts";

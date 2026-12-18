@@ -1,5 +1,6 @@
 import { fail, type Ctx } from "./cli.ts";
 import type { ErrCode } from "./errors.ts";
+import { counts, splitLines } from "./difflines.ts";
 
 export const MAX_LINES = 400;
 export const MAX_CHARS = 20_000;
@@ -38,22 +39,6 @@ export function cleanText(text: string): string {
   return clean && !clean.endsWith("\n") ? clean + "\n" : clean;
 }
 
-const linesOf = (text: string) => (text ? text.slice(0, -1).split("\n") : []);
-
-// How many lines differ, counted without caring about order.
-function changedLines(before: string, after: string): number {
-  const left = new Map<string, number>();
-  for (const l of linesOf(before)) left.set(l, (left.get(l) ?? 0) + 1);
-  let added = 0;
-  for (const l of linesOf(after)) {
-    const n = left.get(l) ?? 0;
-    if (n) left.set(l, n - 1); else added++;
-  }
-  let removed = 0;
-  for (const n of left.values()) removed += n;
-  return Math.max(added, removed);
-}
-
 // The learner's own edit: sets the whole text of one file, or deletes it when text is null.
 export function editFile(ctx: Ctx, path: string, text: string | null): void {
   const { files, index } = ctx.work;
@@ -70,10 +55,11 @@ export function editFile(ctx: Ctx, path: string, text: string | null): void {
     if (Object.keys(files).length >= MAX_FILES) fail("sim.too-many-files", 2, `This simulator keeps a project under ${MAX_FILES} files.`);
   }
   const clean = cleanText(text);
-  if (clean.length > MAX_CHARS || linesOf(clean).length > MAX_LINES) fail("sim.file-too-big", 2, `This simulator keeps files under ${MAX_LINES} lines.`);
+  if (clean.length > MAX_CHARS || splitLines(clean).length > MAX_LINES) fail("sim.file-too-big", 2, `This simulator keeps files under ${MAX_LINES} lines.`);
   if (!exists) { files[path] = clean; ctx.note(`You made a new file: ${path}`); return; }
   if (files[path] === clean) { ctx.note(`${path} did not change`); return; }
-  const n = Math.max(1, changedLines(files[path], clean));
+  const { added, removed } = counts(files[path], clean);
+  const n = Math.max(added, removed);
   files[path] = clean;
   ctx.note(`You edited ${path}: ${n} ${n === 1 ? "line" : "lines"} changed`);
 }
