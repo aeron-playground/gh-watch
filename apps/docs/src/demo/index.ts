@@ -21,7 +21,7 @@ export function start(scene: HTMLElement): void {
   function yourTurn() {
     tour.stop();
     panel.allowRefresh();
-    modeText.textContent = "Your turn · it all works · made-up data";
+    modeText.textContent = "Your turn · made-up data, sped up";
     replay.hidden = reducedMotion();
     void tour.live();
   }

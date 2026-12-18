@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { read, visibleText } from "./dist.mjs";
+import { fileURLToPath } from "node:url";
+import { dist, read, visibleText } from "./dist.mjs";
+import { filesIn } from "../scripts/html.mjs";
 
 const html = read("index.html");
 const demo = html.slice(html.indexOf('id="demo"'), html.indexOf("Made for people who contribute"));
@@ -26,4 +28,15 @@ test("every button in the demo has a name", () => {
   for (const [, attrs, body] of buttons) {
     assert.ok(/aria-label="[^"]+"/.test(attrs) || /[A-Za-z0-9]/.test(visibleText(body)), attrs);
   }
+});
+
+const built = (pattern) => filesIn(fileURLToPath(dist("_astro")), ".js", ".css")
+  .filter((f) => pattern.test(f)).map((f) => read("_astro/" + f)).join("\n");
+
+test("the panel still shows when the demo's code cannot load", () => {
+  assert.match(built(/^DesktopDemo.*\.js$/), /\.catch\(.*classList\.add\(["'`]ready["'`]\)/);
+});
+
+test("the demo says that its news is sped up", () => {
+  assert.match(built(/^demo\..*\.js$/), /made-up data, sped up/);
 });

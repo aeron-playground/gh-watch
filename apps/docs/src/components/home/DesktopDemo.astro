@@ -68,7 +68,8 @@ const themes = [["ember", "#E58A4E"], ["night", "#7AA2F7"], ["forest", "#A7C080"
     const near = new IntersectionObserver((entries) => {
       if (!entries.some((e) => e.isIntersecting)) return;
       near.disconnect();
-      void import("../../demo/index.ts").then((m) => m.start(scene));
+      // If it cannot load, show the panel as it is instead of an empty desktop.
+      import("../../demo/index.ts").then((m) => m.start(scene)).catch(() => scene.classList.add("ready"));
     }, { rootMargin: "300px" });
     near.observe(scene);
   }
