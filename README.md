@@ -10,6 +10,7 @@ See what is happening on GitHub for the repos and people you care about, whereve
 | `packages/github` | Sends the core's requests with `fetch`, at the pace the core sets. For Node, browsers and mobile. |
 | `apps/cli` | The `gh-watch` command line tool, also a `gh` extension. |
 | `apps/omarchy` | The [Omarchy](https://omarchy.org) bar widget, released to [omarchy-github-watch](https://github.com/aeron-playground/omarchy-github-watch). |
+| `apps/docs` | The [website](https://aeron-playground.github.io/gh-watch/): home page with a live demo, guide and changelog. |
 | `packaging/aur` | The Arch (AUR) recipe for the Omarchy plugin. |
 
 ## Develop
@@ -40,6 +41,20 @@ omarchy restart shell
 
 `dev:link` moves your installed copy aside and points Omarchy at `apps/omarchy/dist`. Put it back with
 `pnpm --filter @gh-watch/omarchy dev:restore`, then `omarchy restart shell` again.
+
+## Website
+
+```
+pnpm build
+pnpm --filter @gh-watch/docs dev
+pnpm turbo run test --filter=@gh-watch/docs...
+```
+
+`dev` opens it on your machine while you edit. The last command builds it, then checks every link, the size of
+the home page and that nothing loads from another site. The build downloads the font, so it needs the network.
+
+When `main` changes, the **Website** workflow runs the same checks and publishes to GitHub Pages. One-time setup:
+in the repo settings, under **Pages**, set the source to **GitHub Actions**.
 
 ## Release the Omarchy plugin
 
