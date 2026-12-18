@@ -1,0 +1,76 @@
+---
+import "../../styles/demo.css";
+import en from "../../../../omarchy/i18n/en.json" with { type: "json" };
+import { gridHTML } from "../../demo/html.ts";
+import { badgeCount, badgeText, initialState } from "../../demo/state.ts";
+import { footerParts, refreshLabel, updatedText } from "../../demo/text.ts";
+import GitHubMark from "../GitHubMark.astro";
+
+// The same starting picture the script draws, so nothing jumps when it takes over.
+const now = Date.now();
+const state = initialState(now);
+
+const code: [width: number, indent: number, kind?: string][] = [
+  [30, 0, "k"], [62, 1], [48, 1, "s"], [70, 2], [40, 2, "c"], [22, 1], [36, 0, "k"], [58, 1], [66, 2, "s"],
+  [44, 2], [52, 1, "c"], [18, 0], [42, 0, "k"], [64, 1], [38, 1, "s"], [56, 2], [24, 0],
+];
+const themes = [["ember", "#E58A4E"], ["night", "#7AA2F7"], ["forest", "#A7C080"], ["paper", "#FAF7F0"]];
+---
+<section id="demo" class="wrap rise" style="--d:460ms" aria-label="Demo: gh-watch on an Omarchy desktop">
+  <div class="scene">
+    <div class="sky" aria-hidden="true"><i class="blob a"></i><i class="blob b"></i></div>
+
+    <div class="bar">
+      <span class="spaces" aria-hidden="true"><b>1</b> 2 3 4</span>
+      <span class="clock" aria-hidden="true">Thu 18 Dec 21<i class="colon">:</i>40</span>
+      <span class="tray"><span aria-hidden="true" class="wide-only">▂▄▆</span><span aria-hidden="true" class="wide-only">82%</span>
+        <button class="barIcon" type="button" aria-label="GitHub watch" aria-controls="demo-panel" aria-expanded="true"><GitHubMark width="15" height="15" /><small>{badgeText(badgeCount(state))}</small></button>
+        <span aria-hidden="true">⏻</span></span>
+    </div>
+
+    <div class="editor" aria-hidden="true">
+      {code.map(([width, indent, kind]) => <i class={kind} style={`width:${width}%;margin-left:${indent * 18}px`} />)}
+      <span class="typing"><i class="c"></i><i class="caret"></i></span>
+    </div>
+
+    <div class="hint" aria-hidden="true">one click<svg viewBox="0 0 70 34"><path d="M2 28 C 25 30, 50 22, 64 6"/><path d="M56 6 L65 5 L63 14"/></svg></div>
+
+    <div class="panel" id="demo-panel" data-theme="ember">
+      <div class="top">
+        <div class="title"><b>{en["panel.title"]}</b><span class="updated">{updatedText(state, now)}</span></div>
+        <button class="pb on" type="button" data-act="w24" aria-pressed="true">{en["window.24h"]}</button>
+        <button class="pb" type="button" data-act="w7" aria-pressed="false">{en["window.7d"]}</button>
+        <button class="pb" type="button" data-act="seen">{en["button.markSeen"]}</button>
+        <button class="pb refresh" type="button" data-act="refresh">{refreshLabel(state, now)}</button>
+      </div>
+      <div class="grid" role="table" aria-label="Watched repos and people" set:html={gridHTML(state, now)} />
+      <div class="undo" hidden><span class="removed"></span><button class="pb" type="button" data-act="undo">{en["button.undo"]}</button></div>
+      <div class="add"><input placeholder={en["add.placeholder"]} maxlength="160" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Add a repo or person" /></div>
+      <div class="error" role="alert"></div>
+      <div class="foot">{footerParts(state, now).join(" · ")}</div>
+    </div>
+
+    <div class="controls">
+      <div class="mode"><span class="live" aria-hidden="true"></span><span class="modeText">Made-up data</span><button class="replay" type="button" hidden>Replay tour</button></div>
+      <div class="themes" role="group" aria-label="Theme"><span>Follows your Omarchy theme</span>
+        {themes.map(([name, color], i) => <button type="button" data-theme-name={name} aria-label={`${name} theme`} aria-pressed={i === 0 ? "true" : "false"} style={`--dot:${color}`} />)}
+      </div>
+    </div>
+    <div class="toast" role="status"></div>
+    <svg class="cursor" viewBox="0 0 22 22" aria-hidden="true"><path d="M3 2 L3 18 L7.5 13.5 L11 20.5 L13.5 19.3 L10 12.5 L16.5 12.5 Z" fill="#0B121C" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>
+  </div>
+</section>
+
+<script>
+  // The demo's code loads only when a visitor gets close to it.
+  const scene = document.querySelector<HTMLElement>("#demo .scene");
+  if (scene) {
+    const near = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      near.disconnect();
+      // If it cannot load, show the panel as it is instead of an empty desktop.
+      import("../../demo/index.ts").then((m) => m.start(scene)).catch(() => scene.classList.add("ready"));
+    }, { rootMargin: "300px" });
+    near.observe(scene);
+  }
+</script>

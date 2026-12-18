@@ -1,0 +1,42 @@
+---
+title: Login
+description: gh-watch works without a login, but a login raises the limit from 60 to 5,000 requests an hour.
+---
+
+gh-watch only reads public data, so it works without a login. But GitHub allows only 60 requests an hour then.
+With a login it is 5,000.
+
+Without a login every check counts, even when nothing is new. So if you watch more than a few targets, log in.
+
+## The easy way: GitHub CLI
+
+If you use the [GitHub CLI](https://cli.github.com), log in once:
+
+```sh
+gh auth login
+```
+
+That is all. The plugin sends its requests through `gh`, so it never sees your token. A token is a long password
+that lets a program talk to GitHub for you.
+
+## With a token file
+
+No GitHub CLI? Make an empty file that only you can read:
+
+```sh
+mkdir -p ~/.config/omarchy-github-watch
+install -m 600 /dev/null ~/.config/omarchy-github-watch/token
+```
+
+Open `~/.config/omarchy-github-watch/token` in your editor, paste the token, and save. The token needs no extra
+permissions.
+
+The file must stay private (`chmod 600`). If other users on your computer can read it, the plugin ignores it.
+
+## Which one is used
+
+1. Your `gh` login, if there is one.
+2. Otherwise the token file.
+3. Otherwise no login. The bottom line of the panel then says so.
+
+If GitHub rejects the login, the panel tells you. Run `gh auth login` again, or replace the token file.

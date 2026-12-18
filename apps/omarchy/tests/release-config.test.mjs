@@ -27,8 +27,9 @@ function bumped(text) {
 }
 
 // Apps ship a copy of what they depend on, so every dependent of a bumped package needs a bump too.
-function missingDependents(names, deps) {
-  return Object.keys(deps).filter((pkg) => !names.includes(pkg) && deps[pkg].some((d) => names.includes(d)));
+function missingDependents(names, deps, ignored = []) {
+  return Object.keys(deps).filter((pkg) =>
+    !ignored.includes(pkg) && !names.includes(pkg) && deps[pkg].some((d) => names.includes(d)));
 }
 
 test("the changeset rule catches a bump that skips a dependent", () => {
@@ -39,12 +40,22 @@ test("the changeset rule catches a bump that skips a dependent", () => {
   assert.deepEqual(bumped('---\n"@gh-watch/core": patch\ngh-watch: minor\n---\n\nFix.\n'), ["@gh-watch/core", "gh-watch"]);
 });
 
+// The website deploys from main on its own, so it has no versions or tags.
+test("the website is never versioned", () => {
+  assert.ok((config.ignore || []).includes("@gh-watch/docs"));
+});
+
+test("ignored packages never need a bump", () => {
+  const deps = { "@gh-watch/core": [], "@gh-watch/docs": ["@gh-watch/core"] };
+  assert.deepEqual(missingDependents(["@gh-watch/core"], deps, ["@gh-watch/docs"]), []);
+});
+
 test("every changeset bumps the packages that depend on what it bumps", () => {
   const deps = workspaceDeps();
   assert.ok(deps["gh-watch"].includes("@gh-watch/core"));
   for (const file of readdirSync(root(".changeset")).filter((f) => f.endsWith(".md") && f !== "README.md")) {
     const names = bumped(readFileSync(root(".changeset/" + file), "utf8"));
-    assert.deepEqual(missingDependents(names, deps), [], file + " must also bump these");
+    assert.deepEqual(missingDependents(names, deps, config.ignore || []), [], file + " must also bump these");
   }
 });
 
@@ -89,4 +100,11 @@ test("release steps tag only the package being released", () => {
   assert.doesNotMatch(readme, /changeset git-tag|changeset tag|push --tags|--follow-tags/);
   assert.match(readme, /git tag -a @gh-watch\/omarchy@<version> -m @gh-watch\/omarchy@<version>/);
   assert.match(readme, /git tag -a gh-watch@<version> -m gh-watch@<version>/);
+});
+
+test("a release never waits for the website or its font download", () => {
+  for (const name of ["release-omarchy.yml", "release-cli.yml"]) {
+    const runs = [...workflow(name).matchAll(/run: (pnpm .*test.*)/g)].map((m) => m[1]);
+    assert.deepEqual(runs, ["pnpm turbo run test --filter=!@gh-watch/docs"], name);
+  }
 });

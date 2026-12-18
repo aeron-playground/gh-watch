@@ -1,0 +1,14 @@
+/* Colors shared by the home page and the guide. --font-sans comes from the fonts setting in astro.config.mjs. */
+:root {
+  --bg: #f3f3f0;
+  --ink: #0b121c;
+  --body: #3a3f48;
+  --muted: #6b7280;
+  --blue: #2869dd;
+  --line: #e4e4df;
+  --mint: #cfebd3;
+  --sky: #d6e6fb;
+  --sun: #fbe7b5;
+  --rose: #f8d9d3;
+  --red: #e5484d;
+}

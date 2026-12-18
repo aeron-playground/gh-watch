@@ -1,0 +1,23 @@
+---
+import { getCollection, render } from "astro:content";
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+
+const entries = await getCollection("changelog");
+const sections = await Promise.all(entries.map(async (entry) => ({
+  ...entry.data,
+  id: entry.data.name.toLowerCase().replaceAll(" ", "-"),
+  Changes: entry.rendered ? (await render(entry)).Content : null,
+})));
+---
+<StarlightPage
+  frontmatter={{ title: "Changelog", description: "What changed in each release of the Omarchy plugin and the command line tool." }}
+  headings={sections.map((s) => ({ depth: 2, slug: s.id, text: s.name }))}
+>
+  {sections.map(({ id, name, version, releasesUrl, Changes }) => (
+    <Fragment>
+      <h2 id={id}>{name}</h2>
+      <p>Version {version}. <a href={releasesUrl}>All releases on GitHub</a>.</p>
+      {Changes && <Changes />}
+    </Fragment>
+  ))}
+</StarlightPage>

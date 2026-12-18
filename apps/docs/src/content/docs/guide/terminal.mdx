@@ -1,0 +1,44 @@
+---
+title: In your terminal
+description: The same numbers in any terminal, as a GitHub CLI extension.
+---
+
+Not on Omarchy, or working over SSH? The same counts are there as an extension for the
+[GitHub CLI](https://cli.github.com):
+
+```sh
+gh extension install aeron-playground/gh-watch
+gh watch
+```
+
+```
+Last 7 days · updated 2m ago
+                        Opened  Merged  Issues
+lumen-dev/lumen             38      27       9  3 new
+@ana-k in quill/editor       6       4       3
+```
+
+You can also download one file for your system from
+[Releases](https://github.com/aeron-playground/gh-watch/releases). Then the command is `gh-watch` instead of
+`gh watch`.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `gh watch` | Update if it is time, then show the counts |
+| `gh watch add owner/repo` | Watch something. Put quotes around `"@user in owner/repo"` |
+| `gh watch remove owner/repo` | Stop watching it |
+| `gh watch list` | Show what you watch |
+| `gh watch items owner/repo` | Show the newest items, with links |
+| `gh watch seen` | Mark everything seen |
+| `gh watch window 24h` | Change the default from 7 days to 24 hours |
+| `gh watch status` | Show your login, your limit and where the files are |
+
+Add `--offline` to see the saved numbers without contacting GitHub, or `--json` to use them in a script.
+
+## Good to know
+
+- The terminal and the panel keep separate lists. Adding a target in one does not add it to the other.
+- It uses your `gh` login. If you set `GH_TOKEN` or `GITHUB_TOKEN`, it uses that instead.
+- Running it twice within a minute shows the saved numbers and sends nothing.

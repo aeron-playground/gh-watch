@@ -1,0 +1,28 @@
+---
+title: Gentle on your account
+description: How gh-watch keeps its use of GitHub small, and what the budget line shows.
+---
+
+GitHub limits how many requests each account can make. gh-watch is built to use as few as it can.
+
+- **It asks "anything new?" first.** When nothing changed, GitHub answers "not modified". With a login, that
+  answer does not count against your hourly limit.
+- **It counts only when needed.** Exact counts come from GitHub's search. That runs for targets that changed, or
+  that were not counted in the last hour. For a person it also checks merges each time.
+- **One request at a time.** Never several at once. Searches are 2.5 seconds apart, or 7 without a login.
+- **At most one refresh a minute**, however often you click.
+- **It does what GitHub asks.** When GitHub says wait, it waits, and the panel shows for how long.
+- **It only reads.** It never posts, comments, stars or changes anything.
+
+## Check it yourself
+
+The line at the bottom of the panel shows what is left this hour, and what the last refresh cost:
+
+```
+GitHub budget: 4,987 / 5,000 left this hour · last refresh cost 5
+```
+
+Other tools that use the same login share this budget. If it drops fast while the cost here stays small, the
+requests come from something else.
+
+When the budget runs out, gh-watch pauses until GitHub gives you a new one. Your saved numbers stay on screen.

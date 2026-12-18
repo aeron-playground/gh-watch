@@ -1,0 +1,38 @@
+---
+title: Install on Omarchy
+description: Add gh-watch to your Omarchy bar with one command, keep it up to date, or remove it.
+---
+
+Run this in a terminal:
+
+```sh
+omarchy plugin add https://github.com/aeron-playground/omarchy-github-watch --enable
+```
+
+A GitHub icon appears on the right side of your bar. Click it to open the panel.
+
+In Omarchy the plugin is called **GitHub Watch**.
+
+## What you need
+
+- Omarchy. The small tools the plugin uses (`curl`, `timeout` and `stat`) are already part of it.
+- Optional, but worth it: the [GitHub CLI](https://cli.github.com), logged in. It raises your limit from
+  60 to 5,000 requests an hour. See [Login](../login/).
+
+## Update
+
+```sh
+omarchy plugin update aeron-gh.github-watch
+```
+
+## Remove
+
+```sh
+omarchy plugin remove aeron-gh.github-watch
+rm -rf ~/.local/state/omarchy-github-watch
+```
+
+The second line deletes the saved counts. If you made a token file, delete
+`~/.config/omarchy-github-watch/` too.
+
+Next: [add your first targets](../first-targets/).

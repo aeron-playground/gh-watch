@@ -1,0 +1,31 @@
+---
+title: Refresh, and why it waits
+description: Refresh runs at most once a minute. What happens during a refresh, and how to turn on background refresh.
+---
+
+**Refresh** asks GitHub for new numbers. It works at most once a minute. Until then the button counts down:
+"Refresh in 42s". If GitHub asks for a longer pause, the button waits for that instead.
+
+## What a refresh does
+
+1. It asks GitHub about each target: did anything change?
+2. For targets that changed, it fetches fresh counts. For a repo where nothing changed, it stops there.
+
+It sends one request at a time, with short pauses in between. A first refresh of ten targets takes more than a
+minute. The ones after it are usually much shorter.
+
+A target that was not counted in the last hour is counted again, even when it looks quiet. To count every target
+again now, right-click **Refresh**.
+
+## Background refresh
+
+Background refresh is off until you say yes. The first time you open the panel, it asks if it may check GitHub
+every 30 minutes.
+
+- **Yes**: the badge on the bar stays up to date by itself.
+- **No**: numbers change only when you press Refresh.
+
+To change it later, open the widget's settings in Omarchy and set **Background refresh** to 15, 30, 45 or 60
+minutes. 0 turns it off.
+
+You can also refresh without opening the panel: middle-click the bar icon.

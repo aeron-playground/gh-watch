@@ -1,0 +1,82 @@
+/* Shared pieces of the home page. Everything used by one section only lives in that section's component. */
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  --mono: ui-monospace, "JetBrains Mono", monospace;
+  --gutter: clamp(16px, 2.6vw, 34px);
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: inherit; text-decoration: none; }
+button { font-family: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+.wrap { max-width: 1260px; margin-inline: auto; padding-inline: var(--gutter); }
+
+h2 {
+  margin: 0 0 10px;
+  font-weight: 500;
+  font-size: clamp(32px, 4vw, 44px);
+  letter-spacing: -0.027em;
+  line-height: 1.05;
+  text-align: center;
+  text-wrap: balance;
+}
+.lede { margin: 0 0 30px; color: var(--body); font-size: 17px; line-height: 1.5; text-align: center; text-wrap: balance; }
+
+.pill {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 13px 22px;
+  border-radius: 200px;
+  font-size: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.pill.blue { background: var(--blue); color: #fff; }
+.pill.white { background: #fff; color: var(--ink); }
+
+.tag {
+  display: inline-block;
+  padding: 4px 14px 4px 10px;
+  background: var(--tag, var(--mint));
+  font-size: 12px;
+  font-weight: 500;
+  clip-path: polygon(0 0, 100% 0, 92% 50%, 100% 100%, 0 100%);
+}
+
+@keyframes rise { from { opacity: 0; transform: translateY(22px); } }
+@keyframes shine { 0%, 72% { transform: translateX(-160%); } 100% { transform: translateX(340%); } }
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes pop { 40% { transform: scale(1.45); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+
+  .rise { animation: rise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0ms) backwards; }
+
+  .pill { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+  .pill:hover { transform: translateY(-2px); box-shadow: 0 10px 22px -12px rgb(40 105 221 / 0.7); }
+  .pill.blue::after {
+    content: "";
+    position: absolute;
+    inset: 0 60% 0 0;
+    background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.38), transparent);
+    animation: shine 5s ease-in-out infinite;
+  }
+
+  /* Hidden only when a script can show it again. */
+  @media (scripting: enabled) {
+    .reveal:not(.in) { opacity: 0; }
+    .reveal.in { animation: rise 0.75s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0ms) backwards; }
+  }
+}

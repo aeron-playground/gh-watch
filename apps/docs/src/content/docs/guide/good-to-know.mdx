@@ -1,0 +1,37 @@
+---
+title: Good to know
+description: What each message in the panel means, and what gh-watch can and cannot see.
+---
+
+## Messages in the panel
+
+| You see | What it means | What to do |
+|---|---|---|
+| not refreshed yet | There are no numbers so far. | Press Refresh. |
+| not found | GitHub does not know this repo or person, or it is private. | Check the spelling. |
+| not found 3 times · no longer checked | The plugin stopped asking about it. | Remove it and add the right name. |
+| moved to owner/repo · update this target | The repo has a new name or owner. | Remove the row and add the new name. |
+| error (502) · will retry on next refresh | This one request failed. | Nothing. It tries again. |
+| Rate limit reached: paused | GitHub asked for a break. | Wait. The line counts down. |
+| GitHub rejected the login | Your login is no longer valid. | Run `gh auth login` again, or replace the token file. |
+
+## Why numbers can be late
+
+GitHub publishes activity with a delay. It can be 30 seconds, and sometimes a few hours. So read the numbers as
+"soon", not "this second".
+
+## What it cannot see
+
+- Private repos. Only public activity is counted.
+- Comments, reviews, stars and test results.
+- Anything older than 7 days.
+
+## Where your data is
+
+Your list is part of your Omarchy shell settings. The saved counts are in
+`~/.local/state/omarchy-github-watch/`. The plugin contacts `api.github.com` and nothing else.
+
+## Something is wrong
+
+[Open an issue on GitHub](https://github.com/aeron-playground/gh-watch/issues). Say what you did, what you
+expected, and what you saw. Never paste your token.

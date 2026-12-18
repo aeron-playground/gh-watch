@@ -1,0 +1,26 @@
+/* Gives the guide the home page's font and colors. */
+:root {
+  --sl-font: var(--font-sans);
+  --sl-color-accent-low: #14284f;
+  --sl-color-accent: #2869dd;
+  --sl-color-accent-high: #b4cefa;
+  --logo-ink: #fff;
+  --logo-ring: var(--sl-color-bg-nav);
+}
+
+:root[data-theme="light"] {
+  --sl-color-accent-low: var(--sky);
+  --sl-color-accent: var(--blue);
+  --sl-color-accent-high: #173f86;
+  --sl-color-black: var(--bg);
+  --sl-color-white: var(--ink);
+  --sl-color-gray-5: #cfcfc8;
+  --sl-color-gray-6: #e7e7e1;
+  --sl-color-gray-7: #fff;
+  --logo-ink: var(--ink);
+}
+
+:is(h1, h2, h3) { letter-spacing: -0.02em; }
+
+/* Sample output is for reading. Only real commands get a copy button. */
+.expressive-code:has(pre[data-language="plaintext"]) .copy { display: none; }
