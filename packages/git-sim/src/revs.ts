@@ -139,7 +139,7 @@ export function between(store: Store, from: string | null, to: string): string[]
 }
 
 // True when the working folder has this file or folder.
-function onDisk(ctx: Ctx, spec: string): boolean {
+export function onDisk(ctx: Ctx, spec: string): boolean {
   let s = spec;
   while (s.startsWith("./")) s = s.slice(2);
   s = s.replace(/\/+$/, "");
@@ -193,4 +193,23 @@ export function revsAndPaths(ctx: Ctx, args: string[], dashed: string[] | null):
   const files = args.slice(i);
   for (const f of files) if (!onDisk(ctx, f)) badRev(ctx, f, { problem: "unknown" });
   return { revs, files };
+}
+
+// For commands that take at most one revision and then paths, like reset.
+export function revThenPaths(ctx: Ctx, args: string[], dashed: string[] | null): { rev?: string; id?: string; files: string[] } {
+  const first = args[0];
+  if (dashed !== null) {
+    if (args.length > 1) fail("sim.not-supported", 2, "Before the --, give at most one commit.");
+    if (first === undefined) return { files: dashed };
+    const f = find(ctx, first);
+    if (!("id" in f)) fail("git.bad-revision", 128, `fatal: Failed to resolve '${first}' as a valid ${dashed.length ? "tree" : "revision"}.`);
+    return { rev: first, id: f.id, files: dashed };
+  }
+  if (first === undefined) return { files: [] };
+  const f: Found = first.includes("..") ? { problem: "unknown" } : find(ctx, first);
+  const isRev = "id" in f;
+  if (isRev && onDisk(ctx, first)) bothRevAndFile(first);
+  if (!isRev && !onDisk(ctx, first)) badRev(ctx, first, f);
+  // Git only checks the first word. The words after it are taken as paths.
+  return "id" in f ? { rev: first, id: f.id, files: args.slice(1) } : { files: args };
 }

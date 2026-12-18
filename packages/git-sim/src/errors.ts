@@ -44,6 +44,7 @@ export const ERR = {
   "switch.missing": 128,
   "checkout.no-match": 1,
   "checkout.unmerged": 1,
+  "reset.paths-with-mode": 128,
   "commit.nothing": 1,
   "commit.amend-empty": 1,
   "commit.empty-message": 1,
