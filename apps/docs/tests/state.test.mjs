@@ -157,6 +157,16 @@ test("the starting rows show only what their counts allow", () => {
   }
 });
 
+test("one person in a repo never has more than the whole repo", () => {
+  const repo = initialState(T).targets[0];
+  for (let i = 0; i < 200; i++) {
+    const t = addTarget(initialState(T), `@user-${i} in lumen-dev/lumen`, T).state.targets[4];
+    for (const win of ["24h", "7d"]) {
+      for (const c of [0, 1, 2]) assert.ok(t.counts[win][c] <= repo.counts[win][c], `${t.label} ${win} ${c}`);
+    }
+  }
+});
+
 test("an added row never shows more items than it counts", () => {
   for (let i = 0; i < 200; i++) {
     const t = addTarget(initialState(T), (i % 2 ? "@user-" : "owner/repo-") + i, T).state.targets[4];

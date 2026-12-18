@@ -59,9 +59,11 @@ function hash(text: string): number {
 // Numbers for a target the visitor typed. The same target always gets the same ones.
 export function inventTarget(key: string, label: string, person: string, now: number): Target {
   const h = hash(key);
-  const opened = 1 + h % 14;
+  // One person in one repo does less than a whole repo, or than that person everywhere.
+  const small = label.includes(" in ");
+  const opened = 1 + h % (small ? 3 : 14);
   const merged = (h >>> 4) % (opened + 1);
-  const issues = (h >>> 8) % 8;
+  const issues = (h >>> 8) % (small ? 3 : 8);
   const next = 100 + h % 800;
   const who = (i: number) => person || HANDLES[(h >>> i * 5) % HANDLES.length];
   const title = (kind: Kind) => {

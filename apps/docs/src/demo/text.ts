@@ -8,6 +8,7 @@ const fill = (text: string, ...values: (string | number)[]) =>
   values.reduce<string>((out, v, i) => out.replace("%" + (i + 1), String(v)), text);
 export const number = (n: number): string => n.toLocaleString("en-US");
 
+export const COLUMN_TITLES = [en["col.target"], en["col.opened"], en["col.merged"], en["col.issues"], en["col.last"]];
 export const UNDO_LABEL = en["button.undo"];
 export const removedText = (label: string): string => fill(en["panel.removed"], label);
 
