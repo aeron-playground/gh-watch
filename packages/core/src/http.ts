@@ -24,6 +24,12 @@ export function validEtag(s: unknown): boolean {
   return ETAG_RE.test(String(s || ""));
 }
 
+// Runs a command through `head`, so at most one byte over the cap ever reaches the caller.
+// The words are passed as arguments, so the script itself never changes.
+export function cappedCommand(command: string[], maxBytes: number, seconds: number): string[] {
+  return ["timeout", String(seconds), "sh", "-c", 'n=$1; shift; "$@" | head -c "$n"', "sh", String(maxBytes + 1)].concat(command);
+}
+
 // Parses `gh api -i` or `curl -i` output; gh mixes LF and CRLF line ends.
 export function parseHttpResponse(raw: unknown, maxBytes: number): HttpResponse {
   let text = String(raw || "");
