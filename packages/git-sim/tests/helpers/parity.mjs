@@ -53,7 +53,18 @@ function sameText(where, name, ours, theirs) {
 
 // Git prints the real temp folders. The simulator has made-up ones, and GitHub's addresses.
 const paths = (real) => (s) => s.replaceAll(`file://${real.home}/gh/`, "https://github.com/").replaceAll(`${real.home}/gh/`, "https://github.com/")
-  .replaceAll(real.dir, "/home/you/lumen").replaceAll(real.home, "/home/you");
+  .replaceAll(real.dir, "/home/you/lumen").replaceAll(real.home, "/home/you")
+  .replace(/^bash: line \d+: /gm, "bash: "); // an interactive bash names no line number
+// The simulator's home is /home/you. On the real side it is a temp folder.
+const realLine = (real, line) => line.replaceAll("/home/you", real.home);
+// Commands only the simulator has: the real side skips them.
+const SIM_ONLY = new Set(["clear", "help"]);
+// The loosest text level of the commands in a line.
+function levelOf(line) {
+  const p = sim.parseLine(line);
+  const levels = "err" in p ? ["exact"] : p.parts.map((part) => sim.TEXT_LEVEL_OF(part.words));
+  return levels.includes("ours") ? "ours" : levels.includes("shape") ? "shape" : "exact";
+}
 
 // Runs one input on both sides and compares exit code, state and text.
 export function step(world, real, raw, where, opts = {}) {
@@ -68,12 +79,17 @@ export function step(world, real, raw, where, opts = {}) {
     compare(simState(world), realState(real), at);
     return true;
   }
-  const git = real.run(input, world.clock);
+  const parsed = sim.parseLine(input);
+  if (!("err" in parsed) && parsed.parts.length && parsed.parts.every((p) => SIM_ONLY.has(p.words[0]))) {
+    compare(simState(world), realState(real), at);
+    return true;
+  }
+  const git = real.run(realLine(real, input), world.clock);
   if (result.code !== git.code) {
     throw new Error(`${at}: exit code differs\n--- simulator ${result.code}\n${linesOf(result, "err")}\n--- real git ${git.code}\n${git.err}`);
   }
   compare(simState(world), realState(real), at);
-  const level = (sim.TEXT_LEVEL && sim.TEXT_LEVEL[input.trim().split(/\s+/)[1]]) || "exact";
+  const level = levelOf(input);
   if (quiet || opts.text === false || level !== "exact" || !CHECK_TEXT) return true;
   const here = paths(real);
   sameText(at, "stdout", trimEnd(linesOf(result, "out")), trimEnd(here(git.out)));
@@ -93,7 +109,7 @@ function show(name, inputs, scenario) {
       let input;
       try { input = settle(raw, fake).input; } catch (e) { console.log(`(skipped an input: ${e.message})`); continue; }
       if (typeof input !== "string") { real.edit(input.path, input.text); console.log(`~ edit ${input.path}`); continue; }
-      const r = real.run(input, clock), here = paths(real);
+      const r = real.run(realLine(real, input), clock), here = paths(real);
       r.out = here(r.out); r.err = here(r.err);
       const op = realState(real).op;
       console.log(`$ ${input}   [exit ${r.code}]${op ? ` [in the middle of: ${op}]` : ""}`);

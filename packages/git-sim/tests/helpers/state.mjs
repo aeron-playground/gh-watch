@@ -16,7 +16,8 @@ const PROBE = [
   "elif [ -f .git/sequencer/todo ]; then if head -1 .git/sequencer/todo | grep -q '^revert'; then echo revert; else echo cherry-pick; fi",
   "fi", "echo @@@",
   "git cat-file --batch-all-objects --batch-check='%(objectname) %(objecttype)' | sed -n 's/ commit$//p'", "echo @@@",
-  "git rev-list --all --reflog",
+  "git rev-list --all --reflog", "echo @@@",
+  "find . -path ./.git -prune -o -type d -empty -print | sed 's|^\\./||' | LC_ALL=C sort",
 ].join("\n");
 // A hosted repo: its labels and every commit it holds.
 const BARE = ["git for-each-ref --format='%(refname) %(objectname)'", "echo @@@",
@@ -34,7 +35,7 @@ function walk(dir, under = "") {
 }
 
 const list = (block) => block.split("\n").filter((l) => l !== "");
-const NONE = { head: "", refs: [], index: [], files: {}, status: [], op: "", stash: [], commits: { all: [], reach: [] } };
+const NONE = { head: "", refs: [], index: [], files: {}, dirs: [], status: [], op: "", stash: [], commits: { all: [], reach: [] } };
 
 // The state of the real side, in the same shape as simState.
 export function realState(real) {
@@ -49,13 +50,14 @@ export function realState(real) {
   const cwd = real.cwd().replace(real.home, "/home/you");
   if (!existsSync(join(real.dir, ".git"))) return { cwd, hosted, ...NONE };
   const r = real.runIn(real.dir, PROBE);
-  const [head, refs, index, status, stash, op, commits, reach] = r.out.split("@@@\n");
+  const [head, refs, index, status, stash, op, commits, reach, dirs] = r.out.split("@@@\n");
   return {
     cwd, hosted,
     head: head.trim(),
     refs: list(refs).filter((l) => !l.startsWith("refs/stash ")),
     index: list(index),
     files: walk(real.dir),
+    dirs: list(dirs),
     status: list(status),
     op: (op ?? "").trim(),
     stash: list(stash),
@@ -93,6 +95,7 @@ export function simState(world) {
     refs: labels(repo),
     index,
     files: { ...work.files },
+    dirs: [...work.dirs].sort(bytes),
     status: changes(world).map((c) => `${c.x}${c.y} ${c.path}`),
     op: work.op ? work.op.kind : "",
     stash: [...work.stash],
@@ -117,7 +120,7 @@ export function compare(sim, real, where) {
   const theirs = new Set(real.refs.filter((l) => REMOTE_HEAD.test(l)).map((l) => l.split(" ")[0]));
   sim = { ...sim, refs: sim.refs.filter((l) => !REMOTE_HEAD.test(l) || theirs.has(l.split(" ")[0])) };
   const differs = (field, a, b) => new Error(`${where}: ${field} differs\n--- simulator\n${show(a)}\n--- real git\n${show(b)}`);
-  for (const field of ["cwd", "hosted", "head", "refs", "index", "files", "status", "op", "stash", "commits"]) {
+  for (const field of ["cwd", "hosted", "head", "refs", "index", "files", "dirs", "status", "op", "stash", "commits"]) {
     if (field === "commits") { const d = commitsMatch(sim.commits, real.commits); if (d) throw differs("commits", d, "(see the simulator side)"); continue; }
     if (field === "hosted") {
       const names = (o) => Object.keys(o).sort();

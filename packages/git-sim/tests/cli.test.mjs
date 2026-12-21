@@ -29,10 +29,10 @@ test("an empty line does nothing", () => { const w = fresh(); assert.deepEqual(r
 
 test("simulator limits get a note, exit code 2 and a sim code", () => {
   for (const [line, err, says] of [
-    ["ls", "sim.unknown-command", "ls"], ["git tag v1", "sim.not-yet", "git tag"], ["git status --wat", "sim.unknown-flag", "--wat"],
+    ["python3 x.py", "sim.unknown-command", "python3"], ["vim README.md", "sim.editor", "editor"], ["git tag v1", "sim.not-yet", "git tag"], ["git status --wat", "sim.unknown-flag", "--wat"],
     ['git commit -m "open', "sim.unclosed-quote", "quote"], ["git commit -m “Fix a typo”", "sim.curly-quotes", "“"],
     ["git status | cat", "sim.not-supported", "|"], ["git add *", "sim.not-supported", "*"], ["git status > out.txt", "sim.not-supported", ">"],
-    ["git log $HOME", "sim.not-supported", "$"], ["git status && git log", "sim.not-supported", "&&"], ["git status; git log", "sim.not-supported", ";"],
+    ["git log $HOME", "sim.not-supported", "$"], ["git status && && git log", "sim.not-supported", "empty"], ["git status &", "sim.not-supported", "&"],
     ["git status\ngit log", "sim.not-supported", "line"], ['git commit -m "costs $HOME"', "sim.not-supported", "$"], ["git add ~/x", "sim.not-supported", "~"],
     ["git status " + "x".repeat(10_000), "sim.too-long", "long"], ["git", "sim.not-yet", "git"], ["git --version", "sim.not-yet", "--version"]]) {
     const w = fresh(); const before = snapshot(w); const r = run(w, line);

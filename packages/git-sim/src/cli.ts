@@ -1,9 +1,10 @@
 import { filesAt } from "./objects.ts";
-import { restore, snapshot, type IndexEntry, type OpKind, type Repo, type Work, type World } from "./world.ts";
+import { HOME, restore, snapshot, type IndexEntry, type OpKind, type Repo, type Work, type World } from "./world.ts";
 import type { ErrCode } from "./errors.ts";
 import { headId } from "./refs.ts";
 import { editFile } from "./files.ts";
-import { GIT } from "./git/index.ts";
+import { GIT, TEXT_LEVEL } from "./git/index.ts";
+import { SHELL_COMMANDS, echo } from "./shell.ts";
 import { inProject, laptopOf } from "./places.ts";
 
 export type Tone = "added" | "removed" | "branch" | "remote" | "head" | "stash" | "dim";
@@ -20,7 +21,9 @@ export type Event =
   | { type: "copy"; repo: string; pairs: [string, string][] }
   | { type: "merge"; repo: string; id: string; fast: boolean }
   | { type: "op"; repo: string; kind: OpKind; state: "start" | "done" | "abort" | "quit" }
-  | { type: "stash"; repo: string; dir: "save" | "back"; id: string };
+  | { type: "stash"; repo: string; dir: "save" | "back"; id: string }
+  | { type: "cwd"; from: string; to: string }
+  | { type: "clear" };
 export interface Result { lines: Line[]; events: Event[]; code: number; err?: ErrCode }
 export type Action = { type: "edit"; path: string; text: string | null };
 
@@ -91,8 +94,8 @@ function derived(before: { repos: Record<string, Repo> }, w: World, said: Event[
 }
 
 // Runs one input. It never throws, and when the input fails the world is put back as it was.
-export function guarded(w: World, body: (env: Env) => number | void): Result {
-  w.clock += 60;
+export function guarded(w: World, body: (env: Env) => number | void, tick = true): Result {
+  if (tick) w.clock += 60;
   const snap = snapshot(w);
   const lines: Line[] = [];
   const said: Event[] = [];
@@ -107,6 +110,7 @@ export function guarded(w: World, body: (env: Env) => number | void): Result {
       stop: (code, exit) => { stopped = code; return exit; },
     };
     const code = body(env) ?? 0;
+    tidyDirs(w);
     if (code !== 0 && !stopped) throw new Error("a failing command must name its error");
     const result: Result = { lines, events: derived(JSON.parse(snap), w, said), code };
     if (code !== 0) result.err = stopped;
@@ -119,6 +123,15 @@ export function guarded(w: World, body: (env: Env) => number | void): Result {
     }
     return { lines: [plain("note", "The simulator hit a bug with this command. Nothing was changed.")], events: [], code: 70, err: "sim.crash" };
   }
+}
+
+// Empty folders: once a file is inside one, or another folder, it is no longer empty.
+function tidyDirs(w: World): void {
+  const work = laptopOf(w)?.work;
+  if (!work || !work.dirs.length) return;
+  const files = Object.keys(work.files);
+  const full = (d: string) => files.some((f) => f.startsWith(d + "/")) || work.dirs.some((o) => o.startsWith(d + "/"));
+  work.dirs = work.dirs.filter((d) => !full(d)).sort();
 }
 
 // The project, for a git command. Outside it, git's own error.
@@ -154,38 +167,61 @@ const SPACE = /[\u00a0\u1680\u2000-\u200b\u202f\u205f\u3000\ufeff]/; // spaces a
 const DASH = /[\u2010-\u2015\u2212]/; // dashes a web page puts where an option has plain - or --
 const SHELL: Record<string, string> = {
   "|": "The simulator does not know pipes (|) yet. Type one git command at a time.",
-  ">": "The simulator does not know redirection (>) yet.",
+  ">": 'The simulator knows > only after echo, like: echo "text" > notes.txt',
   "<": "The simulator does not know redirection (<) yet.",
   "*": 'The simulator does not know wildcards (*) yet. Name the files, or use "git add ." for everything.',
   "$": "The simulator does not know variables ($) yet. Use single quotes to type a plain $.",
   "`": "The simulator does not know backticks (`) yet.",
   "(": "The simulator does not know brackets like ( in a command yet.",
   ")": "The simulator does not know brackets like ) in a command yet.",
-  "&&": "The simulator does not know && yet. Type one command at a time.",
-  "&": "The simulator does not know & yet. Type one command at a time.",
-  ";": "The simulator does not know ; yet. Type one command at a time.",
-  "~": "The simulator does not know ~ (your home folder) yet.",
+  "&": "The simulator does not know & (run in the background). Use && to run a command after another.",
+  "~": "The simulator knows ~ (your home folder) only after cd.",
+  empty: "This line has an empty command next to && or ;.",
   "\n": "The simulator takes one line at a time.",
 };
 
 export type Tokens = { words: string[] } | { err: ErrCode; what: string };
 
-// Splits a line into words the way a shell does: quotes, backslashes, and # comments.
-export function tokenize(line: string): Tokens {
+// One command of a line. then: how the next one runs. to: where echo writes.
+export interface Part { words: string[]; then: "&&" | ";" | null; to?: { path: string; append: boolean } }
+export type Parsed = { parts: Part[] } | { err: ErrCode; what: string };
+
+// Splits a line the way bash does: commands joined by && and ;, words, quotes, backslashes, # comments.
+export function parseLine(line: string): Parsed {
   if (line.length > MAX_LINE) return { err: "sim.too-long", what: "long" };
   const curly = CURLY.exec(line);
   if (curly) return { err: "sim.curly-quotes", what: curly[0] };
-  const words: string[] = [];
+  const parts: Part[] = [];
+  let words: string[] = [];
   let word = "";
   let open = false; // a word has started, even if it is still empty ("")
-  const end = () => { if (open) words.push(word); word = ""; open = false; };
+  let to: Part["to"];
+  let redirect: { append: boolean } | null = null; // a > is waiting for its file name
+  const no = (what: string) => ({ err: "sim.not-supported" as const, what });
+  const end = () => {
+    if (open && redirect) { to = { path: word, append: redirect.append }; redirect = null; }
+    else if (open) words.push(word);
+    word = ""; open = false;
+  };
+  // Ends one command. An empty one is bash's syntax error, except after a last ;.
+  const close = (then: Part["then"]): { err: ErrCode; what: string } | null => {
+    end();
+    if (redirect) return no(">");
+    if (!words.length) {
+      if (then !== null || to || parts.at(-1)?.then === "&&") return no("empty");
+      return null;
+    }
+    parts.push(to ? { words, then, to } : { words, then });
+    words = []; to = undefined;
+    return null;
+  };
   for (let i = 0; i < line.length; i++) {
     const ch = line[i];
     if (ch === " " || ch === "\t") { end(); continue; }
     if (ch === "'") {
-      const close = line.indexOf("'", i + 1);
-      if (close < 0) return { err: "sim.unclosed-quote", what: "quote" };
-      word += line.slice(i + 1, close); open = true; i = close; continue;
+      const shut = line.indexOf("'", i + 1);
+      if (shut < 0) return { err: "sim.unclosed-quote", what: "quote" };
+      word += line.slice(i + 1, shut); open = true; i = shut; continue;
     }
     if (ch === '"') {
       open = true;
@@ -194,7 +230,7 @@ export function tokenize(line: string): Tokens {
         const q = line[i];
         if (q === '"') break;
         if (q === "\\" && i + 1 < line.length && '"\\$`\n'.includes(line[i + 1])) { if (line[i + 1] !== "\n") word += line[i + 1]; i++; continue; }
-        if (q === "`" || (q === "$" && /[A-Za-z0-9_{(?!@#*$-]/.test(line[i + 1] ?? ""))) return { err: "sim.not-supported", what: q };
+        if (q === "`" || (q === "$" && /[A-Za-z0-9_{(?!@#*$-]/.test(line[i + 1] ?? ""))) return no(q);
         word += q;
       }
       continue;
@@ -207,13 +243,39 @@ export function tokenize(line: string): Tokens {
     if (SPACE.test(ch)) return { err: "sim.odd-space", what: ch };
     if (DASH.test(ch) && !open) return { err: "sim.odd-dash", what: ch };
     if (ch === "#" && !open) break;
-    if (ch === "~" && !open) return { err: "sim.not-supported", what: "~" };
-    if (ch === "&" && line[i + 1] === "&") return { err: "sim.not-supported", what: "&&" };
-    if (ch !== "~" && Object.hasOwn(SHELL, ch)) return { err: "sim.not-supported", what: ch };
+    if (ch === ";" || (ch === "&" && line[i + 1] === "&")) {
+      const bad = close(ch === ";" ? ";" : "&&");
+      if (bad) return bad;
+      if (ch === "&") i++;
+      continue;
+    }
+    if (ch === ">") {
+      if (open && /^\d+$/.test(word)) return no(">"); // 2> and friends name another output
+      end();
+      if (words[0] !== "echo" || to || redirect) return no(">");
+      redirect = { append: line[i + 1] === ">" };
+      if (redirect.append) i++;
+      continue;
+    }
+    if (ch === "~" && !open) {
+      if (words[0] !== "cd" || !/^[\s/;&]?$/.test(line[i + 1] ?? "")) return no("~");
+      word += HOME; open = true; continue;
+    }
+    if (ch !== "~" && Object.hasOwn(SHELL, ch)) return no(ch); // ~ inside a word, like HEAD~2, is plain
     word += ch; open = true;
   }
-  end();
-  return { words };
+  const bad = close(null);
+  return bad ?? { parts };
+}
+
+
+// One command's words, for code that takes a single command.
+export function tokenize(line: string): Tokens {
+  const p = parseLine(line);
+  if ("err" in p) return p;
+  if (p.parts.length > 1 || p.parts[0]?.then === "&&") return { err: "sim.not-supported", what: "&" };
+  if (p.parts[0]?.to) return { err: "sim.not-supported", what: ">" };
+  return { words: p.parts[0]?.words ?? [] };
 }
 
 function tokenNote(err: ErrCode, what: string): string {
@@ -306,18 +368,52 @@ function similar(word: string): string[] {
 }
 
 // Runs one command line.
+const EDITORS = new Set(["vim", "vi", "nvim", "nano", "emacs", "code", "gedit", "micro"]);
+
+// One command of a line: git, a shell command, or a note about what the simulator lacks.
+function runPart(env: Env, part: Part): number | void {
+  const [program, sub, ...argv] = part.words;
+  if (program === "echo") return echo(env, part.words.slice(1), part.to);
+  if (Object.hasOwn(SHELL_COMMANDS, program)) return SHELL_COMMANDS[program](env, part.words.slice(1));
+  if (EDITORS.has(program)) fail("sim.editor", 2, 'This simulator has no text editor. Click a file in the Files panel to edit it, or type: echo "text" > file');
+  if (program !== "git") fail("sim.unknown-command", 2, `This simulator does not know the command "${program}". It knows git and a few shell commands: type help to see them.`);
+  if (sub === undefined) fail("sim.not-yet", 2, 'Type a command after git, for example: git status');
+  if (Object.hasOwn(GIT, sub)) return GIT[sub](inRepo(env), argv);
+  if (NOT_YET.has(sub) || sub.startsWith("-")) fail("sim.not-yet", 2, `The simulator does not have "git ${sub}" yet.`);
+  const near = similar(sub);
+  const more = near.length ? ["", `The most similar command${near.length > 1 ? "s are" : " is"}`, ...near.map((n) => "\t" + n)] : [];
+  fail("git.unknown-command", 1, `git: '${sub}' is not a git command. See 'git --help'.`, ...more);
+}
+
+// Runs a line like bash: && runs the next part only after a success, ; always does.
+// The clock moves once. A simulator limit in any part undoes the whole line.
 export function exec(w: World, line: string): Result {
-  return guarded(w, (env) => {
-    const t = tokenize(String(line ?? ""));
-    if ("err" in t) fail(t.err, 2, tokenNote(t.err, t.what));
-    const [program, sub, ...argv] = t.words;
-    if (program === undefined) return;
-    if (program !== "git") fail("sim.unknown-command", 2, `This simulator does not know the command "${program}". It knows git commands.`);
-    if (sub === undefined) fail("sim.not-yet", 2, 'Type a command after git, for example: git status');
-    if (Object.hasOwn(GIT, sub)) return GIT[sub](inRepo(env), argv);
-    if (NOT_YET.has(sub) || sub.startsWith("-")) fail("sim.not-yet", 2, `The simulator does not have "git ${sub}" yet.`);
-    const near = similar(sub);
-    const more = near.length ? ["", `The most similar command${near.length > 1 ? "s are" : " is"}`, ...near.map((n) => "\t" + n)] : [];
-    fail("git.unknown-command", 1, `git: '${sub}' is not a git command. See 'git --help'.`, ...more);
-  });
+  const parsed = parseLine(String(line ?? ""));
+  if ("err" in parsed) return guarded(w, () => fail(parsed.err, 2, tokenNote(parsed.err, parsed.what)));
+  w.clock += 60;
+  const { parts } = parsed;
+  const snap = parts.length > 1 ? snapshot(w) : "";
+  const lines: Line[] = [];
+  const events: Event[] = [];
+  let code = 0;
+  let err: ErrCode | undefined;
+  for (let i = 0; i < parts.length; i++) {
+    if (i > 0 && parts[i - 1].then === "&&" && code !== 0) continue;
+    const r = guarded(w, (env) => runPart(env, parts[i]), false);
+    if (r.err?.startsWith("sim.") && parts.length > 1) {
+      restore(w, snap);
+      return { lines: [...r.lines, plain("note", "Nothing in this line ran, so nothing changed.")], events: [], code: r.code, err: r.err };
+    }
+    lines.push(...r.lines);
+    events.push(...r.events);
+    code = r.code;
+    err = r.err;
+  }
+  return code === 0 ? { lines, events, code } : { lines, events, code, err };
+}
+
+// How closely the tests compare a command's words with real git's: exactly, by shape, or not at all.
+export function TEXT_LEVEL_OF(words: string[]): "exact" | "shape" | "ours" {
+  if (words[0] === "git") return TEXT_LEVEL[words[1]] ?? "exact";
+  return words[0] === "ls" || words[0] === "help" || words[0] === "clear" ? "ours" : "exact";
 }

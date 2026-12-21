@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 
 const T0 = 1797552000;
 const config = (home) => ["[init]", "\tdefaultBranch = main", "[diff]", "\trenames = false", "[log]", "\tdecorate = short",
-  "[advice]", "\tdetachedHead = false", "[gc]", "\tauto = 0", "[core]", "\tautocrlf = false", `\thooksPath = ${home}/hooks`,
+  "[advice]", "\tdetachedHead = false", "[gc]", "\tauto = 0", "[core]", "\tautocrlf = false", `\thooksPath = ${home}/.sim/hooks`,
   // GitHub addresses lead to bare repos in this folder, so nothing goes over the network.
   `[url "file://${home}/gh/"]`, "\tinsteadOf = https://github.com/", "\tinsteadOf = git@github.com:", ""].join("\n");
 // Git writes the rewritten address into pull's merge message, so this puts GitHub's back first.
@@ -16,12 +16,14 @@ export function openReal(scenario) {
   const home = mkdtempSync(join(tmpdir(), "git-sim-"));
   const dir = join(home, "lumen");
   const start = scenario.start ?? "laptop";
-  writeFileSync(join(home, "gitconfig"), config(home));
-  mkdirSync(join(home, "hooks"));
-  writeFileSync(join(home, "hooks", "prepare-commit-msg"), hook(home));
-  chmodSync(join(home, "hooks", "prepare-commit-msg"), 0o755);
+  // The harness's own files sit in a hidden folder, so ls in the home folder shows only the project.
+  const own = join(home, ".sim");
+  mkdirSync(join(own, "hooks"), { recursive: true });
+  writeFileSync(join(own, "gitconfig"), config(home));
+  writeFileSync(join(own, "hooks", "prepare-commit-msg"), hook(home));
+  chmodSync(join(own, "hooks", "prepare-commit-msg"), 0o755);
   const env = (who, clock) => ({
-    PATH: process.env.PATH, HOME: home, XDG_CONFIG_HOME: home, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: join(home, "gitconfig"),
+    PATH: process.env.PATH, HOME: home, XDG_CONFIG_HOME: home, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: join(own, "gitconfig"),
     LC_ALL: "C", TZ: "UTC", GIT_EDITOR: "true", GIT_PAGER: "cat", GIT_TERMINAL_PROMPT: "0",
     GIT_CEILING_DIRECTORIES: dirname(home), // the search for .git stops here, not at the temp disk's edge
     GIT_AUTHOR_NAME: who.name, GIT_AUTHOR_EMAIL: who.email, GIT_COMMITTER_NAME: who.name, GIT_COMMITTER_EMAIL: who.email,
@@ -47,10 +49,9 @@ export function openReal(scenario) {
   must(sh("git init -q", scenario.user, T0, dir));
   scenario.seed.forEach((c, i) => {
     for (const [path, text] of Object.entries(c.files)) edit(path, text);
-    writeFileSync(join(home, "message"), c.message + "\n");
-    must(sh("git add -A && git commit -q -F ../message", c.by, T0 + 60 * i, dir));
+    writeFileSync(join(own, "message"), c.message + "\n");
+    must(sh("git add -A && git commit -q -F ../.sim/message", c.by, T0 + 60 * i, dir));
   });
-  rmSync(join(home, "message"));
   let cwd = dir;
   if (start !== "laptop") {
     must(sh("git clone -q --bare lumen gh/lumen-dev/lumen.git && rm -rf lumen", scenario.user, clock, home));
@@ -61,7 +62,7 @@ export function openReal(scenario) {
     must(sh("git remote add upstream https://github.com/lumen-dev/lumen.git && git fetch -q upstream", scenario.user, clock, dir));
     cwd = dir;
   }
-  const here = join(home, ".cwd");
+  const here = join(own, "cwd");
   return {
     dir, home,
     cwd: () => cwd,

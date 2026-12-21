@@ -27,6 +27,7 @@ export interface Work {
   index: Record<string, IndexEntry>;
   reflog: LogEntry[];
   stash: string[];
+  dirs: string[]; // empty folders made in the shell, which git never sees
   op?: Op;
 }
 export interface Track { remote: string; merge: string } // like branch.<name>.remote and branch.<name>.merge
@@ -82,7 +83,7 @@ export function createWorld(s: Scenario): World {
   const github: GitHub = { parents: {}, prs: [] };
   if (start !== "laptop") repos[ORIGINAL] = hosted();
   if (start === "cloned") { repos[FORK] = hosted(); github.parents[FORK] = ORIGINAL; }
-  const work: Work = { files, index, reflog, stash: [] };
+  const work: Work = { files, index, reflog, stash: [], dirs: [] };
   if (start === "laptop") repos[LAPTOP] = { commits, refs: main, head: "refs/heads/main", work };
   if (start === "cloned") {
     work.reflog = [{ from: NO_ID, to: tip, text: `clone: from ${urlOf(FORK)}` }];
