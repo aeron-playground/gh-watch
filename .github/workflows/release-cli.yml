@@ -28,7 +28,7 @@ jobs:
         with:
           bun-version: 1.4.5
       - run: pnpm install --frozen-lockfile
-      - run: pnpm turbo run test --filter=!@gh-watch/docs
+      - run: pnpm turbo run test --filter=!@gh-watch/docs --filter=!@gh-watch/git-sim
 
       - name: Check the tag matches the CLI version
         id: version

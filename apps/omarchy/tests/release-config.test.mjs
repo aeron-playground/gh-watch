@@ -45,6 +45,11 @@ test("the website is never versioned", () => {
   assert.ok((config.ignore || []).includes("@gh-watch/docs"));
 });
 
+// The simulator ships inside the website, so it has no versions or tags either.
+test("the simulator is never versioned", () => {
+  assert.ok((config.ignore || []).includes("@gh-watch/git-sim"));
+});
+
 test("ignored packages never need a bump", () => {
   const deps = { "@gh-watch/core": [], "@gh-watch/docs": ["@gh-watch/core"] };
   assert.deepEqual(missingDependents(["@gh-watch/core"], deps, ["@gh-watch/docs"]), []);
@@ -105,6 +110,6 @@ test("release steps tag only the package being released", () => {
 test("a release never waits for the website or its font download", () => {
   for (const name of ["release-omarchy.yml", "release-cli.yml"]) {
     const runs = [...workflow(name).matchAll(/run: (pnpm .*test.*)/g)].map((m) => m[1]);
-    assert.deepEqual(runs, ["pnpm turbo run test --filter=!@gh-watch/docs"], name);
+    assert.deepEqual(runs, ["pnpm turbo run test --filter=!@gh-watch/docs --filter=!@gh-watch/git-sim"], name);
   }
 });
