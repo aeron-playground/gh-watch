@@ -30,7 +30,7 @@ export const WALK_SEED = { user: YOU, seed: [
 const BRANCHES = ["b1", "b2", "b3", "b4", "b5"];
 
 const lines = (text) => text.split("\n").slice(0, -1);
-const unclear = (text) => /^<<<<<<< /m.test(text) || new Set(lines(text)).size < lines(text).length;
+const unclear = (text) => new Set(lines(text)).size < lines(text).length; // two conflict blocks repeat "=======" too
 // Keeps the first copy of each line.
 const once = (text) => [...new Set(lines(text))].map((l) => l + "\n").join("");
 
@@ -94,7 +94,9 @@ function resolve(r, f) {
     const p = r.pick(f.marked), text = f.work.files[p];
     return { type: "edit", path: p, text: once(/^<<<<<<< /m.test(text) ? pickSide(text, r.pick(["ours", "theirs", "both"])) : text) };
   }
-  return `git add ${r.pick(f.conflicted)}`;
+  const p = r.pick(f.conflicted), text = f.work.files[p];
+  if (text !== undefined && /^<<<<<<< /m.test(text) && r.int(2)) return { type: "edit", path: p, text: once(pickSide(text, r.pick(["ours", "theirs", "both"]))) };
+  return `git add ${p}`; // sometimes with the markers still in, the way a learner does
 }
 // Never stage, commit or stash an unclear file, so history keeps only clear line edits.
 const clean = (make) => (r, w, f, n) => (f.marked.length ? resolve(r, f) : make(r, w, f, n));
@@ -109,6 +111,8 @@ const MOVES = [
   [10, () => true, (r, w, f, n) => `git commit -m ${message(n)}`],
   [6, () => true, clean((r, w, f, n) => `git commit -am ${message(n)}`)],
   [3, () => true, (r, w, f, n) => (r.int(2) ? `git commit --amend -m ${message(n)}` : "git commit --amend --no-edit")],
+  [4, () => true, (r, w, f) => r.pick([`git checkout ${branchName(r, f)}`, `git checkout ${rev(r, f)}`, `git checkout -b ${r.pick(BRANCHES)}`,
+    `git checkout ${path(r, f)}`, `git checkout -- ${path(r, f)}`])],
   [6, () => true, (r, w, f) => r.pick([
     `git branch ${r.pick(BRANCHES)}`, `git branch ${r.pick(BRANCHES)} ${rev(r, f)}`, `git branch -d ${branchName(r, f)}`, `git branch -D ${branchName(r, f)}`,
     `git branch -m ${branchName(r, f)} ${r.pick(BRANCHES)}`, `git branch -m ${r.pick(BRANCHES)}`, `git branch -f ${r.pick(BRANCHES)} ${rev(r, f)}`])],
@@ -118,8 +122,10 @@ const MOVES = [
   [6, (f) => !f.op, (r, w, f) => `git merge ${r.pick(["", "", "--no-ff ", "--ff-only ", "--squash "])}${newer(r, f, "branch")}`],
   [3, (f) => !f.op, (r, w, f) => `git cherry-pick ${newer(r, f, "commit")}`],
   [2, (f) => !f.op, (r, w, f) => `git revert ${rev(r, f)}`],
+  [2, (f) => !f.op || f.op === "cherry-pick" || f.op === "revert", (r, w, f) => `git cherry-pick ${newer(r, f, "commit")} ${newer(r, f, "commit")}`],
+  [2, (f) => !f.op || f.op === "cherry-pick" || f.op === "revert", (r, w, f) => `git revert ${rev(r, f)} ${rev(r, f)}`],
   [5, (f) => !f.op, (r, w, f) => (r.int(10) < 7 ? `git rebase ${newer(r, f, "branch")}` : `git rebase --onto ${newer(r, f, "branch")} ${rev(r, f)}`)],
-  [6, (f) => f.op, (r, w, f) => `git ${f.op} ${r.pick(f.op === "merge" ? ["--continue", "--abort"] : ["--continue", "--continue", "--abort", "--skip"])}`],
+  [6, (f) => f.op, (r, w, f) => `git ${f.op} ${r.pick(f.op === "merge" ? ["--continue", "--abort", "--quit"] : ["--continue", "--continue", "--abort", "--skip", "--quit"])}`],
   [5, () => true, (r, w, f) => `git reset ${r.pick(["--soft ", "--mixed ", "--hard ", ""])}${r.int(4) ? rev(r, f) : "HEAD"}`],
   [5, () => true, (r, w, f, n) => {
     const line = r.pick(["git stash", "git stash", `git stash push -m "Stash ${n}"`, "git stash pop", "git stash pop", "git stash apply", "git stash drop"]);
