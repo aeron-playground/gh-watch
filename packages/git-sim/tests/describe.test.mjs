@@ -66,6 +66,7 @@ test("describe takes under 5 ms with 200 commits", () => {
   act(w, { type: "edit", path: "side.txt", text: "side\n" }); // a new file, so the rebase has no conflict
   exec(w, 'git add side.txt && git commit -m "Side"');
   assert.equal(describe(w, "git rebase main"), "Copies your 1 commit onto main.");
+  for (let i = 0; i < 20; i++) describe(w, "git rebase main"); // the engine compiles new code over its first calls
   const took = [];
   for (let i = 0; i < 30; i++) { const t = performance.now(); describe(w, "git rebase main"); took.push(performance.now() - t); }
   took.sort((a, b) => a - b);
