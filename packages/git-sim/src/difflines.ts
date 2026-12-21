@@ -58,32 +58,29 @@ function myers(a: string[], a0: number, a1: number, b: string[], b0: number, b1:
 
 // Slides each changed block down past equal lines, to line up with the other file's block when it can.
 function settle(lines: string[], changed: Uint8Array, other: Uint8Array): void {
-  const n = lines.length;
-  const after: number[] = [0]; // after[u] = the place in the other file right after u unchanged lines
-  for (let j = 0; j < other.length; j++) if (!other[j]) after.push(j + 1);
-  const lined = (u: number) => after[u] < other.length && other[after[u]] === 1;
-  let i = 0, u = 0;
-  while (i < n) {
-    if (!changed[i]) { i++; u++; continue; }
-    let s = i, e = i;
-    while (e < n && changed[e]) e++;
-    let size: number, best: number, top: number;
+  const n = lines.length, gap = [0]; // gap[u] is 1 when the other file changes lines after its u-th unchanged line
+  for (const flag of other) if (flag) gap[gap.length - 1] = 1; else gap.push(0);
+  let start = 0, end = 0, u = 0; // u counts the unchanged lines above the block
+  for (;;) {
+    while (start < n && !changed[start]) { start++; u++; }
+    if (start === n) return;
+    for (end = start; end < n && changed[end]; ) end++;
+    let size, lined;
     do {
-      size = e - s;
-      while (s > 0 && lines[s - 1] === lines[e - 1]) {
-        changed[--s] = 1; changed[--e] = 0; u--;
-        while (s > 0 && changed[s - 1]) s--;
+      size = end - start;
+      while (start > 0 && lines[start - 1] === lines[end - 1]) {
+        changed[--start] = 1; changed[--end] = 0; u--;
+        while (start > 0 && changed[start - 1]) start--; // joins the block above
       }
-      top = e;
-      best = lined(u) ? e : -1;
-      while (e < n && lines[s] === lines[e]) {
-        changed[s++] = 0; changed[e++] = 1; u++;
-        while (e < n && changed[e]) e++;
-        if (lined(u)) best = e;
+      lined = gap[u] ? end : -1;
+      while (end < n && lines[start] === lines[end]) {
+        changed[start++] = 0; changed[end++] = 1; u++;
+        while (end < n && changed[end]) end++; // joins the block below
+        if (gap[u]) lined = end;
       }
-    } while (size !== e - s);
-    if (e !== top && best !== -1) while (e > best) { changed[--s] = 1; changed[--e] = 0; u--; }
-    i = e;
+    } while (end - start !== size); // a block that grew looks again from the top
+    while (lined >= 0 && end > lined) { changed[--start] = 1; changed[--end] = 0; u--; }
+    start = end;
   }
 }
 
