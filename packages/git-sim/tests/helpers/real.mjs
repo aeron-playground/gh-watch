@@ -11,7 +11,7 @@ const config = (home) => ["[init]", "\tdefaultBranch = main", "[diff]", "\trenam
 // Git writes the rewritten address into pull's merge message, so this puts GitHub's back first.
 const hook = (home) => `#!/bin/sh\nsed -i "s|file://${home}/gh/|https://github.com/|g" "$1"\n`;
 
-// A real git setup in a temp folder: GitHub as bare repos and maybe a laptop clone, cut off from this machine.
+// Real git in a temp folder: GitHub as bare repos and maybe a laptop clone, cut off from this machine.
 export function openReal(scenario) {
   const home = mkdtempSync(join(tmpdir(), "git-sim-"));
   const dir = join(home, "lumen");

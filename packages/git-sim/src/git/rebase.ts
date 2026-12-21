@@ -195,7 +195,7 @@ function start(ctx: Ctx, words: string[], ontoWord: string | undefined): number 
   return rebaseOnto(ctx, up.id, onto.id, ontoName);
 }
 
-// Rebases the current branch: the commits that upstream lacks go on top of onto. For git rebase and git pull.
+// Rebases the current branch: the commits upstream lacks go on top of onto. Used by rebase and pull.
 export function rebaseOnto(ctx: Ctx, upId: string, ontoId: string, ontoName: string, action = "rebase"): number | void {
   const store = ctx.world.objects, op = ctx.work.op;
   const branch = ctx.repo.head.startsWith("refs/heads/") ? ctx.repo.head : null;

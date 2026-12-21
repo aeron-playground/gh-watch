@@ -97,7 +97,7 @@ export function merge(ctx: Ctx, argv: string[]): number | void {
   return mergeWith(ctx, found.id, { label: word, message: given ?? mergeMessage(ctx, word), reflog: `merge ${word}`, ff, squash, given: given !== null });
 }
 
-// How a merge names things: the conflict label for theirs, the commit message, and the reflog's first words.
+// How a merge names things: theirs in conflicts, the commit message, the reflog's first words.
 export interface MergeHow { label: string; message: string; reflog: string; ff: "yes" | "no" | "only"; squash: boolean; given: boolean }
 
 // Merges a commit into HEAD, for git merge and git pull.

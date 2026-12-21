@@ -5,7 +5,7 @@ import { headBranch } from "./refs.ts";
 import { SHELL_COMMANDS } from "./shell.ts";
 import { FORK, ORIGINAL, type World } from "./world.ts";
 
-// What a hint can read: the world after the command, the line's words, and a few names worked out from both.
+// What a hint can read: the world after the command, the line's words, and names made from both.
 interface At { w: World; words: string[]; args: string[]; r: Result; br: string; file: string; said: string; up: string }
 type Hint = string | ((a: At) => string);
 

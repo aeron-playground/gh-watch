@@ -2,7 +2,7 @@ import { parity } from "../helpers/parity.mjs";
 import { GITHUB, SETUP } from "../helpers/seed.mjs";
 import { name, typo } from "../helpers/steps.mjs";
 
-// Lesson 1's own path (design section 9): fork, clone, fix, pull request, review, rebase on the team's work, merge, clean up.
+// Lesson 1 (design section 9): fork, clone, fix, PR, review, rebase on the team's work, merge, clean up.
 parity("lesson 1: from a fork to a merged pull request", [
   "gh repo fork lumen-dev/lumen", "git clone https://github.com/you/lumen.git", "cd lumen", "git remote add upstream https://github.com/lumen-dev/lumen.git",
   "git switch -c fix-typo", typo, "git status", "git diff", "git add README.md", 'git commit -m "Fix a typo in the README"', "git push -u origin fix-typo",

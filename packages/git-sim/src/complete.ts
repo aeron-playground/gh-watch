@@ -11,7 +11,7 @@ const TAKES_PATHS = new Set(["add", "restore", "rm"]);
 
 const under = (repo: Repo, prefix: string) => Object.keys(repo.refs).filter((r) => r.startsWith(prefix) && !r.endsWith("/HEAD")).map((r) => r.slice(prefix.length));
 
-// The files and folders that start where the word's folder part points, from the shell's folder. Folders end with /.
+// Files and folders under the word's folder part, from the shell's folder. Folders end with /.
 function paths(w: World, repo: Repo, word: string, withIndex: boolean, foldersOnly: boolean): string[] {
   const work = repo.work!, rel = w.cwd === WORK_DIR ? "" : w.cwd.slice(WORK_DIR.length + 1) + "/";
   const dir = word.slice(0, word.lastIndexOf("/") + 1), from = rel + dir;

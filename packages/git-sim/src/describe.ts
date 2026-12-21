@@ -81,7 +81,7 @@ export function describe(w: World, line: string): string | null {
     if (!(p === "git" || p === "gh" || Object.hasOwn(SHELL_COMMANDS, p))) return null;
     if ((p === "git" || p === "gh") && words.length === 1) return null;
   }
-  // The copy shares the store: objects never change once written, so new ones only go in the copy's own object.
+  // Shares the store: objects never change once written, so new ones go in the copy's own object.
   const copy: World = { ...JSON.parse(snapshot(w)), objects: { ...w.objects } };
   const r = exec(copy, line);
   const words = parsed.parts.find((p) => p.words[0] === "git" || p.words[0] === "gh")?.words ?? parsed.parts[0].words;

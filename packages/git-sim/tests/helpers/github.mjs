@@ -48,7 +48,7 @@ export function realGh(real, line, world) {
   throw new Error(`realGh does not know: ${line}`);
 }
 
-// A teammate's push, on the real side: a scratch clone, the same files and commit, a push, then the scratch goes.
+// A teammate's push on the real side: a scratch clone, the same files and commit, then a push.
 export function realAct(real, action, world) {
   if (action.type === "merge-pr") return realMerge(real, action.pr, action.how, action.by, world);
   if (action.type === "close-pr" || action.type === "review") return; // only GitHub's records change
@@ -64,22 +64,22 @@ export function realAct(real, action, world) {
   }
   writeFileSync(join(real.home, ".sim", "message"), action.message + "\n");
   must(real.runAs(scratch, `git add -A && git commit -q -F ../message && git push -q origin ${action.branch}`, who, world.clock));
-  rmSync(scratch, { recursive: true, force: true });
+  rmSync(scratch, { recursive: true, force: true }); // then the scratch goes
 }
 
-// gh pr on the real side. Only create and checkout matter: create records the head, checkout fetches and switches.
+// gh pr on the real side, where only create and checkout matter.
 function realPr(real, cmd, rest, must) {
   const dir = real.cwd();
   const git = (line) => real.runIn(dir, line);
   const slugOf = (url) => slugFrom(url.trim().replace(`file://${real.home}/gh/`, "https://github.com/"));
-  if (cmd === "create") {
+  if (cmd === "create") { // records the PR's head for later steps
     const b = git("git symbolic-ref --short HEAD").out.trim();
     const remote = git(`git config branch.${b}.remote`).out.trim();
     real.prs.push({ repo: slugOf(git(`git config remote.${remote}.url`).out), branch: git(`git config branch.${b}.merge`).out.trim().replace("refs/heads/", "") });
     return;
   }
   if (cmd !== "checkout") return; // view, list and status change nothing
-  const head = real.prs[Number(rest[0].replace("#", "")) - 1], b = head.branch;
+  const head = real.prs[Number(rest[0].replace("#", "")) - 1], b = head.branch; // checkout fetches and switches
   const urls = git("git config --get-regexp '^remote\\..*\\.url$'").out.trim().split("\n").map((l) => l.split(" "));
   const remote = urls.find(([, url]) => slugOf(url) === head.repo)[0].split(".")[1];
   must(git(`git fetch -q ${remote} ${b}`));
@@ -88,7 +88,7 @@ function realPr(real, cmd, rest, must) {
   git(`git merge-base --is-ancestor ${b} ${remote}/${b} && git merge -q --ff-only ${remote}/${b}`);
 }
 
-// GitHub's merge button on the real side: a scratch clone of the base, the PR's branch fetched, then merge, squash or cherry-picks, and a push.
+// GitHub's merge button on the real side: a scratch clone of the base, with the PR's branch fetched.
 function realMerge(real, n, how, by, world) {
   const head = real.prs[n - 1], pr = world.github.prs.find((p) => p.number === n); // the title and body are pretend gh's
   const base = real.parents[head.repo] ?? head.repo, who = world.people[by];
@@ -100,7 +100,7 @@ function realMerge(real, n, how, by, world) {
   must(real.runAs(real.home, `git clone -q gh/${base}.git .sim/scratch`, who, world.clock));
   must(real.runAs(scratch, `git fetch -q ${join(real.home, "gh", `${head.repo}.git`)} ${head.branch}`, who, world.clock));
   const you = world.user;
-  const steps = {
+  const steps = { // merge, squash or cherry-picks, then a push
     merge: "git merge -q --no-ff -F ../message FETCH_HEAD",
     squash: `git merge -q --squash FETCH_HEAD && GIT_AUTHOR_NAME='${you.name}' GIT_AUTHOR_EMAIL='${you.email}' git commit -q -F ../message`,
     rebase: "for c in $(git rev-list --reverse HEAD..FETCH_HEAD); do git cherry-pick $c >/dev/null || exit 1; done",

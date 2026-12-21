@@ -60,7 +60,7 @@ export function prMergeable(w: World, pr: PullRequest): boolean {
   return bases.length === 1 && mergeTrees(w.objects, bases[0], base, head).conflicts.length === 0;
 }
 
-// After a push moved or deleted a branch on GitHub: its open PR is updated, or closed when the branch is gone.
+// After a push moves or deletes a branch on GitHub: its open PR is updated, or closed if it is gone.
 export function headMoved(env: Env, repo: string, branch: string, gone: boolean): void {
   const pr = prFor(env.world, repo, branch);
   if (!pr) return;

@@ -7,8 +7,8 @@ import { find, isAncestor } from "../revs.ts";
 import { follow } from "../track.ts";
 import { LOGIN, NO_ID } from "../world.ts";
 
-// One thing to push. src null deletes. lease is the id the remote branch must still have (NO_ID: must not exist).
-export interface PushSpec { src: string | null; dst: string; force: boolean; lease?: string }
+// One thing to push. A null src deletes the branch.
+export interface PushSpec { src: string | null; dst: string; force: boolean; lease?: string } // lease: the id it must still have, or NO_ID
 
 type Reason = "non-fast-forward" | "fetch-first" | "stale";
 interface Plan { full: string; dst: string; show: string; old: string | null; id: string | null; branch: string | null; state: "same" | "new" | "ff" | "forced" | "deleted" | Reason }
@@ -149,7 +149,7 @@ export const push: Handler = (ctx, argv) => {
       fail("push.detached", 128, "fatal: You are not currently on a branch.", "To push the history leading to the current (detached HEAD)", "state now, use", "",
         `    git push ${remote} HEAD:<name-of-remote-branch>`, "");
     }
-    // Pushing where the branch fetches from needs an upstream of the same name. Anywhere else gets the same name.
+    // Another remote gets the same name. The one it fetches from needs an upstream of that name.
     if (remote === fetchRemote && !follows) {
       fail("push.no-upstream", 128, `fatal: The current branch ${current} has no upstream branch.`, "To push the current branch and set the remote as upstream, use", "",
         `    git push --set-upstream ${remote} ${current}`, "", "To have this happen automatically for branches without a tracking",

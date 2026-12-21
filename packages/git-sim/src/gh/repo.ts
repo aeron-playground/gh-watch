@@ -73,8 +73,8 @@ const ghClone: TopHandler = (env, argv) => {
   cloneRepo(env, known(env, argv[0]));
 };
 
-// gh repo sync <fork> [--force]: the fork's default branch on GitHub catches up with its parent's. The laptop does not move.
-const sync: TopHandler = (env, argv) => {
+// gh repo sync <fork> [--force]: the fork's default branch on GitHub catches up with its parent's.
+const sync: TopHandler = (env, argv) => { // the laptop does not move
   const a = parseArgs(argv, { "--force": "flag" }, {});
   if (!a.args.length) fail("sim.not-supported", 2, "Name the fork: gh repo sync you/lumen. To update your laptop, use git pull upstream main.");
   if (a.args.length > 1 || a.paths) fail("sim.not-supported", 2, "Name one fork, like: gh repo sync you/lumen");

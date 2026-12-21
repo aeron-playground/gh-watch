@@ -20,8 +20,8 @@ export function rng(seed) {
 const WORDS = ["apple", "brook", "cedar", "delta", "ember", "fjord", "grove", "harbor", "iris", "juniper", "kettle", "lantern"];
 const twelve = (tag) => WORDS.map((w, i) => `${tag} ${w} ${i + 1}`).join("\n") + "\n";
 
-// The walk's own project: three files of 12 unique lines, made in three commits. Your fork is cloned, with upstream fetched.
-export const WALK_SEED = { user: YOU, start: "cloned", people: PEOPLE, maintainer: "mira", seed: [
+// The walk's own project: three files of 12 unique lines, made in three commits.
+export const WALK_SEED = { user: YOU, start: "cloned", people: PEOPLE, maintainer: "mira", seed: [ // your fork, cloned, upstream fetched
   { by: MIRA, message: "Start the notes", files: { "notes.txt": twelve("note") } },
   { by: JONAS, message: "Add the app", files: { "app/main.txt": twelve("main") } },
   { by: MIRA, message: "Write the plan", files: { "plan.txt": twelve("plan") } },

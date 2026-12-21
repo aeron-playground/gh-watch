@@ -378,7 +378,6 @@ function distance(a: string, b: string): number {
   return d[a.length][b.length];
 }
 
-// The git commands closest to a mistyped one, or none when nothing is close.
 // The known names closest to a mistyped word, or none when nothing is close.
 export function nearest(word: string, names: string[]): string[] {
   if (word.length > 30) return [];
@@ -390,7 +389,7 @@ export function nearest(word: string, names: string[]): string[] {
   return same.length ? same : near;
 }
 
-// Runs one command line.
+// Programs that open a text editor, which the simulator does not have.
 const EDITORS = new Set(["vim", "vi", "nvim", "nano", "emacs", "code", "gedit", "micro"]);
 
 // One command of a line: git, a shell command, or a note about what the simulator lacks.

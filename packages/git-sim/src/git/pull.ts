@@ -11,8 +11,8 @@ import { dirt, rebaseOnto } from "./rebase.ts";
 const BRANCH = "refs/heads/";
 const SEE = ["Please specify which branch you want to merge with.", "See git-pull(1) for details.", "", "    git pull <remote> <branch>", ""];
 
-// git pull [--rebase | --no-rebase | --ff-only] [<remote> [<branch>]]: a fetch, then a merge, a rebase or a fast-forward.
-export const pull: Handler = (ctx, argv) => {
+// git pull [--rebase | --no-rebase | --ff-only] [<remote> [<branch>]]
+export const pull: Handler = (ctx, argv) => { // a fetch, then a merge, a rebase or a fast-forward
   const a = parseArgs(argv, { "--rebase": "flag", "-r": "flag", "--no-rebase": "flag", "--ff-only": "flag" }, { "-r": "--rebase" });
   if (a.paths) fail("sim.not-supported", 2, "git pull takes no file names.");
   let mode: "ask" | "merge" | "rebase" | "ff-only" = "ask"; // the last of the three options wins
