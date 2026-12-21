@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sha1, putBlob, putTree, putCommit, flatten, filesAt, commitAt } from "./helpers/sim.mjs";
+import { sha1, putBlob, putTree, putCommit, flatten, filesAt, commitAt, byteOrder } from "./helpers/sim.mjs";
 
 const bytes = (s) => new TextEncoder().encode(s);
 const MIRA = { name: "Mira Chen", email: "mira@lumen.example" };
@@ -45,4 +45,16 @@ test("asking for a commit that is not one throws", () => {
   const s = {};
   assert.throws(() => commitAt(s, putBlob(s, "x\n")));
   assert.throws(() => commitAt(s, "0".repeat(40)));
+});
+
+test("byteOrder sorts like git: by the UTF-8 bytes", () => {
+  const pool = ["a", "b", "Z", "/", ".", "-", "é", "ж", "中", "\u{1F600}", "\u{10000}", "\uE000", "\uFFFD", "\uD7FF"];
+  let n = 1;
+  const pick = () => pool[(n = (n * 1103515245 + 12345) % 2147483648) % pool.length];
+  const sign = (x) => Math.sign(x);
+  const bytesOrder = (a, b) => { const x = bytes(a), y = bytes(b); for (let i = 0; i < x.length && i < y.length; i++) if (x[i] !== y[i]) return x[i] - y[i]; return x.length - y.length; };
+  for (let i = 0; i < 5000; i++) {
+    const a = Array.from({ length: 1 + (i % 4) }, pick).join(""), b = i % 7 ? Array.from({ length: 1 + (i % 3) }, pick).join("") : a + pick();
+    assert.equal(sign(byteOrder(a, b)), sign(bytesOrder(a, b)), JSON.stringify([a, b]));
+  }
 });

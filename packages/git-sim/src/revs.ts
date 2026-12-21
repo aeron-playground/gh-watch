@@ -136,8 +136,7 @@ export function isAncestor(store: Store, a: string, b: string): boolean {
 export function mergeBases(store: Store, a: string, b: string): string[] {
   const left = ancestors(store, [a]);
   const common = [...ancestors(store, [b])].filter((id) => left.has(id));
-  const older = new Set<string>();
-  for (const id of common) for (const p of ancestors(store, commitAt(store, id).parents)) older.add(p);
+  const older = ancestors(store, common.flatMap((id) => commitAt(store, id).parents)); // one walk, not one per commit
   return common.filter((id) => !older.has(id)).sort((x, y) => commitAt(store, y).committer.time - commitAt(store, x).committer.time || (x < y ? -1 : 1));
 }
 

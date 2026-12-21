@@ -44,3 +44,19 @@ test("common commands and the view stay under 5 ms on a 200-commit history", () 
     assert.ok(median < 5 && p90 < 5, `${name}: median ${median.toFixed(2)} ms, 90th percentile ${p90.toFixed(2)} ms`);
   }
 });
+
+test("a rebase and a merge stay under 5 ms on a 200-commit history", () => {
+  const sided = () => Array.from({ length: 30 }, () => {
+    const w = bigWorld();
+    ok(w, "git switch -c side HEAD~5");
+    act(w, { type: "edit", path: "side.txt", text: "side\n" });
+    ok(w, "git add side.txt"); ok(w, 'git commit -m "Side"');
+    return w;
+  });
+  const onSide = sided(), onMain = sided().map((w) => { ok(w, "git switch main"); return w; });
+  const runs = { "git rebase main": (i) => ok(onSide[i], "git rebase main"), "git merge --no-ff side": (i) => ok(onMain[i], 'git merge --no-ff -m "Merge side" side') };
+  for (const [name, run] of Object.entries(runs)) {
+    const { median, p90 } = time(run);
+    assert.ok(median < 5 && p90 < 5, `${name}: median ${median.toFixed(2)} ms, 90th percentile ${p90.toFixed(2)} ms`);
+  }
+});
