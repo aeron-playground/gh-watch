@@ -109,37 +109,26 @@ const STAT_WIDTH = 80; // git draws the picture for a screen 80 letters wide whe
 export function statPicture(ctx: Ctx, from: Files, to: Files): string[] {
   const rows = fileCounts(ctx, from, to);
   if (!rows.length) return [];
-  const most = Math.max(...rows.map((r) => r.added + r.removed));
-  const digits = String(most).length;
-  let nameW = Math.max(...rows.map((r) => r.path.length));
-  let barW = most;
-  const room = STAT_WIDTH - digits - 6; // what is left for the name and the bar
-  if (nameW + barW > room) {
-    // The bar gets at most three eighths of the screen, the name gets the rest.
-    barW = Math.min(barW, Math.max(6, Math.floor((STAT_WIDTH * 3) / 8) - digits - 6));
-    if (nameW > room - barW) nameW = room - barW; else barW = room - nameW;
-  }
-  // A long bar is shrunk, but a file that changed never shrinks to nothing.
-  const shrink = (n: number) => (n ? 1 + Math.floor((n * (barW - 1)) / most) : 0);
-  const out: string[] = [];
-  for (const r of rows) {
-    let name = r.path;
-    if (name.length > nameW) {
-      name = name.slice(name.length - (nameW - 3));
-      const slash = name.indexOf("/");
-      name = "..." + (slash < 0 ? name : name.slice(slash));
+  const most = Math.max(...rows.map((r) => r.added + r.removed)), digits = String(most).length;
+  const room = STAT_WIDTH - 6 - digits; // columns for the name and the signs, with the last column kept empty
+  const nameWidth = Math.min(Math.max(...rows.map((r) => r.path.length)), Math.max(50, room - most)); // a long name is cut, but never below 50 columns
+  const width = room - nameWidth, scaled = most > width;
+  const scale = (n: number) => (n ? 1 + Math.floor((n * (width - 1)) / most) : 0);
+  const lines = rows.map(({ path, added, removed }) => {
+    let name = path, plus = added, minus = removed;
+    if (name.length > nameWidth) {
+      const tail = name.slice(name.length - nameWidth + 3);
+      name = "..." + tail.slice(Math.max(tail.indexOf("/"), 0)); // a cut name starts at a slash when it can
     }
-    let plus = r.added, minus = r.removed;
-    if (barW <= most) {
-      let total = shrink(plus + minus);
-      if (total < 2 && plus && minus) total = 2;
-      if (plus < minus) { plus = shrink(plus); minus = total - plus; }
-      else { minus = shrink(minus); plus = total - minus; }
+    if (scaled) {
+      const all = scale(added + removed); // the smaller side is scaled on its own, the other side gets the rest
+      if (added < removed) { plus = scale(added); minus = Math.max(all - plus, 1); }
+      else { minus = scale(removed); plus = added ? Math.max(all - minus, 1) : 0; }
     }
-    const bar = "+".repeat(plus) + "-".repeat(minus);
-    out.push(` ${name.padEnd(nameW)} | ${String(r.added + r.removed).padStart(digits)}${bar ? " " + bar : ""}`);
-  }
-  return [...out, ...summary(rows)];
+    const line = ` ${name.padEnd(nameWidth)} | ${String(added + removed).padStart(digits)}`;
+    return added + removed ? `${line} ${"+".repeat(plus)}${"-".repeat(minus)}` : line;
+  });
+  return [...lines, ...summary(rows)];
 }
 
 // Points HEAD at a branch ("refs/heads/x") or straight at a commit, and notes it in the reflog.
