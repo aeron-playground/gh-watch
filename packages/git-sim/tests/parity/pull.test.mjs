@@ -19,3 +19,6 @@ const note = { type: "push", by: "jonas", repo: "you/lumen", branch: "main", mes
 parity("pull: blocked by a changed file, pull origin, and a gone upstream", [note, edit("docs/setup.md", SETUP + "Mine.\n"), "git pull", "git status",
   "git restore docs/setup.md", "git pull origin", "git reflog -n 1", "git switch -c fix", typo, c("Fix a typo"), "git push -u origin fix", "git push origin --delete fix",
   "git pull"], { scenario: CLONED, noRefusals: true });
+parity("pull: the branch was deleted on GitHub", ["git switch -c fix", typo, c("Fix a typo"), "git push -u origin fix",
+  "git remote add mine https://github.com/you/lumen.git", "git push mine --delete fix", "git pull", "git status"], { scenario: CLONED, noRefusals: true });
+parity("pull --rebase: staged changes stop it before the fetch", [typo, "git add README.md", "git pull --rebase", "git status"], { scenario: CLONED, noRefusals: true });

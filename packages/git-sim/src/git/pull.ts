@@ -57,7 +57,9 @@ export const pull: Handler = (ctx, argv) => {
   }
   const branch = name?.replace(/^refs\/heads\//, "") ?? follows!.merge.slice(BRANCH.length);
   const label = `refs/remotes/${remote}/${branch}`;
-  if (!Object.hasOwn(ctx.repo.refs, label)) {
+  const hosted = ctx.world.repos[slugOf(ctx.repo.remotes?.[remote] ?? "") ?? ""];
+  const there = hosted ? Object.hasOwn(hosted.refs, BRANCH + branch) : Object.hasOwn(ctx.repo.refs, label); // git asks the remote, not the old label
+  if (!there) {
     return stop("pull.gone", 1, `Your configuration specifies to merge with the ref '${BRANCH + branch}'`, "from the remote, but no such ref was fetched.");
   }
 

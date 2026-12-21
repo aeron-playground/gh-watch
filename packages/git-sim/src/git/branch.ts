@@ -107,6 +107,21 @@ function remove(ctx: Ctx, names: string[], force: boolean): number | void {
   if (failed) return ctx.stop(failed, 1);
 }
 
+// git branch -d -r origin/fix: removes the label only, with no merged check, as git does.
+function removeRemote(ctx: Ctx, names: string[]): number | void {
+  if (!names.length) fail("branch.name-required", 128, "fatal: branch name required");
+  let failed: ErrCode | undefined;
+  for (const name of names) {
+    const full = `refs/remotes/${name}`;
+    if (ctx.repo.sym && Object.hasOwn(ctx.repo.sym, full)) fail("sim.not-supported", 2, `The simulator does not delete ${name}. It names another label.`);
+    if (!Object.hasOwn(ctx.repo.refs, full)) { ctx.err(`error: remote-tracking branch '${name}' not found`); failed = "branch.not-found"; continue; }
+    const id = ctx.repo.refs[full];
+    setRef(ctx, full, null);
+    ctx.out(`Deleted remote-tracking branch ${name} (was ${short(ctx.world.objects, id)}).`);
+  }
+  if (failed) return ctx.stop(failed, 1);
+}
+
 function rename(ctx: Ctx, args: string[]): void {
   if (!args.length) fail("branch.name-required", 128, "fatal: branch name required");
   if (args.length > 2) fail("sim.not-supported", 2, "To rename a branch, give the old name and the new name: git branch -m <old> <new>");
@@ -190,6 +205,7 @@ export function branch(ctx: Ctx, argv: string[]): number | void {
   if (up !== undefined && up !== true) return setUpstream(ctx, up[up.length - 1], args);
   if (o["--unset-upstream"]) return unsetUpstream(ctx, args);
   if (o["--show-current"]) { const b = headBranch(ctx.repo); if (b) ctx.out(b); return; }
+  if ((o["-d"] || o["-D"]) && o["-r"]) return removeRemote(ctx, args);
   if (o["-d"] || o["-D"]) return remove(ctx, args, o["-D"] === true || o["-f"] === true);
   if (o["-m"]) return rename(ctx, args);
   if (o["-l"] || !args.length) return list(ctx, verbose, o["-a"] === true, o["-r"] === true);

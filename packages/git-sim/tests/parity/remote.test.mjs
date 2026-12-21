@@ -1,6 +1,6 @@
 import { parity } from "../helpers/parity.mjs";
 import { CLONED } from "../helpers/seed.mjs";
-import { c, port, tiny } from "../helpers/steps.mjs";
+import { c, port, tiny, typo } from "../helpers/steps.mjs";
 
 parity("remote: list, add, rename and remove", ["git remote", "git remote -v", "git remote add mine https://github.com/you/lumen.git", "git remote add origin https://github.com/x/y.git",
   "git remote rename mine copy", "git remote -v", "git remote remove copy", "git remote remove nope", "git remote rename nope x", "git remote rename origin upstream",
@@ -24,3 +24,5 @@ parity("remote: switch - and checkout - never make a branch from a remote's copy
 parity("remote: a name that works only on remote labels is a guess", ["git reset --hard HEAD~2", "git checkout HEAD~1", "git switch HEAD~1", "git checkout main~1",
   "git switch HEAD~5", "git remote remove upstream", "git checkout HEAD~1", "git switch HEAD~1", "git branch -a"],
   { scenario: CLONED, noRefusals: true });
+parity("remote: branch -d -r deletes a remote label", ["git switch -c fix", typo, c("Fix a typo"), "git push -u origin fix", "git switch main",
+  "git branch -d -r origin/fix", "git branch -a", "git branch -vv", "git branch -d -r origin/nope"], { scenario: CLONED, noRefusals: true });
