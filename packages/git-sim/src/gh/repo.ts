@@ -1,4 +1,4 @@
-import { fail, parseArgs, type Env, type TopHandler } from "../cli.ts";
+import { Fail, fail, parseArgs, type Env, type TopHandler } from "../cli.ts";
 import { copyCommits } from "../copy.ts";
 import { cloneInto, labelAll } from "../git/clone.ts";
 import { headMoved } from "../github.ts";
@@ -60,7 +60,12 @@ const fork: TopHandler = (env, argv) => {
     env.emit({ type: "transfer", from: target, to: mine, ids });
     env.out(`✓ Created fork ${mine}`);
   }
-  if (clone) cloneRepo(env, mine);
+  if (!clone) return;
+  try { cloneRepo(env, mine); } catch (e) {
+    if (!(e instanceof Fail) || e.code.startsWith("sim.")) throw e;
+    for (const l of e.lines) env.err(l);
+    return env.stop(e.code, e.exit); // GitHub made the fork before the clone ran, so it stays
+  }
 };
 
 const ghClone: TopHandler = (env, argv) => {

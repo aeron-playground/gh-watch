@@ -74,3 +74,13 @@ test("gh repo clone takes a bare name as one of yours, and adds upstream for a f
   assert.deepEqual(w.repos.laptop.remotes, { origin: "https://github.com/you/lumen.git", upstream: "https://github.com/lumen-dev/lumen.git" });
   assert.equal(r.events.filter((e) => e.type === "transfer").length, 1); // upstream brought nothing new
 });
+
+test("a new fork stays when its --clone fails, as on GitHub", () => {
+  const w = createWorld(GITHUB);
+  exec(w, "git clone https://github.com/lumen-dev/lumen.git");
+  const r = exec(w, "gh repo fork lumen-dev/lumen --clone");
+  assert.equal(r.err, "clone.exists");
+  assert.match(text(r), /Created fork you\/lumen/);
+  assert.ok(w.repos["you/lumen"], "the fork is made before the clone runs");
+  assert.equal(exec(w, "gh repo fork lumen-dev/lumen").code, 0);
+});
