@@ -20,3 +20,5 @@ parity("stash: an apply blocked by a staged change, and by an untracked file", [
 parity("stash: a file in conflict stops every form of save", [...clash, "git merge fix", "git stash", "git stash push", 'git stash push -m "x"', "git stash -m x", "git stash pop"]);
 parity("stash: a staged new file gone from the folder comes back, a staged change undone in the folder does not", [edit("new.txt", "n\n"), "git add new.txt", rm("new.txt"), "git status -s", "git stash",
   "git stash pop", "git status -s", "git reset --hard", typo, "git add README.md", edit("README.md", README), "git status -s", "git stash", "git stash pop", "git status -s"]);
+parity("stash: a file whose deletion is staged but that is back in the folder", [rm("docs/setup.md"), "git add docs/setup.md", edit("docs/setup.md", "mine\n"), "git status -s", "git stash", "git status -s",
+  "git stash pop", "git status -s", "git restore --staged docs/setup.md", rm("src/router.js"), "git add src/router.js", edit("src/router.js", "export const routes = [];\n"), "git stash", "git stash pop", "git status -s"]);

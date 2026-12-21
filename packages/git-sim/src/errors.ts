@@ -62,6 +62,7 @@ export const ERR = {
   "merge.no-remote": 128,
   "merge.bad-name": 1,
   "merge.not-ff": 128,
+  "merge.unrelated": 128,
   "switch.in-progress": 128,
   "switch.unmerged": 1,
   "reset.in-merge": 128,

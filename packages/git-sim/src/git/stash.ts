@@ -31,8 +31,8 @@ function push(ctx: Ctx, message: string | undefined, typed: boolean): number | v
   const i = makeCommit(ctx, { tree: indexTree(ctx), parents: [head], message: `index on ${where}\n` });
   const tracked: Record<string, string> = {};
   const inHead = filesAt(store, head);
-  for (const p of Object.keys(ctx.work.index)) {
-    if (Object.hasOwn(ctx.work.files, p)) tracked[p] = putBlob(store, ctx.work.files[p]);
+  for (const p of new Set([...Object.keys(ctx.work.index), ...Object.keys(inHead)])) {
+    if (Object.hasOwn(ctx.work.files, p)) tracked[p] = putBlob(store, ctx.work.files[p]); // even when only HEAD has it
     else if (!Object.hasOwn(inHead, p)) tracked[p] = ctx.work.index[p].id!; // git keeps a new file that left the folder as staged
   }
   const title = message === undefined ? `WIP on ${where}` : `On ${headBranch(ctx.repo) ?? "(no branch)"}: ${message}`;

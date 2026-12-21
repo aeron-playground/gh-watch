@@ -71,3 +71,5 @@ parity("merge: what a merge that could not start leaves in the reflog", ["git sw
   port, c("Change the port"), name, "git merge fix", "git reflog -n 1", "git status -s", "git add .", "git merge fix", "git reflog -n 2", "git status -s", "git reset --hard",
   edit("notes.txt", "mine\n"), "git merge fix", "git reflog -n 1", guide, "git merge fix", "git reflog -n 2", "git status -s", "git add docs", "git merge fix", "git reflog -n 3", "git status -s",
   "git restore --staged docs", rm("notes.txt"), "git merge fix", "git reflog -n 2", "git status -s", "git reset --hard HEAD~1", "git merge --ff-only fix", "git merge nope", "git reflog -n 1"]);
+parity("merging a history with no commit in common is refused", ["git switch --detach HEAD~2", 'git commit --amend -m "Start over"', "git switch -c other", "git merge main", "git merge --squash main",
+  "git merge --ff-only main", "git merge --no-ff main", "git status -s"]);

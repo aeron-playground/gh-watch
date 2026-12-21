@@ -108,8 +108,9 @@ export function merge(ctx: Ctx, argv: string[]): number | void {
     return;
   }
 
-  if (ff === "only") fail("merge.not-ff", 128, "fatal: Not possible to fast-forward, aborting.");
   const bases = mergeBases(store, head, theirs);
+  if (!bases.length) fail("merge.unrelated", 128, "fatal: refusing to merge unrelated histories");
+  if (ff === "only") fail("merge.not-ff", 128, "fatal: Not possible to fast-forward, aborting.");
   if (bases.length > 1) {
     fail("sim.not-supported", 2, "The simulator cannot do this merge. These two branches were already merged into each other, once in each direction, so they have two starting points in common.");
   }
