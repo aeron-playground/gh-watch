@@ -261,7 +261,30 @@ export type Handler = (ctx: Ctx, argv: string[]) => number | void;
 
 // Real git commands that the simulator does not have yet.
 const NOT_YET = new Set(["tag", "rm", "mv", "init", "bisect", "blame", "config", "clean", "worktree", "submodule", "grep", "describe", "gc",
-  "apply", "am", "format-patch", "notes", "shortlog", "rev-parse", "ls-files", "cat-file", "help", "version", "remote", "fetch", "pull", "push", "clone"]);
+  "apply", "am", "format-patch", "notes", "shortlog", "rev-parse", "ls-files", "cat-file", "help", "version", "remote", "fetch", "pull", "push", "clone",
+  "stage", "difftool", "mergetool", "refs", "show-branch", "range-diff", "sparse-checkout", "archive", "bundle", "fsck", "prune", "maintenance",
+  "whatchanged", "ls-tree", "show-ref", "rerere", "cherry", "gui", "svn"]);
+
+// Steps to turn a into b: add, drop or change a letter, or swap two neighbours.
+function distance(a: string, b: string): number {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => Array.from({ length: b.length + 1 }, (_, j) => (i ? (j ? 0 : i) : j)));
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+  }
+  return d[a.length][b.length];
+}
+
+// The git commands closest to a mistyped one, or none when nothing is close.
+function similar(word: string): string[] {
+  if (word.length > 30) return [];
+  const scored = [...Object.keys(GIT), ...NOT_YET].map((name) => ({ name, d: distance(word, name) }));
+  const best = Math.min(...scored.map((s) => s.d));
+  if (best > 2 || best >= word.length) return [];
+  const near = scored.filter((s) => s.d === best).map((s) => s.name);
+  const same = near.filter((n) => n[0] === word[0]); // a typo rarely changes the first letter
+  return same.length ? same : near;
+}
 
 // Runs one command line.
 export function exec(w: World, line: string): Result {
@@ -274,6 +297,8 @@ export function exec(w: World, line: string): Result {
     if (sub === undefined) fail("sim.not-yet", 2, 'Type a command after git, for example: git status');
     if (Object.hasOwn(GIT, sub)) return GIT[sub](ctx, argv);
     if (NOT_YET.has(sub) || sub.startsWith("-")) fail("sim.not-yet", 2, `The simulator does not have "git ${sub}" yet.`);
-    fail("git.unknown-command", 1, `git: '${sub}' is not a git command. See 'git --help'.`);
+    const near = similar(sub);
+    const more = near.length ? ["", `The most similar command${near.length > 1 ? "s are" : " is"}`, ...near.map((n) => "\t" + n)] : [];
+    fail("git.unknown-command", 1, `git: '${sub}' is not a git command. See 'git --help'.`, ...more);
   });
 }

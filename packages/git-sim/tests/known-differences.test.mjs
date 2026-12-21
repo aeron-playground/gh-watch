@@ -78,6 +78,11 @@ const PINNED = {
     exec(w, "git switch --detach HEAD");
     assert.equal(exec(w, "git log -n 1 @{1}").code, 0);
   },
+  "Typo suggestions are shorter.": () => {
+    assert.equal(said(fresh(), "git dif").split("\n").slice(2).join("\n"), "The most similar command is\n\tdiff");
+    assert.equal(said(fresh(), "git stat").split("\n").slice(3).join(" "), "\tstatus \tstash \tstage");
+    assert.equal(said(fresh(), "git sw"), "git: 'sw' is not a git command. See 'git --help'.");
+  },
   "Short notes instead of usage text.": () => {
     const r = exec(fresh(), "git branch a b c");
     assert.equal(r.err, "sim.not-supported");
