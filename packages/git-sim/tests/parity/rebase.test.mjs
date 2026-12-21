@@ -60,3 +60,12 @@ parity("a merge commit between onto and HEAD means the commits are copied again"
 parity("--abort and --skip stop before they overwrite an untracked file", ["git switch -c fix", typo, c("Fix a typo"), edit("new.txt", "n\n"), "git add new.txt", c("Add new"), "git switch main", tiny, c("Say tiny"),
   "git switch fix", "git rebase main", edit("new.txt", "mine\n"), "git rebase --abort", "git status -s", rm("new.txt"), rm("src/router.js"), "git add src/router.js", edit("src/router.js", "x\n"),
   "git rebase --skip", "git status -s", "git rebase --abort", rm("src/router.js"), "git rebase --abort", "git status -s"]);
+
+// Main merged two copies of one revert. Both sit on the commit that added notes.txt.
+const twoReverts = [edit("notes.txt", "a note\n"), "git add notes.txt", 'git commit -m "Add notes"', "git revert --no-edit HEAD", "git switch -c again",
+  "git commit --amend --no-edit", "git switch main", 'git merge --no-ff -m "Merge again" again'];
+parity("a rebase starts after the commits it can keep, so an untracked file there is never in the way", [...twoReverts,
+  edit("notes.txt", "my own note\n"), "git rebase HEAD~2", "git status", "git reflog -n 3", "git log --oneline -3"], { noRefusals: true });
+parity("a commit the rebase kept still counts as done, and onto stays the commit asked for", ["git switch -c one", typo, c("Fix a typo"), "git switch main",
+  "git switch -c two", tiny, c("Say tiny"), "git switch main", 'git merge --no-ff -m "Merge one" one', "git merge two", take("README.md", "ours"), "git add .",
+  'git commit -m "Merge two"', "git rebase HEAD~2", "git status", "git reflog -n 2", "git rebase --abort", "git log --oneline -1"], { noRefusals: true });

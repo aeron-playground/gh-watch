@@ -214,14 +214,18 @@ function start(ctx: Ctx, words: string[], ontoWord: string | undefined): number 
     else todo.push(id);
   }
 
-  const b = moveFiles(ctx, head, onto.id, "safe");
+  // A commit that already sits on the new base is kept as it is, so the files go straight to it.
+  let to = onto.id;
+  const done: string[] = [];
+  while (todo.length && commitAt(store, todo[0]).parents[0] === to) { to = todo[0]; done.push(todo.shift()!); }
+  const b = moveFiles(ctx, head, to, "safe");
   if (b) {
     for (const l of blockedLines(b, "checkout", "switch branches")) ctx.err(l);
     ctx.err("error: could not detach HEAD");
     return ctx.stop("rebase.blocked", 1);
   }
-  setHead(ctx, onto.id, `rebase (start): checkout ${ontoName}`);
-  const rop: RebaseOp = { kind: "rebase", branch, orig: head, onto: onto.id, done: [], todo };
+  setHead(ctx, to, `rebase (start): checkout ${ontoName}`);
+  const rop: RebaseOp = { kind: "rebase", branch, orig: head, onto: onto.id, done, todo };
   ctx.work.op = rop;
   return run(ctx, rop, []);
 }
