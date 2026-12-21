@@ -24,6 +24,10 @@ const PINNED = {
   "No rename detection.": () => {
     const w = world([rm("docs/setup.md"), edit("docs/guide.md", SETUP), "git add -A"]);
     assert.equal(said(w, "git status -s"), "A  docs/guide.md\nD  docs/setup.md");
+    const moved = world(["git switch -c moved", rm("docs/setup.md"), edit("docs/guide.md", SETUP), "git add -A", 'git commit -m "Move the guide"', "git switch main", guide, c("Say set up")]);
+    const r = exec(moved, "git merge moved");
+    assert.equal(r.code, 1); // git merges this cleanly into docs/guide.md
+    assert.match(text(r), /^CONFLICT \(modify\/delete\): docs\/setup\.md/m);
   },
   "Files in conflict in a diff.": () => {
     assert.equal(said(world([...clash, "git merge fix"]), "git diff"), "* Unmerged path README.md");
@@ -57,8 +61,10 @@ const PINNED = {
     assert.equal(exec(folder, "git merge fix").err, "sim.not-supported");
   },
   "Free text in diffs.": () => {
-    const w = world([edit("r.txt", "a\nb\na\nb\n"), "git add r.txt", 'git commit -m "Repeat"', edit("r.txt", "a\nb\n")]);
-    assert.equal(said(w, "git diff").split("\n").slice(4).join("\n"), "@@ -1,4 +1,2 @@\n a\n b\n-a\n-b");
+    const w = world([edit("r.txt", "c\n\n}\n\nc\na\nc\n"), "git add r.txt", 'git commit -m "Repeat"', edit("r.txt", "c\n}\n}\na\n\n}\n}\n")]);
+    const ours = said(w, "git diff").split("\n").slice(4).join("\n");
+    assert.equal(ours, "@@ -1,7 +1,7 @@\n c\n-\n }\n-\n-c\n+}\n a\n-c\n+\n+}\n+}");
+    assert.notEqual(ours, "@@ -1,7 +1,7 @@\n c\n+}\n+}\n+a\n \n }\n-\n-c\n-a\n-c\n+}"); // what git 2.56 prints for the same change
   },
   "Commands and flags that are missing.": () => {
     const missing = [["git tag v1", "git tag"], ["git log --graph", "--graph"], ["git rebase -i HEAD~1", "interactive"], ["git stash -u", "-u"], ["git stash show", "show"],
