@@ -7,10 +7,23 @@ import { compare, simState, realState } from "./helpers/state.mjs";
 import { step, edit, textChecked } from "./helpers/parity.mjs";
 
 test("compare names the field that differs", () => {
-  const a = { head: "refs/heads/main", refs: ["refs/heads/main abc"], index: [], files: { "a.txt": "a\n" }, status: [], op: "", stash: [] };
-  compare(a, structuredClone(a), "step 0");
-  for (const [k, v] of [["head", "x"], ["refs", []], ["index", ["x"]], ["files", {}], ["status", [" M a.txt"]], ["op", "merge"], ["stash", ["x"]]])
-    assert.throws(() => compare({ ...a, [k]: v }, a, "step 7"), new RegExp("step 7[\\s\\S]*" + k));
+  const sim = { cwd: "/home/you/lumen", hosted: {}, head: "refs/heads/main", refs: ["refs/heads/main abc"], index: [], files: { "a.txt": "a\n" }, status: [], op: "",
+    stash: [], commits: ["abc"] };
+  const real = { ...sim, commits: { all: ["abc"], reach: ["abc"] } };
+  compare(sim, real, "step 0");
+  for (const [k, v] of [["cwd", "/home/you"], ["head", "x"], ["refs", []], ["index", ["x"]], ["files", {}], ["status", [" M a.txt"]], ["op", "merge"], ["stash", ["x"]],
+    ["hosted", { "you/lumen": { refs: [], commits: [] } }]])
+    assert.throws(() => compare({ ...sim, [k]: v }, real, "step 7"), new RegExp("step 7[\\s\\S]*" + k));
+});
+
+test("compare wants every commit git reaches, and ignores ones nothing reaches", () => {
+  const sim = { cwd: "/home/you", hosted: { "you/lumen": { refs: ["refs/heads/main abc"], commits: ["abc"] } }, head: "", refs: [], index: [], files: {}, status: [], op: "",
+    stash: [], commits: [] };
+  const real = { ...sim, commits: { all: [], reach: [] }, hosted: { "you/lumen": { refs: ["refs/heads/main abc"], commits: { all: ["abc", "dead"], reach: ["abc"] } } } };
+  compare(sim, real, "step 1");
+  const lost = { ...real, hosted: { "you/lumen": { refs: ["refs/heads/main abc"], commits: { all: ["abc", "old"], reach: ["abc", "old"] } } } };
+  assert.throws(() => compare(sim, lost, "step 2"), /step 2: commits of you\/lumen differs[\s\S]*missing[\s\S]*old/);
+  assert.throws(() => compare({ ...sim, commits: ["new"] }, real, "step 3"), /step 3: commits differs[\s\S]*only in the simulator[\s\S]*new/);
 });
 
 test("the real side is shielded from this machine's git settings", () => {
@@ -29,7 +42,7 @@ test("both sides read the same state from the seed", () => {
     const sim = simState(createWorld(SEED)); const git = realState(real);
     assert.equal(git.head, "refs/heads/main"); assert.equal(git.refs.length, 1); assert.equal(git.index.length, 4);
     assert.deepEqual(Object.keys(git.files).sort(), ["README.md", "docs/setup.md", "src/router.js", "src/server.js"]);
-    assert.deepEqual(sim, git);
+    assert.equal(git.commits.reach.length, 3); compare(sim, git, "seed");
   } finally { real.close(); }
 });
 

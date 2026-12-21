@@ -28,6 +28,7 @@ export const ERR = { // "sim." codes are limits of the simulator, the rest are g
   "git.ambiguous-argument": 128,
   "git.no-upstream": 128,
   "git.not-a-number": 128,
+  "git.no-repo": 128,
   "branch.bad-name": 128,
   "branch.exists": 128,
   "branch.not-found": 1,

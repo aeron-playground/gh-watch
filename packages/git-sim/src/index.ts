@@ -1,10 +1,11 @@
 export { sha1 } from "./sha1.ts";
 export * from "./objects.ts";
-export { ENGINE_VERSION, T0, createWorld, snapshot, restore } from "./world.ts";
-export type { World, Repo, Work, IndexEntry, LogEntry, Op, OpKind, Scenario, SeedCommit } from "./world.ts";
+export { ENGINE_VERSION, FORK, HOME, LAPTOP, LOGIN, ORIGINAL, T0, WORK_DIR, createWorld, snapshot, restore } from "./world.ts";
+export type { World, Repo, Work, IndexEntry, LogEntry, Op, OpKind, Scenario, SeedCommit, Start, Track, GitHub, PullRequest, Review } from "./world.ts";
+export { inProject, laptopOf, slugOf, urlOf } from "./places.ts";
 export { act, ctxOf, exec, parseArgs, tokenize } from "./cli.ts";
 export { patchKey } from "./git/pick.ts";
-export type { Action, Event, Line, Result, Span, Tone } from "./cli.ts";
+export type { Action, Ctx, Env, Event, Line, Result, Span, Tone, TopHandler } from "./cli.ts";
 export { ERR } from "./errors.ts";
 export type { ErrCode } from "./errors.ts";
 export { headBranch, headId, short } from "./refs.ts";

@@ -4,6 +4,7 @@ import type { ErrCode } from "./errors.ts";
 import { headId } from "./refs.ts";
 import { editFile } from "./files.ts";
 import { GIT } from "./git/index.ts";
+import { inProject, laptopOf } from "./places.ts";
 
 export type Tone = "added" | "removed" | "branch" | "remote" | "head" | "stash" | "dim";
 export interface Span { text: string; tone?: Tone }
@@ -23,11 +24,9 @@ export type Event =
 export interface Result { lines: Line[]; events: Event[]; code: number; err?: ErrCode }
 export type Action = { type: "edit"; path: string; text: string | null };
 
-export interface Ctx {
+// What every command gets. Git commands that need the project get a Ctx instead.
+export interface Env {
   world: World;
-  repo: Repo;
-  work: Work;
-  name: string;
   out(text: string | Span[]): void;
   err(text: string): void;
   note(text: string): void;
@@ -35,6 +34,9 @@ export interface Ctx {
   // For a command that stops half way on purpose: keeps the state and returns the exit code.
   stop(code: ErrCode, exit: number): number;
 }
+export interface Ctx extends Env { repo: Repo; work: Work; name: string }
+// A command that may run outside the project: the shell, gh, git clone.
+export type TopHandler = (env: Env, argv: string[]) => number | void;
 
 // Thrown by fail(). The command then changed nothing.
 export class Fail {
@@ -89,24 +91,22 @@ function derived(before: { repos: Record<string, Repo> }, w: World, said: Event[
 }
 
 // Runs one input. It never throws, and when the input fails the world is put back as it was.
-export function guarded(w: World, body: (ctx: Ctx) => number | void): Result {
+export function guarded(w: World, body: (env: Env) => number | void): Result {
   w.clock += 60;
   const snap = snapshot(w);
   const lines: Line[] = [];
   const said: Event[] = [];
   let stopped: ErrCode | undefined;
   try {
-    const repo = w.repos[w.me];
-    if (!repo.work) throw new Error("no working folder");
-    const ctx: Ctx = {
-      world: w, repo, work: repo.work, name: w.me,
+    const env: Env = {
+      world: w,
       out: (text) => { lines.push(typeof text === "string" ? plain("out", text) : { kind: "out", spans: text }); },
       err: (text) => { lines.push(plain("err", text)); },
       note: (text) => { lines.push(plain("note", text)); },
       emit: (e) => { said.push(e); },
       stop: (code, exit) => { stopped = code; return exit; },
     };
-    const code = body(ctx) ?? 0;
+    const code = body(env) ?? 0;
     if (code !== 0 && !stopped) throw new Error("a failing command must name its error");
     const result: Result = { lines, events: derived(JSON.parse(snap), w, said), code };
     if (code !== 0) result.err = stopped;
@@ -121,6 +121,14 @@ export function guarded(w: World, body: (ctx: Ctx) => number | void): Result {
   }
 }
 
+// The project, for a git command. Outside it, git's own error.
+export function inRepo(env: Env): Ctx {
+  if (!inProject(env.world)) fail("git.no-repo", 128, "fatal: not a git repository (or any of the parent directories): .git");
+  const repo = env.world.repos[env.world.me];
+  if (!repo.work) throw new Error("no working folder");
+  return { ...env, repo, work: repo.work, name: env.world.me };
+}
+
 // A context for reading a world outside a command, for tests and the page. It prints nothing.
 export function ctxOf(w: World): Ctx {
   const repo = w.repos[w.me];
@@ -130,11 +138,13 @@ export function ctxOf(w: World): Ctx {
 
 // Things that happen without a command: for now, the learner's own file edits.
 export function act(w: World, a: Action): Result {
-  return guarded(w, (ctx) => {
+  return guarded(w, (env) => {
     if (!a || a.type !== "edit" || typeof a.path !== "string" || (a.text !== null && typeof a.text !== "string")) {
       fail("sim.bad-action", 2, "The simulator does not know this action.");
     }
-    editFile(ctx, a.path, a.text);
+    if (!laptopOf(w)) fail("sim.bad-action", 2, "There is no project on this computer yet.");
+    const repo = w.repos[w.me];
+    editFile({ ...env, repo, work: repo.work!, name: w.me }, a.path, a.text);
   });
 }
 
@@ -297,14 +307,14 @@ function similar(word: string): string[] {
 
 // Runs one command line.
 export function exec(w: World, line: string): Result {
-  return guarded(w, (ctx) => {
+  return guarded(w, (env) => {
     const t = tokenize(String(line ?? ""));
     if ("err" in t) fail(t.err, 2, tokenNote(t.err, t.what));
     const [program, sub, ...argv] = t.words;
     if (program === undefined) return;
     if (program !== "git") fail("sim.unknown-command", 2, `This simulator does not know the command "${program}". It knows git commands.`);
     if (sub === undefined) fail("sim.not-yet", 2, 'Type a command after git, for example: git status');
-    if (Object.hasOwn(GIT, sub)) return GIT[sub](ctx, argv);
+    if (Object.hasOwn(GIT, sub)) return GIT[sub](inRepo(env), argv);
     if (NOT_YET.has(sub) || sub.startsWith("-")) fail("sim.not-yet", 2, `The simulator does not have "git ${sub}" yet.`);
     const near = similar(sub);
     const more = near.length ? ["", `The most similar command${near.length > 1 ? "s are" : " is"}`, ...near.map((n) => "\t" + n)] : [];

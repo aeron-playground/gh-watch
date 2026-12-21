@@ -21,3 +21,11 @@ export const SEED = { user: YOU, seed: [
 
 export const fresh = () => createWorld(SEED);
 export const text = (result) => result.lines.map((l) => l.spans.map((s) => s.text).join("")).join("\n");
+
+// The pretend GitHub: Mira maintains lumen-dev/lumen, Jonas also works on it.
+export const MAINTAINER = "mira";
+export const PEOPLE = { mira: MIRA, jonas: JONAS };
+// The project is only on GitHub, and the shell is in the home folder.
+export const GITHUB = { ...SEED, start: "github", people: PEOPLE, maintainer: MAINTAINER };
+// Your fork is cloned to the laptop, upstream is added and fetched, and the shell is in the project.
+export const CLONED = { ...SEED, start: "cloned", people: PEOPLE, maintainer: MAINTAINER };

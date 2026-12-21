@@ -51,6 +51,10 @@ function sameText(where, name, ours, theirs) {
   throw new Error(`${where}: ${name} differs\n--- simulator\n${ours}\n--- real git\n${theirs}`);
 }
 
+// Git prints the real temp folders. The simulator has made-up ones, and GitHub's addresses.
+const paths = (real) => (s) => s.replaceAll(`file://${real.home}/gh/`, "https://github.com/").replaceAll(`${real.home}/gh/`, "https://github.com/")
+  .replaceAll(real.dir, "/home/you/lumen").replaceAll(real.home, "/home/you");
+
 // Runs one input on both sides and compares exit code, state and text.
 export function step(world, real, raw, where, opts = {}) {
   const { input, quiet } = settle(raw, world);
@@ -71,8 +75,7 @@ export function step(world, real, raw, where, opts = {}) {
   compare(simState(world), realState(real), at);
   const level = (sim.TEXT_LEVEL && sim.TEXT_LEVEL[input.trim().split(/\s+/)[1]]) || "exact";
   if (quiet || opts.text === false || level !== "exact" || !CHECK_TEXT) return true;
-  // Git prints the real temp folder. The simulator has one made-up folder.
-  const here = (s) => s.replaceAll(real.dir, "/home/you/lumen");
+  const here = paths(real);
   sameText(at, "stdout", trimEnd(linesOf(result, "out")), trimEnd(here(git.out)));
   sameText(at, "stderr", trimEnd(linesOf(result, "err")), cleanErr(here(git.err)));
   return true;
@@ -90,7 +93,8 @@ function show(name, inputs, scenario) {
       let input;
       try { input = settle(raw, fake).input; } catch (e) { console.log(`(skipped an input: ${e.message})`); continue; }
       if (typeof input !== "string") { real.edit(input.path, input.text); console.log(`~ edit ${input.path}`); continue; }
-      const r = real.run(input, clock);
+      const r = real.run(input, clock), here = paths(real);
+      r.out = here(r.out); r.err = here(r.err);
       const op = realState(real).op;
       console.log(`$ ${input}   [exit ${r.code}]${op ? ` [in the middle of: ${op}]` : ""}`);
       if (r.out) console.log(r.out.replace(/\n$/, "").split("\n").map((l) => "  out| " + l).join("\n"));
