@@ -5,6 +5,7 @@ import { headBranch, headId, setHead, setRef, short } from "../refs.ts";
 import { find, walk } from "../revs.ts";
 import { subjectOf } from "../text.ts";
 import { blockedLines, localChanges, moveFiles, unmergedPaths } from "../trees.ts";
+import { endStopped, isPick, reportOp } from "../ops.ts";
 import type { OpKind } from "../world.ts";
 import { checkNewName, checkNoClash, refOf } from "./branch.ts";
 
@@ -42,12 +43,19 @@ function needsMerge(ctx: Ctx): boolean {
   return unmerged.length > 0;
 }
 
-// A move forgets a merge that was going on. Only "git checkout" gets this far.
-function forgetOp(ctx: Ctx): void {
+// Checkout forgets a merge or a stopped pick. Returns git's warning, printed after the other lines.
+function forgetOp(ctx: Ctx): string | null {
   const op = ctx.work.op;
-  if (!op || op.kind === "rebase") return;
-  delete ctx.work.op;
-  ctx.emit({ type: "op", repo: ctx.name, kind: op.kind, state: "quit" });
+  if (!op || op.kind === "rebase") return null;
+  if (!isPick(op)) {
+    delete ctx.work.op;
+    ctx.emit({ type: "op", repo: ctx.name, kind: op.kind, state: "quit" });
+    return null;
+  }
+  const gone = endStopped(ctx);
+  reportOp(ctx, op.kind, "quit");
+  if (gone === null) return null;
+  return gone === "revert" ? "warning: cancelling a revert in progress" : "warning: cancelling a cherry picking in progress";
 }
 
 // strict is "git switch", which refuses to leave a merge. "git checkout" leaves it and forgets it.
@@ -66,13 +74,14 @@ function go(ctx: Ctx, m: Move): number | void {
     if (blocked) fail("switch.blocked", 1, ...blockedLines(blocked, "checkout", "switch branches"));
     for (const l of localChanges(ctx, m.id)) ctx.out(l);
   }
-  forgetOp(ctx);
+  const warning = forgetOp(ctx);
   if (!oldBranch && oldId !== m.id) leaving(ctx, oldId, m.id);
   if (m.created) setRef(ctx, refOf(m.branch!), m.id);
   setHead(ctx, m.branch ? refOf(m.branch) : m.id, `checkout: moving from ${oldBranch ?? oldId} to ${m.label}`);
   if (m.created) ctx.err(`Switched to a new branch '${m.branch}'`);
   else if (m.branch) ctx.err(oldBranch === m.branch ? `Already on '${m.branch}'` : `Switched to branch '${m.branch}'`);
   else ctx.err(`HEAD is now at ${describe(ctx, m.id)}`);
+  if (warning) ctx.err(warning);
 }
 
 function newBranch(ctx: Ctx, name: string, rest: string[], strict: boolean, badStart: (start: string) => string): number | void {
@@ -170,7 +179,8 @@ export function checkout(ctx: Ctx, argv: string[]): number | void {
   if (!args.length || (args.length === 1 && (args[0] === "HEAD" || args[0] === "@"))) {
     if (needsMerge(ctx)) return ctx.stop("switch.unmerged", 1);
     for (const l of localChanges(ctx, headId(ctx.repo))) ctx.out(l);
-    forgetOp(ctx);
+    const warning = forgetOp(ctx);
+    if (warning) ctx.err(warning);
     return;
   }
   let first = args[0];

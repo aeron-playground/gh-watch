@@ -117,9 +117,9 @@ export interface Merged { conflicts: string[]; said: string[] }
 
 // Three-way merge of three commits' files into the index and the working files.
 // `said` holds git's "Auto-merging" and "CONFLICT" lines. When it is blocked, nothing changes.
-export function mergeInto(ctx: Ctx, base: string | null, ours: string, theirs: string, names: { ours: string; theirs: string }): Merged | { blocked: Blocked } {
+export function mergeInto(ctx: Ctx, base: string | null, ours: string, theirs: string | null, names: { ours: string; theirs: string }): Merged | { blocked: Blocked } {
   const store = ctx.world.objects;
-  const B: Files = base ? filesAt(store, base) : {}, O = filesAt(store, ours), T = filesAt(store, theirs);
+  const B: Files = base ? filesAt(store, base) : {}, O = filesAt(store, ours), T: Files = theirs ? filesAt(store, theirs) : {}; // no commit means no files, as when reverting the first commit
   const result: Record<string, string> = {};
   const stages: Record<string, IndexEntry> = {};
   const said: string[] = [];

@@ -1,6 +1,7 @@
 import { fail, parseArgs, type Ctx } from "../cli.ts";
 import { blobText, byteOrder, commitAt, filesAt } from "../objects.ts";
 import { matchPaths } from "../paths.ts";
+import { endStopped, isPick, reportOp } from "../ops.ts";
 import { headId, moveHead, short } from "../refs.ts";
 import { revThenPaths } from "../revs.ts";
 import { subjectOf } from "../text.ts";
@@ -54,10 +55,13 @@ export function reset(ctx: Ctx, argv: string[]): void {
 
   const op = ctx.work.op;
   if (mode === "soft" && ((op && op.kind === "merge") || unmergedPaths(ctx).length)) fail("reset.in-merge", 128, "fatal: Cannot do a soft reset in the middle of a merge.");
-  // Git forgets a merge when the index is reset. A rebase stays.
-  if (op && op.kind !== "rebase" && mode !== "soft") {
+  // Git forgets a merge and a stopped pick when it resets. A waiting run of picks and a rebase stay.
+  if (op && op.kind === "merge") {
     delete ctx.work.op;
     ctx.emit({ type: "op", repo: ctx.name, kind: op.kind, state: mode === "hard" ? "abort" : "quit" });
+  } else if (isPick(op)) {
+    endStopped(ctx);
+    reportOp(ctx, op.kind, mode === "hard" ? "abort" : "quit");
   }
   const old = headId(ctx.repo);
   if (mode === "hard") moveFiles(ctx, old, target, "force");

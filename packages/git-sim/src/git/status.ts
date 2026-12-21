@@ -1,5 +1,6 @@
 import { fail, parseArgs, type Ctx, type Span } from "../cli.ts";
-import { detachedFrom, headBranch } from "../refs.ts";
+import { isPick, type PickOp } from "../ops.ts";
+import { detachedFrom, headBranch, short } from "../refs.ts";
 import { changes, type Change } from "../status.ts";
 
 const LABEL: Record<string, string> = { M: "modified:   ", A: "new file:   ", D: "deleted:    " };
@@ -28,6 +29,18 @@ export function whereLine(ctx: Ctx): string {
   return `HEAD detached ${d.at ? "at" : "from"} ${d.name}`;
 }
 
+// The lines git adds below the first one while a cherry-pick or revert is in progress.
+function pickHeader(ctx: Ctx, op: PickOp, unmerged: boolean): void {
+  const [cmd, doing, name] = op.kind === "revert" ? ["revert", "reverting", "Revert"] : ["cherry-pick", "cherry-picking", "Cherry-pick"];
+  ctx.out(op.stopped ? `You are currently ${doing} commit ${short(ctx.world.objects, op.stopped.id)}.` : `${name} currently in progress.`);
+  if (unmerged) ctx.out(`  (fix conflicts and run "git ${cmd} --continue")`);
+  else if (!op.stopped) ctx.out(`  (run "git ${cmd} --continue" to continue)`);
+  else ctx.out(`  (all conflicts fixed: run "git ${cmd} --continue")`);
+  ctx.out(`  (use "git ${cmd} --skip" to skip this patch)`);
+  ctx.out(`  (use "git ${cmd} --abort" to cancel the ${cmd} operation)`);
+  ctx.out("");
+}
+
 // The long status, as git prints it. Other commands print the same text.
 // With amend, nothing counts as staged and the last line says so.
 export function statusBody(ctx: Ctx, amend = false): void {
@@ -36,8 +49,11 @@ export function statusBody(ctx: Ctx, amend = false): void {
   const unmerged = all.filter((c) => c.unmerged);
   const unstaged = all.filter((c) => !c.unmerged && c.y !== " " && c.y !== "?" && Object.hasOwn(LABEL, c.y));
   const untracked = all.filter((c) => c.x === "?");
-  const merging = ctx.work.op !== undefined && ctx.work.op.kind === "merge";
+  const op = ctx.work.op;
+  const merging = op !== undefined && op.kind === "merge";
+  const pick = isPick(op) ? op : null;
   ctx.out(whereLine(ctx));
+  if (pick) pickHeader(ctx, pick, unmerged.length > 0);
   if (merging && unmerged.length) {
     ctx.out("You have unmerged paths.");
     ctx.out('  (fix conflicts and run "git commit")');
@@ -48,8 +64,8 @@ export function statusBody(ctx: Ctx, amend = false): void {
     ctx.out('  (use "git commit" to conclude merge)');
     ctx.out("");
   }
-  // In the middle of a merge git does not offer "restore --staged".
-  const unstageHint = !merging;
+  // In the middle of a merge or a stopped cherry-pick git does not offer "restore --staged".
+  const unstageHint = !merging && !(pick && pick.stopped && pick.stopped.kind === "cherry-pick");
   if (staged.length) {
     ctx.out("Changes to be committed:");
     if (unstageHint) ctx.out('  (use "git restore --staged <file>..." to unstage)');

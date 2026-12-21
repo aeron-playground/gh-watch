@@ -50,6 +50,7 @@ export const ERR = {
   "commit.empty-message": 1,
   "commit.unmerged": 128,
   "commit.amend-in-merge": 128,
+  "commit.amend-in-pick": 128,
   "merge.conflict": 1,
   "merge.blocked": 1,
   "merge.failed": 2,
@@ -64,6 +65,19 @@ export const ERR = {
   "switch.in-progress": 128,
   "switch.unmerged": 1,
   "reset.in-merge": 128,
+  "merge.in-pick": 128,
+  "pick.conflict": 1,
+  "pick.empty": 1,
+  "pick.dirty": 128,
+  "pick.unmerged": 128,
+  "pick.merge-commit": 128,
+  "pick.blocked": 128,
+  "pick.in-progress": 128,
+  "pick.none": 128,
+  "pick.nothing-to-skip": 128,
+  "pick.wrong-kind": 128,
+  "pick.undo-blocked": 128,
+  "pick.bad-options": 129,
 } as const;
 
 export type ErrCode = keyof typeof ERR;

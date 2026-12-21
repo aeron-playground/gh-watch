@@ -5,12 +5,13 @@ import { commit } from "./commit.ts";
 import { diff } from "./diff.ts";
 import { log, reflog, show } from "./log.ts";
 import { merge } from "./merge.ts";
+import { cherryPick, revert } from "./pick.ts";
 import { reset } from "./reset.ts";
 import { status } from "./status.ts";
 import { checkout, switchTo } from "./switch.ts";
 
 // Every git command the simulator runs.
-export const GIT: Record<string, Handler> = { status, add, restore, commit, diff, log, show, reflog, branch, switch: switchTo, checkout, reset, merge };
+export const GIT: Record<string, Handler> = { status, add, restore, commit, diff, log, show, reflog, branch, switch: switchTo, checkout, reset, merge, "cherry-pick": cherryPick, revert };
 
 // How closely each command's text must match real git in the tests.
-export const TEXT_LEVEL: Record<string, "exact" | "shape" | "ours"> = { status: "exact", add: "exact", restore: "exact", commit: "exact", diff: "exact", log: "exact", show: "exact", reflog: "exact", branch: "exact", switch: "exact", checkout: "exact", reset: "exact", merge: "exact" };
+export const TEXT_LEVEL: Record<string, "exact" | "shape" | "ours"> = { status: "exact", add: "exact", restore: "exact", commit: "exact", diff: "exact", log: "exact", show: "exact", reflog: "exact", branch: "exact", switch: "exact", checkout: "exact", reset: "exact", merge: "exact", "cherry-pick": "exact", revert: "exact" };

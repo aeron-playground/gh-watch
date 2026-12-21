@@ -119,6 +119,13 @@ export function guarded(w: World, body: (ctx: Ctx) => number | void): Result {
   }
 }
 
+// A context for reading a world outside a command, for tests and the page. It prints nothing.
+export function ctxOf(w: World): Ctx {
+  const repo = w.repos[w.me];
+  if (!repo.work) throw new Error("no working folder");
+  return { world: w, repo, work: repo.work, name: w.me, out() {}, err() {}, note() {}, emit() {}, stop: (_code, exit) => exit };
+}
+
 // Things that happen without a command: for now, the learner's own file edits.
 export function act(w: World, a: Action): Result {
   return guarded(w, (ctx) => {

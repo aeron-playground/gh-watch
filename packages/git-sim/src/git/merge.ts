@@ -3,6 +3,7 @@ import { filesAt } from "../objects.ts";
 import { headBranch, headId, indexTree, makeCommit, moveHead, short, statPicture } from "../refs.ts";
 import { find, isAncestor, mergeBases } from "../revs.ts";
 import { cleanMessage } from "../text.ts";
+import { isPick } from "../ops.ts";
 import { blockedLines, mergeInto, moveFiles, stagedPaths, undoStaged, unmergedPaths } from "../trees.ts";
 import { commit } from "./commit.ts";
 
@@ -66,6 +67,10 @@ export function merge(ctx: Ctx, argv: string[]): number | void {
 
   if (unmergedPaths(ctx).length) fail("merge.unmerged", 128, "error: Merging is not possible because you have unmerged files.", "fatal: Exiting because of an unresolved conflict.");
   if (merging) fail("merge.in-progress", 128, "fatal: You have not concluded your merge (MERGE_HEAD exists).", "Please, commit your changes before you merge.");
+  if (isPick(op) && op.stopped && op.stopped.kind === "cherry-pick") {
+    fail("merge.in-pick", 128, "fatal: You have not concluded your cherry-pick (CHERRY_PICK_HEAD exists).", "Please, commit your changes before you merge.");
+  }
+  if (isPick(op)) fail("sim.not-supported", 2, `The simulator cannot merge in the middle of a ${op.kind}. Finish it first: git ${op.kind} --continue, or git ${op.kind} --abort.`);
   // When several of --ff, --no-ff and --ff-only are given, the last one wins.
   let ff: "yes" | "no" | "only" = "yes";
   for (const word of argv) {
