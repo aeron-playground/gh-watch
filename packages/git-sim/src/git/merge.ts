@@ -1,6 +1,6 @@
 import { fail, parseArgs, type Ctx } from "../cli.ts";
 import { filesAt } from "../objects.ts";
-import { headBranch, headId, indexTree, makeCommit, moveHead, short, statPicture } from "../refs.ts";
+import { headBranch, headId, indexTree, logHead, makeCommit, moveHead, short, statPicture } from "../refs.ts";
 import { find, isAncestor, mergeBases } from "../revs.ts";
 import { cleanMessage } from "../text.ts";
 import { isPick } from "../ops.ts";
@@ -121,7 +121,7 @@ export function merge(ctx: Ctx, argv: string[]): number | void {
     ctx.err("  " + staged.join(" "));
     ctx.err("Merge with strategy ort failed.");
     // Real git puts the staged changes away and back here, and that leaves this line in the reflog.
-    ctx.work.reflog.unshift({ from: head, to: head, text: `merge ${word}: updating HEAD` });
+    logHead(ctx, !ctx.repo.head.startsWith("refs/"), head, head, `merge ${word}: updating HEAD`);
     return ctx.stop("merge.failed", 2);
   }
   const message = given ?? mergeMessage(ctx, word);

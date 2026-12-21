@@ -53,10 +53,16 @@ export function indexTree(ctx: Ctx): string {
 
 // Moves the current branch, or HEAD itself when no branch is checked out, and notes it in the reflog.
 export function moveHead(ctx: Ctx, to: string, logText: string): void {
-  const from = headId(ctx.repo);
-  if (ctx.repo.head.startsWith("refs/")) ctx.repo.refs[ctx.repo.head] = to;
+  const from = headId(ctx.repo), detached = !ctx.repo.head.startsWith("refs/");
+  if (!detached) ctx.repo.refs[ctx.repo.head] = to;
   else ctx.repo.head = to;
-  ctx.work.reflog.unshift({ from, to, text: logText });
+  logHead(ctx, detached, from, to, logText);
+}
+
+// Adds a line to HEAD's reflog. Git writes none when a detached HEAD stays on the same commit.
+export function logHead(ctx: Ctx, wasDetached: boolean, from: string, to: string, text: string): void {
+  if (wasDetached && !ctx.repo.head.startsWith("refs/") && from === to) return;
+  ctx.work.reflog.unshift({ from, to, text });
 }
 
 type Files = Readonly<Record<string, string>>;
@@ -137,9 +143,9 @@ export function statPicture(ctx: Ctx, from: Files, to: Files): string[] {
 
 // Points HEAD at a branch ("refs/heads/x") or straight at a commit, and notes it in the reflog.
 export function setHead(ctx: Ctx, to: string, logText: string): void {
-  const from = headId(ctx.repo);
+  const from = headId(ctx.repo), detached = !ctx.repo.head.startsWith("refs/");
   ctx.repo.head = to;
-  ctx.work.reflog.unshift({ from, to: headId(ctx.repo), text: logText });
+  logHead(ctx, detached, from, headId(ctx.repo), logText);
 }
 
 // Sets a ref, or deletes it when id is null.

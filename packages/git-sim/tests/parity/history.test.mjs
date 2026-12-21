@@ -1,5 +1,5 @@
 import { parity, edit, rm } from "../helpers/parity.mjs";
-import { typo, docs, c } from "../helpers/steps.mjs";
+import { typo, docs, guide, c, clash } from "../helpers/steps.mjs";
 import * as sim from "../helpers/sim.mjs";
 
 const at = (rev, n = 40) => (w) => sim.resolve(w, rev).slice(0, n);
@@ -20,3 +20,5 @@ parity("revisions: wrong turns and the reflog names", [typo, c("Fix a typo"), "g
   rm("docs/setup.md"), "git diff docs/setup.md", "git diff -- docs/setup.md", "git diff --staged -- nope.txt", "git reflog -n 1", "git log --oneline -n 1 main~0^0~1"]);
 parity("show and log: an empty commit and a message with empty lines", ['git commit --allow-empty -m "Nothing changed"', "git show", "git log -n 1",
   typo, c("Fix a typo\n\nFirst part.\n\nSecond part."), "git show", "git show HEAD~1"]);
+parity("a detached HEAD that stays on its commit writes no reflog line", ["git reset --hard", "git switch --detach main", "git switch --detach HEAD", "git reset --hard", "git reset HEAD", "git reset --soft HEAD",
+  typo, "git stash", "git stash pop", "git reflog", "git switch -", "git restore .", ...clash, "git switch --detach main", guide, "git add docs/setup.md", "git merge fix", "git reflog -n 2"]);
