@@ -95,3 +95,9 @@ test("clear and help work anywhere", () => {
   assert.deepEqual(exec(w, "clear").events, [{ type: "clear" }]);
   assert.match(text(exec(w, "help")), /git/);
 });
+
+test("help and the unknown-command note name gh and git clone", () => {
+  const said = text(exec(createWorld(GITHUB), "help"));
+  for (const word of ["clone", "gh repo fork", "gh pr create"]) assert.ok(said.includes(word), word);
+  assert.match(text(exec(createWorld(GITHUB), "foo")), /git, gh and a few shell commands/);
+});

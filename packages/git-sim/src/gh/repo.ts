@@ -91,7 +91,7 @@ const sync: TopHandler = (env, argv) => {
   env.out(`✓ Synced the "${owner(slug)}:${branch}" branch from "${owner(parent)}:${branch}"`);
 };
 
-const REPO: Record<string, TopHandler> = { fork, clone: ghClone, sync };
+export const REPO: Record<string, TopHandler> = { fork, clone: ghClone, sync };
 
 export const repo: TopHandler = (env, argv) => {
   const [sub, ...rest] = argv;

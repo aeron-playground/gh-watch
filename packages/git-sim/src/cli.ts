@@ -360,7 +360,7 @@ export function parseArgs(words: string[], flags: Record<string, "flag" | "value
 export type Handler = (ctx: Ctx, argv: string[]) => number | void;
 
 // Git commands that may run outside the project.
-const TOP_GIT: Record<string, TopHandler> = { clone };
+export const TOP_GIT: Record<string, TopHandler> = { clone };
 
 // Real git commands that the simulator does not have yet.
 const NOT_YET = new Set(["tag", "rm", "mv", "init", "bisect", "blame", "config", "clean", "worktree", "submodule", "grep", "describe", "gc",
@@ -402,7 +402,7 @@ function runPart(env: Env, part: Part): number | void {
   if (program === "gh") return gh(env, part.words.slice(1));
   if (program !== "git") {
     const near = nearest(program, ["git", "gh", ...Object.keys(SHELL_COMMANDS)]);
-    fail("sim.unknown-command", 2, `This simulator does not know the command "${program}". ${near.length ? `Did you mean ${near[0]}?` : "It knows git and a few shell commands: type help to see them."}`);
+    fail("sim.unknown-command", 2, `This simulator does not know the command "${program}". ${near.length ? `Did you mean ${near[0]}?` : "It knows git, gh and a few shell commands: type help to see them."}`);
   }
   if (sub === undefined) fail("sim.not-yet", 2, 'Type a command after git, for example: git status');
   if (Object.hasOwn(TOP_GIT, sub)) return TOP_GIT[sub](env, argv);

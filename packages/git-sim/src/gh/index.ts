@@ -9,6 +9,9 @@ const auth: TopHandler = (env, argv) => {
   env.out(`  ✓ Logged in to github.com account ${LOGIN} (in this simulator)`);
 };
 
+export { SUBS as PR_WORDS } from "./pr.ts";
+export { REPO as REPO_WORDS } from "./repo.ts";
+
 // Pretend gh: what gh does, done inside the simulator. The real gh never runs.
 export const GH: Record<string, TopHandler> = { repo, auth, pr };
 

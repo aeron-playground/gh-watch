@@ -192,7 +192,7 @@ function close(ctx: Ctx, argv: string[]): void {
   ctx.out(`✓ Closed pull request #${pr.number} (${pr.title})`);
 }
 
-const SUBS: Record<string, (ctx: Ctx, argv: string[]) => number | void> = { create, view: show, list, status, checkout, merge, close };
+export const SUBS: Record<string, (ctx: Ctx, argv: string[]) => number | void> = { create, view: show, list, status, checkout, merge, close };
 
 // gh pr: pretend gh's pull requests. They live in the world, not in git.
 export const pr: TopHandler = (env, argv) => {
