@@ -68,3 +68,9 @@ parity("cherry-pick: the first of two is blocked by a change", [...three, name, 
   "git log --oneline -n 2", "git status"]);
 parity("a stop on a file deleted here, then --abort and --skip", [guide, c("Say set up"), rm("docs/setup.md"), c("Drop the guide"), "git revert HEAD~1", "git status -s", "git revert --abort", "git status -s",
   "git revert HEAD~1", "git revert --skip", "git status -s", "git switch -c side HEAD~2", guide, c("Set up on the side"), "git switch main", "git cherry-pick side", "git cherry-pick --abort", "git status -s"]);
+parity("several commits are not picked while files are in conflict, since git would keep a run waiting", [...clash, "git switch -c side", port, c("Port"), guide, c("Guide"),
+  "git switch main", "git merge fix", "git cherry-pick side~1 side", "git merge --abort", "git status"]);
+parity("several commits are not reverted while a stash left a conflict", [typo, "git stash", tiny, c("Say tiny"), "git stash pop", "git revert HEAD HEAD~1", "git status",
+  "git reset --hard", "git status"]);
+parity("a pick run that waits on a conflict refuses a new run first", [...clash, "git switch -c side", port, c("Port"), "git switch main", "git cherry-pick fix side",
+  "git cherry-pick side fix", "git revert side fix", "git cherry-pick --abort", "git status"], { noRefusals: true });

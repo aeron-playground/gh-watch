@@ -191,6 +191,10 @@ function run(ctx: Ctx, argv: string[], kind: PickKind): number | void {
   const op = ctx.work.op;
   const unmerged = unmergedPaths(ctx).length > 0;
   if (op && op.kind === "merge" && !unmerged) fail("sim.not-supported", 2, "Finish the merge first: git commit, or git merge --abort.");
+  const many = words.length > 1;
+  if (many && isPick(op) && op.seq) fail("pick.in-progress", 128, `error: ${op.seq.kind} is already in progress`, `fatal: ${kind} failed`);
+  // Git would start a waiting run here and then stop, so a second operation would be open.
+  if (many && unmerged) fail("sim.not-supported", 2, `The simulator cannot start a ${kind} of several commits while files are in conflict. Solve the conflict first.`);
   if (unmerged) fail("pick.unmerged", 128, ...(dirty(ctx, kind) as { lines: string[] }).lines, `fatal: ${kind} failed`);
   if (op && op.kind === "rebase") fail("sim.not-supported", 2, `The simulator cannot ${kind} in the middle of a rebase. Finish it first: git rebase --continue, or git rebase --abort.`);
 
@@ -201,7 +205,6 @@ function run(ctx: Ctx, argv: string[], kind: PickKind): number | void {
     if ("error" in step) fail(step.error, 128, ...step.lines, `fatal: ${kind} failed`);
     if ("stop" in step) code = ctx.stop(step.stop === "conflict" ? "pick.conflict" : "pick.empty", 1);
   } else {
-    if (isPick(op) && op.seq) fail("pick.in-progress", 128, `error: ${op.seq.kind} is already in progress`, `fatal: ${kind} failed`);
     const head = headId(ctx.repo);
     const p: PickOp = isPick(op) ? op : { kind };
     p.seq = { kind, todo: ids, orig: head, safety: head };

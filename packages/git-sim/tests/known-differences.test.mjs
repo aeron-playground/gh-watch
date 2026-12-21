@@ -101,6 +101,7 @@ const PINNED = {
     assert.equal(kept.repos.laptop.work.op.kind, "revert");
     assert.equal(exec(kept, "git merge HEAD~1").err, "sim.not-supported");
     assert.equal(exec(kept, "git rebase HEAD~1").err, "sim.not-supported");
+    assert.equal(exec(world([...clash, "git merge fix"]), "git cherry-pick fix~1 fix").err, "sim.not-supported");
   },
   "An untracked file in a rebase's way.": () => {
     const w = world(["git switch -c fix", edit("new.txt", "n\n"), "git add new.txt", c("Add new"), rm("new.txt"), c("Drop new"), "git switch main", port, c("Port"), "git switch fix", edit("new.txt", "mine\n")]);
