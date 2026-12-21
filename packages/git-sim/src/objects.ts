@@ -23,16 +23,29 @@ function idOf(type: string, body: Uint8Array): string {
   return sha1(join([encoder.encode(`${type} ${body.length}\0`), body]));
 }
 
+const nibble = (c: number) => (c <= 57 ? c - 48 : c - 87); // "0"-"9" and "a"-"f"
+
 function rawId(id: string): Uint8Array {
   const raw = new Uint8Array(20);
-  for (let i = 0; i < 20; i++) raw[i] = parseInt(id.slice(i * 2, i * 2 + 2), 16);
+  for (let i = 0; i < 20; i++) raw[i] = (nibble(id.charCodeAt(i * 2)) << 4) | nibble(id.charCodeAt(i * 2 + 1));
   return raw;
 }
 
-export function byteOrder(a: string, b: string): number {
+function bytesOrder(a: string, b: string): number {
   const x = encoder.encode(a), y = encoder.encode(b);
   for (let i = 0; i < x.length && i < y.length; i++) if (x[i] !== y[i]) return x[i] - y[i];
   return x.length - y.length;
+}
+
+// Git sorts by UTF-8 bytes, which sort like code points. Below the surrogates a UTF-16 unit is its code point.
+export function byteOrder(a: string, b: string): number {
+  const n = Math.min(a.length, b.length);
+  for (let i = 0; i < n; i++) {
+    const x = a.charCodeAt(i), y = b.charCodeAt(i);
+    if (x === y) continue;
+    return x < 0xd800 && y < 0xd800 ? x - y : bytesOrder(a, b);
+  }
+  return a.length - b.length;
 }
 
 // The id a file's text would get, without storing it.
@@ -60,6 +73,14 @@ export function putBlob(store: Store, text: string): string {
 // The id of a tree with nothing in it.
 export const EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 
+const heads = new Map<string, Uint8Array>(); // "100644 name\0" as bytes, since the same names come back in every tree
+const headOf = (mode: string, name: string) => {
+  const key = `${mode} ${name}\0`;
+  let bytes = heads.get(key);
+  if (!bytes) heads.set(key, (bytes = encoder.encode(key)));
+  return bytes;
+};
+
 // Takes path -> blob id, makes a tree for every folder, and returns the top tree's id.
 export function putTree(store: Store, files: Record<string, string>): string {
   const entries: TreeEntry[] = [];
@@ -75,7 +96,7 @@ export function putTree(store: Store, files: Record<string, string>): string {
   // Git sorts a folder as if its name ended with a slash.
   const key = (e: TreeEntry) => (e.mode === "40000" ? e.name + "/" : e.name);
   entries.sort((a, b) => byteOrder(key(a), key(b)));
-  const id = idOf("tree", join(entries.flatMap((e) => [encoder.encode(`${e.mode} ${e.name}\0`), rawId(e.id)])));
+  const id = idOf("tree", join(entries.flatMap((e) => [headOf(e.mode, e.name), rawId(e.id)])));
   if (!Object.hasOwn(store, id)) keep(store, id, { type: "tree", entries });
   return id;
 }
