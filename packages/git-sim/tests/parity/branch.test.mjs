@@ -44,3 +44,9 @@ parity("checkout: files from a commit, and a dash with nowhere to go back to", [
 parity("switch and checkout: when git lists your changed files", [port, "git switch -c a", "git switch -c b main", "git switch -c b2 a", "git checkout -b d", "git checkout -b e main", "git checkout -b e2 HEAD",
   "git switch --detach", "git checkout --detach", "git switch --detach main", "git checkout --detach main", "git checkout", "git switch main", "git switch main", "git checkout main",
   "git switch -c f HEAD~0", "git checkout -b g @", "git switch --detach HEAD", "git checkout HEAD", "git checkout --detach HEAD"]);
+parity("an untracked file that only HEAD has blocks a move to a commit without it", [edit("new.txt", "n\n"), "git add new.txt", 'git commit -m "Add new"', rm("new.txt"), "git add -A",
+  'git commit -m "Drop new"', edit("new.txt", "mine\n"), "git reset --soft HEAD~1", "git status", "git switch --detach HEAD~2", "git checkout HEAD~2", "git switch -c side HEAD~2",
+  rm("new.txt"), "git switch --detach HEAD~2", "git status"], { noRefusals: true });
+parity("a move that would overwrite one untracked file and remove another names both", ["git switch -c side", edit("other.txt", "o\n"), "git add other.txt", 'git commit -m "Add other"',
+  "git switch main", edit("new.txt", "n\n"), "git add new.txt", 'git commit -m "Add new"', rm("new.txt"), "git add -A", 'git commit -m "Drop new"', edit("new.txt", "mine\n"),
+  "git reset --soft HEAD~1", edit("other.txt", "mine\n"), "git switch side", "git checkout side"], { noRefusals: true });

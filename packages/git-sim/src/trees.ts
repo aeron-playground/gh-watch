@@ -7,7 +7,7 @@ import type { IndexEntry } from "./world.ts";
 type Files = Readonly<Record<string, string>>;
 
 // What stops a move: changed files, untracked files, and folders with untracked files in them.
-export interface Blocked { local: string[]; untracked: string[]; dirs: string[] }
+export interface Blocked { local: string[]; untracked: string[]; removed: string[]; dirs: string[] } // removed: untracked files the move would delete
 
 const own = <T>(o: Readonly<Record<string, T>>, k: string): T | undefined => (Object.hasOwn(o, k) ? o[k] : undefined);
 const inside = (a: string, b: string) => a.startsWith(b + "/");
@@ -24,7 +24,7 @@ export type Mode = "safe" | "reset" | "force"; // "reset" is "force" that stops 
 export function moveTrees(ctx: Ctx, was: Files, next: Files, mode: Mode): Blocked | null {
   const store = ctx.world.objects;
   const { files, index } = ctx.work;
-  const blocked: Blocked = { local: [], untracked: [], dirs: [] };
+  const blocked: Blocked = { local: [], untracked: [], removed: [], dirs: [] };
   const writes: [string, string | null][] = [];
   for (const p of [...new Set([...Object.keys(was), ...Object.keys(next), ...Object.keys(index)])].sort(byteOrder)) {
     const h = own(was, p), m = own(next, p), e = own(index, p);
@@ -36,7 +36,10 @@ export function moveTrees(ctx: Ctx, was: Files, next: Files, mode: Mode): Blocke
     }
     if (h === m) continue;
     const staged = e ? e.id ?? "conflict" : undefined;
-    if (staged === m) continue;
+    if (staged === m) {
+      if (m === undefined && h !== undefined && own(files, p) !== undefined) blocked.removed.push(p); // git counts it as HEAD's
+      continue;
+    }
     if (staged !== h) { blocked.local.push(p); continue; }
     const w = own(files, p);
     if (e) {
@@ -58,9 +61,9 @@ export function moveTrees(ctx: Ctx, was: Files, next: Files, mode: Mode): Blocke
       else blocked.dirs.push(p);
     }
   }
-  if (blocked.local.length || blocked.untracked.length || blocked.dirs.length) {
+  if (blocked.local.length || blocked.untracked.length || blocked.removed.length || blocked.dirs.length) {
     const tidy = (list: string[]) => [...new Set(list)].sort(byteOrder);
-    return { local: tidy(blocked.local), untracked: tidy(blocked.untracked), dirs: tidy(blocked.dirs) };
+    return { local: tidy(blocked.local), untracked: tidy(blocked.untracked), removed: tidy(blocked.removed), dirs: tidy(blocked.dirs) };
   }
   for (const k of drop) { delete files[k]; delete index[k]; }
   for (const [p, id] of writes) {
@@ -81,6 +84,10 @@ export function blockedLines(b: Blocked, verb: string, act: string): string[] {
   if (b.dirs.length) out.push("error: Updating the following directories would lose untracked files in them:", ...b.dirs.map((p) => "\t" + p), "");
   if (b.untracked.length) {
     out.push(`error: The following untracked working tree files would be overwritten by ${verb}:`, ...b.untracked.map((p) => "\t" + p),
+      `Please move or remove them before you ${act}.`);
+  }
+  if (b.removed.length) {
+    out.push(`error: The following untracked working tree files would be removed by ${verb}:`, ...b.removed.map((p) => "\t" + p),
       `Please move or remove them before you ${act}.`);
   }
   out.push("Aborting");
