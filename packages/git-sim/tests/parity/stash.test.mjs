@@ -16,3 +16,4 @@ parity("stash: its names in other commands, and git log --all", [typo, "git stas
   "git log --oneline -n 1 stash", "git log --oneline -n 1 refs/stash", "git log --oneline stash@{2}"]);
 parity("stash: an apply blocked by a staged change, and by an untracked file", [typo, "git stash", tiny, "git add .", "git stash apply", "git status -s", "git reset --hard", edit("new.txt", "a\n"),
   "git add new.txt", "git stash", edit("new.txt", "b\n"), "git stash pop", "git status -s", "git stash list"]);
+parity("stash: a file in conflict stops every form of save", [...clash, "git merge fix", "git stash", "git stash push", 'git stash push -m "x"', "git stash -m x", "git stash pop"]);

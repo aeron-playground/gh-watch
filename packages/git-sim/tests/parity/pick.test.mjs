@@ -66,3 +66,5 @@ parity("cherry-pick: a commit named twice, and --abort after HEAD moved", [...th
   "git cherry-pick fix~2 fix~1", take("README.md", "theirs"), "git add .", "git cherry-pick fix~1", 'git commit -m "by hand"', "git cherry-pick --abort", "git reflog -n 2", "git status"]);
 parity("cherry-pick: the first of two is blocked by a change", [...three, name, "git cherry-pick fix~2 fix~1", "git status", "git restore .", "git cherry-pick --continue",
   "git log --oneline -n 2", "git status"]);
+parity("a stop on a file deleted here, then --abort and --skip", [guide, c("Say set up"), rm("docs/setup.md"), c("Drop the guide"), "git revert HEAD~1", "git status -s", "git revert --abort", "git status -s",
+  "git revert HEAD~1", "git revert --skip", "git status -s", "git switch -c side HEAD~2", guide, c("Set up on the side"), "git switch main", "git cherry-pick side", "git cherry-pick --abort", "git status -s"]);

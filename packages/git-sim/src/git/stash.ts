@@ -19,8 +19,11 @@ function unmerged(ctx: Ctx): boolean {
 }
 
 // Saves two commits, I for the index and W for the tracked files, then resets the files to HEAD.
-function push(ctx: Ctx, message: string | undefined): number | void {
-  if (unmerged(ctx)) { ctx.err("error: could not write index"); return ctx.stop("stash.unmerged", 1); }
+function push(ctx: Ctx, message: string | undefined, typed: boolean): number | void {
+  if (unmerged(ctx)) {
+    ctx.err("error: could not write index");
+    return typed ? ctx.stop("stash.push-unmerged", 128) : ctx.stop("stash.unmerged", 1); // git exits 128 only when "push" is typed
+  }
   if (!changes(ctx.world, ctx.name).some((c) => c.x !== "?")) { ctx.out("No local changes to save"); return; }
   const store = ctx.world.objects;
   const head = headId(ctx.repo);
@@ -99,7 +102,7 @@ export function stash(ctx: Ctx, argv: string[]): number | void {
     const a = parseArgs(rest, { "-m": "value", "--message": "value" }, { "--message": "-m" });
     if (a.args.length || a.paths) fail("sim.not-supported", 2, "The simulator stashes all your changes at once, not single files.");
     const m = a.opts["-m"];
-    return push(ctx, Array.isArray(m) ? m[m.length - 1] : undefined);
+    return push(ctx, Array.isArray(m) ? m[m.length - 1] : undefined, !implied);
   }
   if (sub === "list") {
     parseArgs(rest, {});

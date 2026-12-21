@@ -188,7 +188,16 @@ function start(ctx: Ctx, words: string[], ontoWord: string | undefined): number 
 
   const head = headId(ctx.repo);
   const only = (list: string[]) => list.length === 1 && list[0] === onto.id;
-  if (only(mergeBases(store, onto.id, head)) && only(mergeBases(store, up.id, head))) {
+  // Git takes the shortcut only when no merge commit sits on the way from HEAD back to onto.
+  const linear = (): boolean => {
+    for (let id = head; id !== onto.id; ) {
+      const parents = commitAt(store, id).parents;
+      if (parents.length !== 1) return parents.length === 0;
+      id = parents[0];
+    }
+    return true;
+  };
+  if (only(mergeBases(store, onto.id, head)) && only(mergeBases(store, up.id, head)) && linear()) {
     ctx.out(branch ? `Current branch ${branch.slice(11)} is up to date.` : "HEAD is up to date.");
     return;
   }

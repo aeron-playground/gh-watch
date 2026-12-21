@@ -90,6 +90,7 @@ export const ERR = {
   "rebase.bad-onto": 128,
   "rebase.bad-options": 129,
   "stash.unmerged": 1,
+  "stash.push-unmerged": 128,
   "stash.apply-unmerged": 128,
   "stash.conflict": 1,
   "stash.blocked": 128,

@@ -172,7 +172,7 @@ export function undoStaged(ctx: Ctx, commit: string): string | null {
   const writes: [string, string | undefined][] = [];
   for (const p of [...new Set([...Object.keys(tree), ...Object.keys(index)])].sort(byteOrder)) {
     const want = own(tree, p), e = own(index, p), w = own(files, p);
-    if (e && e.id === want) continue;
+    if (e && e.id && e.id === want) continue; // a path in conflict has no id, and is never already right
     if (e && e.id && w !== undefined && w !== blobText(store, e.id)) return `error: Entry '${p}' not uptodate. Cannot merge.`;
     if (!e && w !== undefined) return `error: Untracked working tree file '${p}' would be overwritten by merge.`;
     writes.push([p, want]);

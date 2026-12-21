@@ -55,3 +55,5 @@ parity("rebase: a merge commit whose side is older is flattened in graph order",
   "git merge side", "git switch main", port, c("Change the port"), "git switch fix", "git rebase main", "git log --oneline -n 3"]);
 parity("rebase: an empty commit is kept even when upstream has one too", ["git switch -c fix", 'git commit --allow-empty -m "Mark fix"', "git switch main", 'git commit --allow-empty -m "Mark main"', port,
   c("Change the port"), "git switch fix", "git rebase main", "git log --oneline -n 4"]);
+parity("a merge commit between onto and HEAD means the commits are copied again", ["git switch -c fix", typo, c("Fix a typo"), "git switch main", port, c("Change the port"), "git merge fix", docs, c("See docs"),
+  "git rebase HEAD~2", "git log --oneline", "git rebase HEAD~1", "git merge --no-ff fix", "git switch --detach HEAD", "git rebase HEAD~1", "git log --oneline -n 2"]);
