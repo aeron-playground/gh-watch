@@ -79,6 +79,7 @@ export function openReal(scenario) {
       return r;
     },
     runIn: (where, line) => sh(line, scenario.user, T0, where),
+    runAs: (where, line, who, clock) => sh(line, who, clock, where),
     edit,
     close: () => rmSync(home, { recursive: true, force: true }),
   };

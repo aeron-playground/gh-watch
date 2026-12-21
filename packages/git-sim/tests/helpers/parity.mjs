@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import * as sim from "./sim.mjs";
 import { SEED } from "./seed.mjs";
 import { openReal } from "./real.mjs";
-import { realGh } from "./github.mjs";
+import { realAct, realGh } from "./github.mjs";
 import { compare, realState, simState } from "./state.mjs";
 
 // A script input: a command line, an action, or a function of the world that returns one.
@@ -74,6 +74,11 @@ export function step(world, real, raw, where, opts = {}) {
   const result = runSim(world, input);
   if (result.err === "sim.crash") throw new Error(`${at}: the simulator crashed`);
   if (result.err && result.err.startsWith("sim.")) return false; // the simulator refused it
+  if (typeof input !== "string" && input.type !== "edit") {
+    realAct(real, input, world);
+    compare(simState(world), realState(real), at);
+    return true;
+  }
   if (typeof input !== "string") {
     const now = world.repos[world.me].work.files[input.path];
     real.edit(input.path, now === undefined ? null : now);
@@ -118,6 +123,7 @@ function show(name, inputs, scenario) {
       const fake = { me: "x", clock, repos: { x: { work: { files: realState(real).files } } } };
       let input;
       try { input = settle(raw, fake).input; } catch (e) { console.log(`(skipped an input: ${e.message})`); continue; }
+      if (typeof input !== "string" && input.type !== "edit") { realAct(real, input, { clock, people: scenario.people }); console.log(`~ ${input.type} by ${input.by}`); continue; }
       if (typeof input !== "string") { real.edit(input.path, input.text); console.log(`~ edit ${input.path}`); continue; }
       if (/^\s*gh\s/.test(input)) { realGh(real, input, { clock, github: { parents: real.parents } }); console.log(`$ ${input}   [pretend gh, done with plain git]`); continue; }
       const r = real.run(realLine(real, input), clock), here = paths(real);

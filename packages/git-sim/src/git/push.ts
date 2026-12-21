@@ -18,7 +18,7 @@ const WORDS: Record<Reason, string> = { "non-fast-forward": "non-fast-forward", 
 // A row of git's push table: a flag, a summary padded to 17, then the refs.
 const row = (flag: string, summary: string, refs: string) => ` ${flag} ${summary.padEnd(17)} ${refs}`;
 
-const NOT_A_REPO = (remote: string) => [`fatal: '${remote}' does not appear to be a git repository`, "fatal: Could not read from remote repository.", "",
+export const NOT_A_REPO = (remote: string) => [`fatal: '${remote}' does not appear to be a git repository`, "fatal: Could not read from remote repository.", "",
   "Please make sure you have the correct access rights", "and the repository exists."];
 
 // Pushes to a remote by name: checks the place, then each branch, then moves what may move.

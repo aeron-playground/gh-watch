@@ -1,5 +1,6 @@
 import { join } from "node:path";
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 
 const LOGIN = "you";
 // The same reading of a repo word as the simulator's gh: owner/name, an address, or one of yours.
@@ -37,4 +38,21 @@ export function realGh(real, line, world) {
   }
   if (group === "repo" && cmd === "clone") return clone(slugFrom(rest[0]));
   throw new Error(`realGh does not know: ${line}`);
+}
+
+// A teammate's push, on the real side: a scratch clone, the same files and commit, a push, then the scratch goes.
+export function realAct(real, action, world) {
+  if (action.type !== "push") throw new Error(`realAct does not know the action ${action.type}`);
+  const who = world.people[action.by];
+  const scratch = join(real.home, ".sim", "scratch");
+  const must = (r) => { if (r.code !== 0) throw new Error(`realAct: ${JSON.stringify(action)}: ${r.err}`); };
+  rmSync(scratch, { recursive: true, force: true });
+  must(real.runAs(real.home, `git clone -q gh/${action.repo}.git .sim/scratch && git -C .sim/scratch switch -q ${action.branch}`, who, world.clock));
+  for (const [path, text] of Object.entries(action.files)) {
+    const full = join(scratch, path);
+    if (text === null) rmSync(full); else { mkdirSync(dirname(full), { recursive: true }); writeFileSync(full, text); }
+  }
+  writeFileSync(join(real.home, ".sim", "message"), action.message + "\n");
+  must(real.runAs(scratch, `git add -A && git commit -q -F ../message && git push -q origin ${action.branch}`, who, world.clock));
+  rmSync(scratch, { recursive: true, force: true });
 }
