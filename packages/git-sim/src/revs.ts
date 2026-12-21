@@ -6,7 +6,8 @@ import { NO_ID, type Repo, type World } from "./world.ts";
 export type Found =
   | { id: string }
   | { problem: "unknown" | "ambiguous" | "no-upstream" }
-  | { problem: "short-reflog"; count: number; log?: string };
+  | { problem: "short-reflog"; count: number; log?: string }
+  | { problem: "missing"; note: string }; // a form git knows that the simulator cannot read yet
 
 const HEX = /^[0-9a-f]{4,40}$/;
 const own = <T>(o: Record<string, T>, k: string): T | undefined => (Object.hasOwn(o, k) ? o[k] : undefined);
@@ -15,7 +16,7 @@ const own = <T>(o: Record<string, T>, k: string): T | undefined => (Object.hasOw
 function byName(repo: Repo, name: string): Found {
   if (name === "HEAD" || name === "@") return { id: headId(repo) };
   if (/@\{(u|upstream|push)\}$/i.test(name)) return { problem: "no-upstream" };
-  const log = /^(HEAD|@|)@\{(\d+)\}$/.exec(name);
+  const log = /^(HEAD|)@\{(\d+)\}$/.exec(name);
   if (log && repo.work) {
     const n = Number(log[2]), entries = repo.work.reflog;
     if (n >= entries.length) return { problem: "short-reflog", count: entries.length };
@@ -37,10 +38,32 @@ function byName(repo: Repo, name: string): Found {
   return hits.length === 1 ? { id: hits[0] } : { problem: hits.length ? "ambiguous" : "unknown" };
 }
 
+const SPECIAL = /^(ORIG|MERGE|CHERRY_PICK|REVERT|REBASE|FETCH|BISECT)_HEAD$|^AUTO_MERGE$/;
+const REFLOG = "Run git reflog and use the id you need.";
+
+// Says why the simulator cannot read this name yet, or null when it can try.
+function missing(repo: Repo, name: string): string | null {
+  if (name.startsWith(":/")) return `The simulator cannot search commit messages with "${name}" yet. Find the commit with git log.`;
+  if (name.includes(":")) return `The simulator cannot read a file from a commit with "${name}" yet. Use git show with the commit alone.`;
+  if (/\^[{!@-]/.test(name)) return `The simulator does not know "${name}" yet. Use the name without the ^ part.`;
+  if (SPECIAL.test(name)) return `The simulator does not keep ${name} yet. ${REFLOG}`;
+  const at = /^(.*)@\{(.*)\}$/s.exec(name);
+  if (!at || /^(u|upstream|push)$/i.test(at[2])) return null;
+  const [, base, inner] = at;
+  if (inner.startsWith("-")) return `The simulator does not know "${name}" yet. Use the branch name, or git switch - to go back.`;
+  if (!/^\d+$/.test(inner)) return `The simulator cannot read dates in a reflog yet. Use a number, like HEAD@{1}.`;
+  if (base === "HEAD" || /^(refs\/)?stash$/.test(base)) return null;
+  if (base === "" && !headBranch(repo)) return null; // git reads HEAD's reflog when HEAD is detached
+  if (base === "@") return `The simulator does not know "${name}" yet. ${REFLOG}`;
+  return `In git, ${name} reads the reflog of ${base || headBranch(repo)}. The simulator keeps only HEAD's reflog. ${REFLOG}`;
+}
+
 // A revision is a name, then any number of ~, ~n, ^ and ^n steps.
 function findIn(store: Store, repo: Repo, rev: string): Found {
   const m = /^(.*?)((?:[~^]\d*)*)$/s.exec(rev);
   if (!m) return { problem: "unknown" };
+  const note = missing(repo, m[1]);
+  if (note) return { problem: "missing", note };
   const found = byName(repo, m[1]);
   if (!("id" in found)) return found;
   let id = found.id;
@@ -63,7 +86,9 @@ function findIn(store: Store, repo: Repo, rev: string): Found {
 }
 
 export function find(ctx: Ctx, rev: string): Found {
-  return findIn(ctx.world.objects, ctx.repo, rev);
+  const found = findIn(ctx.world.objects, ctx.repo, rev);
+  if ("note" in found) fail("sim.not-yet", 2, found.note);
+  return found;
 }
 
 // The commit a revision names, or null. For tests and for the website.

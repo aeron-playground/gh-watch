@@ -2,6 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { act, exec, headId, resolve, isAncestor, mergeBases, between } from "./helpers/sim.mjs";
 import { fresh, README } from "./helpers/seed.mjs";
+import { world } from "./helpers/parity.mjs";
+import { typo, c } from "./helpers/steps.mjs";
 
 test("ways to name a commit", () => {
   const w = fresh(); const tip = headId(w.repos.laptop); const one = resolve(w, "HEAD~1");
@@ -28,4 +30,24 @@ test("log marks where HEAD and the branch are", () => {
   const w = fresh(); const line = exec(w, "git log --oneline -n 1").lines[0];
   assert.deepEqual(line.spans.map((s) => s.tone ?? "-"), ["dim", "-", "head", "-", "branch", "-"]);
   assert.equal(line.spans.map((s) => s.text).join(""), `${headId(w.repos.laptop).slice(0, 7)} (HEAD -> main) Write the setup guide`);
+});
+test("revision forms the simulator cannot read yet stop every command with a note", () => {
+  const forms = ["@{1}", "main@{1}", "fix@{0}", "@{-1}", "@@{1}", "ORIG_HEAD", "MERGE_HEAD", "HEAD:README.md", ":/router", "HEAD^{commit}", "HEAD^{}", "HEAD^!", "HEAD@{yesterday}"];
+  const commands = ["git log -n 1 X", "git show X", "git diff X", "git reset --hard X", "git switch X", "git switch --detach X", "git checkout X", "git merge X",
+    "git cherry-pick X", "git revert X", "git rebase X", "git branch side X", "git log HEAD~1..X", "git stash apply X"];
+  const w = world(["git switch -c fix", typo, c("Fix"), "git switch main", "git stash"]);
+  const before = JSON.stringify(w.repos);
+  for (const form of forms) for (const cmd of commands) {
+    const line = cmd.replace("X", form);
+    assert.equal(exec(w, line).err, "sim.not-yet", line);
+    assert.equal(JSON.stringify(w.repos), before, line);
+  }
+  assert.match(exec(w, "git log -n 1 @{1}").lines.map((l) => l.spans.map((s) => s.text).join("")).join(" "), /reflog/);
+});
+test("the reflog forms the simulator knows still work", () => {
+  const w = world(["git switch -c fix", typo, c("Fix"), "git switch main"]);
+  for (const line of ["git log -n 1 HEAD@{1}", "git log -n 1 HEAD@{1}~1"]) assert.equal(exec(w, line).code, 0, line);
+  assert.equal(exec(w, "git log -n 1 @{u}").err, "git.no-upstream");
+  exec(w, "git switch --detach HEAD");
+  for (const line of ["git log -n 1 @{1}", "git log -n 1 @{0}~1"]) assert.equal(exec(w, line).code, 0, line);
 });

@@ -1,4 +1,4 @@
-import { parity, edit, rm } from "../helpers/parity.mjs";
+import { parity, edit, rm, sub } from "../helpers/parity.mjs";
 import { typo, docs, guide, c, clash } from "../helpers/steps.mjs";
 import * as sim from "../helpers/sim.mjs";
 
@@ -22,3 +22,7 @@ parity("show and log: an empty commit and a message with empty lines", ['git com
   typo, c("Fix a typo\n\nFirst part.\n\nSecond part."), "git show", "git show HEAD~1"]);
 parity("a detached HEAD that stays on its commit writes no reflog line", ["git reset --hard", "git switch --detach main", "git switch --detach HEAD", "git reset --hard", "git reset HEAD", "git reset --soft HEAD",
   typo, "git stash", "git stash pop", "git reflog", "git switch -", "git restore .", ...clash, "git switch --detach main", guide, "git add docs/setup.md", "git merge fix", "git reflog -n 2"]);
+parity("@{n} reads the reflog of the branch HEAD is on, and HEAD's reflog only when detached", ["git switch -c fix", typo, c("Fix"), "git switch main",
+  "git log --oneline -n 1 @{1}", "git switch --detach HEAD~1", "git log --oneline -n 1 @{1}", "git log --oneline -n 1 @{0}", "git log --oneline -n 1 @{9}"]);
+const two = ["git switch -c fix", typo, c("Fix a typo"), guide, c("Rename the guide"), "git switch main", sub("src/server.js", "8080", "9090"), c("Change the port"), "git switch fix"];
+parity("undoing a rebase with reset --hard @{1} is refused, never done on the wrong commit", [...two, "git rebase main", "git reset --hard @{1}", "git status", "git log --oneline -n 3"]);

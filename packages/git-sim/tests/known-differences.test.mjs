@@ -62,12 +62,21 @@ const PINNED = {
   },
   "Commands and flags that are missing.": () => {
     const missing = [["git tag v1", "git tag"], ["git log --graph", "--graph"], ["git rebase -i HEAD~1", "interactive"], ["git stash -u", "-u"], ["git stash show", "show"],
-      ["git cherry-pick -x HEAD", "-x"], ["git cherry-pick HEAD~2..HEAD", "a..b"], ["git merge --allow-unrelated-histories fix", "--allow-unrelated-histories"]];
+      ["git cherry-pick -x HEAD", "-x"], ["git cherry-pick HEAD~2..HEAD", "a..b"], ["git merge --allow-unrelated-histories fix", "--allow-unrelated-histories"],
+      ["git log ORIG_HEAD", "ORIG_HEAD"], ["git switch @{-1}", "@{-1}"], ["git show HEAD:README.md", "HEAD:README.md"], ["git log :/router", ":/router"],
+      ["git show HEAD^{commit}", "HEAD^{commit}"], ["git log HEAD@{yesterday}", "dates"]];
     for (const [line, named] of missing) {
       const r = exec(world(forked), line);
       assert.match(r.err, /^sim\./, line);
       assert.ok(text(r).includes(named), `${line}: ${text(r)}`);
     }
+  },
+  "Only HEAD has a reflog.": () => {
+    const w = world(forked);
+    for (const line of ["git log -n 1 @{1}", "git reset --hard main@{1}"]) assert.equal(exec(w, line).err, "sim.not-yet", line);
+    assert.equal(exec(w, "git log -n 1 HEAD@{1}").code, 0);
+    exec(w, "git switch --detach HEAD");
+    assert.equal(exec(w, "git log -n 1 @{1}").code, 0);
   },
   "Short notes instead of usage text.": () => {
     const r = exec(fresh(), "git branch a b c");
