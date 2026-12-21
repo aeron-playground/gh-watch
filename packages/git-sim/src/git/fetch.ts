@@ -1,4 +1,4 @@
-import { fail, parseArgs, type Ctx, type Handler } from "../cli.ts";
+import { Fail, fail, parseArgs, type Ctx, type Handler } from "../cli.ts";
 import { copyCommits } from "../copy.ts";
 import { byteOrder } from "../objects.ts";
 import { slugOf } from "../places.ts";
@@ -64,8 +64,18 @@ export const fetch: Handler = (ctx, argv) => {
   const prune = a.opts["--prune"] === true, remotes = ctx.repo.remotes ?? {};
   if (a.opts["--all"] === true) {
     if (a.args.length) fail("sim.not-supported", 2, "With --all, name no remote: git fetch --all");
-    for (const r of Object.keys(remotes)) { ctx.out(`Fetching ${r}`); fetchFrom(ctx, r, undefined, prune); }
-    return 0;
+    const names = Object.keys(remotes);
+    let failed = false;
+    for (const r of names) {
+      if (names.length > 1) ctx.out(`Fetching ${r}`); // with one remote, git names none
+      try { fetchFrom(ctx, r, undefined, prune); } catch (e) {
+        if (!(e instanceof Fail) || e.code.startsWith("sim.")) throw e;
+        for (const l of e.lines) ctx.err(l);
+        ctx.err(`error: could not fetch ${r}`); // git goes on to the next remote and keeps what came in
+        failed = true;
+      }
+    }
+    return failed ? ctx.stop("fetch.some-failed", 1) : 0;
   }
   const [word, only, ...more] = a.args;
   if (more.length) fail("sim.not-supported", 2, "The simulator fetches one branch at a time, like: git fetch origin main");

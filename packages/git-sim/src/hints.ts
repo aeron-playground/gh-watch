@@ -64,6 +64,7 @@ const table = (): Record<ErrCode, Hint> => ({
   "clone.exists": "You have a folder called lumen already. Go in with `cd lumen`.",
   "clone.not-found": (a) => a.w.repos[FORK] ? "Check the address. Your fork is `git clone https://github.com/you/lumen.git`." : "Check the address. Or fork and clone in one go: `gh repo fork lumen-dev/lumen --clone`.",
   "fetch.no-remote-ref": "That branch is not on the remote. `git branch -r` lists the ones you know.",
+  "fetch.some-failed": "The other remotes were fetched. `git remote -v` shows the address that failed.",
   "pull.detached": "You are on no branch. `git switch main` first, then pull again.",
   "pull.dirty": "Put your changes away with `git stash`. Pull, then get them back with `git stash pop`.",
   "pull.diverged": (a) => `Both sides have new commits. Choose how to join them: ${pullWith("--rebase")(a)} or ${pullWith("--no-rebase")(a)}.`,

@@ -10,6 +10,7 @@ export const ERR = { // "sim.": the simulator's limits. "shell.": bash's. "gh.":
   "clone.exists": 128,
   "clone.not-found": 128,
   "fetch.no-remote-ref": 128,
+  "fetch.some-failed": 1,
   "pull.detached": 1,
   "pull.dirty": 128,
   "pull.diverged": 128,

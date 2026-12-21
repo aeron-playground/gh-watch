@@ -14,3 +14,8 @@ parity("fetch: no remotes yet", ["git fetch", "git fetch origin"], { scenario: S
 parity("fetch: an upstream that is gone after a prune", ["git switch -c fix", typo, c("Fix a typo"), "git push -u origin fix", "git push origin --delete fix",
   "git status", "git fetch --prune", "git status", "git branch -vv", "git status -sb", "git log --oneline -1 @{u}", "git branch -d fix", "git switch main",
   "git branch -d fix"], { scenario: CLONED, noRefusals: true });
+parity("fetch --all: a broken remote fails alone, and with one remote there is no Fetching line", [
+  { type: "push", by: "jonas", repo: "lumen-dev/lumen", branch: "main", message: "Team", files: { "team.txt": "t\n" } },
+  "git remote add typo https://github.com/lumen-dev/lumne.git", stateOnly("git fetch --all"), "git branch -a", "git remote remove typo", "git remote remove upstream",
+  { type: "push", by: "jonas", repo: "you/lumen", branch: "main", message: "Team again", files: { "team.txt": "t2\n" } }, "git fetch --all", "git branch -a"],
+  { scenario: CLONED, noRefusals: true });
