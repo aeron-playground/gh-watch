@@ -1,8 +1,8 @@
 import { createWorld } from "./sim.mjs";
-import { YOU, MIRA } from "./seed.mjs";
+import { YOU, MIRA, PEOPLE } from "./seed.mjs";
 
-// 200 commits, each changing one line of one of three files.
-export function bigWorld() {
+// 200 commits, each changing one line of one of three files. With start "cloned", your fork is cloned too.
+export function bigWorld(start = "laptop") {
   const names = ["a.txt", "b.txt", "c.txt"];
   const files = names.map(() => Array.from({ length: 20 }, (_, i) => `line ${i}`));
   const seed = [];
@@ -12,5 +12,5 @@ export function bigWorld() {
     const changed = n < 3 ? Object.fromEntries(names.map((p, i) => [p, files[i].join("\n") + "\n"])) : { [names[f]]: files[f].join("\n") + "\n" };
     seed.push({ by: MIRA, message: `Commit ${n}`, files: changed });
   }
-  return createWorld({ user: YOU, seed });
+  return createWorld({ user: YOU, seed, start, people: PEOPLE, maintainer: "mira" });
 }
