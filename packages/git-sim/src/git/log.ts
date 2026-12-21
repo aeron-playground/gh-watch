@@ -1,6 +1,6 @@
 import { fail, parseArgs, type Args, type Ctx, type Span } from "../cli.ts";
 import { commitAt, filesAt, blobText } from "../objects.ts";
-import { headBranch, headId, short } from "../refs.ts";
+import { headBranch, headId, labelId, short } from "../refs.ts";
 import { revsAndPaths, walk } from "../revs.ts";
 import { dateText, subjectOf } from "../text.ts";
 import { NO_ID } from "../world.ts";
@@ -16,8 +16,8 @@ export function decoration(ctx: Ctx, id: string): Span[] {
   }
   // Git lists the other names from last to first. refs/stash sorts after the branches.
   if (repo.work && repo.work.stash[0] === id) names.push([{ text: "refs/stash", tone: "stash" }]);
-  for (const ref of Object.keys(repo.refs).sort().reverse()) {
-    if (repo.refs[ref] !== id || ref === repo.head) continue;
+  for (const ref of [...Object.keys(repo.refs), ...Object.keys(repo.sym ?? {})].sort().reverse()) {
+    if (labelId(repo, ref) !== id || ref === repo.head) continue;
     if (ref.startsWith("refs/heads/")) names.push([{ text: ref.slice(11), tone: "branch" }]);
     else if (ref.startsWith("refs/remotes/")) names.push([{ text: ref.slice(13), tone: "remote" }]);
   }

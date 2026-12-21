@@ -7,7 +7,8 @@ import { subjectOf } from "../text.ts";
 import { blockedLines, localChanges, moveFiles, unmergedPaths } from "../trees.ts";
 import { endStopped, isPick, isRebase, reportOp } from "../ops.ts";
 import type { OpKind } from "../world.ts";
-import { checkNewName, checkNoClash, refOf } from "./branch.ts";
+import { checkNewName, checkNoClash, refOf, startLabel } from "./branch.ts";
+import { follow, remoteLabelsFor, remoteOfLabel, trackingLines } from "../track.ts";
 
 const has = (ctx: Ctx, name: string) => Object.hasOwn(ctx.repo.refs, refOf(name));
 const describe = (ctx: Ctx, id: string) => `${short(ctx.world.objects, id)} ${subjectOf(commitAt(ctx.world.objects, id).message)}`;
@@ -60,7 +61,8 @@ function forgetOp(ctx: Ctx): string | null {
 }
 
 // strict is "git switch", which refuses to leave a merge. "git checkout" leaves it and forgets it.
-interface Move { id: string; branch: string | null; label: string; created?: boolean; named: boolean; strict: boolean }
+// follow: the remote label a new branch follows.
+interface Move { id: string; branch: string | null; label: string; created?: boolean; named: boolean; strict: boolean; follow?: string }
 const DOING: Record<OpKind, string> = { merge: "merging", rebase: "rebasing", "cherry-pick": "cherry-picking", revert: "reverting" };
 
 // The one place where HEAD moves to another branch or commit.
@@ -78,10 +80,12 @@ function go(ctx: Ctx, m: Move): number | void {
   const warning = forgetOp(ctx);
   if (!oldBranch && oldId !== m.id) leaving(ctx, oldId, m.id);
   if (m.created) setRef(ctx, refOf(m.branch!), m.id);
+  if (m.created && m.follow) follow(ctx, m.branch!, m.follow);
   setHead(ctx, m.branch ? refOf(m.branch) : m.id, `checkout: moving from ${oldBranch ?? oldId} to ${m.label}`);
   if (m.created) ctx.err(`Switched to a new branch '${m.branch}'`);
   else if (m.branch) ctx.err(oldBranch === m.branch ? `Already on '${m.branch}'` : `Switched to branch '${m.branch}'`);
   else ctx.err(`HEAD is now at ${describe(ctx, m.id)}`);
+  if (m.branch && !m.created) for (const l of trackingLines(ctx, m.branch, true)) ctx.out(l);
   if (warning) ctx.err(warning);
 }
 
@@ -96,7 +100,18 @@ function newBranch(ctx: Ctx, name: string, rest: string[], strict: boolean, badS
     id = found.id;
   }
   checkNoClash(ctx, name);
-  return go(ctx, { id, branch: name, label: name, created: true, named: rest.length > 0, strict });
+  const label = rest.length ? startLabel(ctx, rest[0]) : null;
+  return go(ctx, { id, branch: name, label: name, created: true, named: rest.length > 0, strict, follow: label ?? undefined });
+}
+
+// A branch name that only remote labels have: git makes the branch and has it follow the one label.
+function fromRemote(ctx: Ctx, name: string, strict: boolean): number | void | null {
+  const labels = remoteLabelsFor(ctx.repo, name);
+  if (labels.length > 1) fail("switch.many-remotes", 128, `fatal: '${name}' matched multiple (${labels.length}) remote tracking branches`);
+  if (!labels.length) return null;
+  checkNewName(name);
+  checkNoClash(ctx, name);
+  return go(ctx, { id: ctx.repo.refs[labels[0]], branch: name, label: name, created: true, named: true, strict, follow: labels[0] });
 }
 
 function detach(ctx: Ctx, rest: string[], strict: boolean): number | void {
@@ -108,10 +123,17 @@ function detach(ctx: Ctx, rest: string[], strict: boolean): number | void {
 }
 
 export function switchTo(ctx: Ctx, argv: string[]): number | void {
-  const a = parseArgs(argv, { "-c": "value", "--create": "value", "--detach": "flag", "-d": "flag" }, { "--create": "-c", "-d": "--detach" });
+  const a = parseArgs(argv, { "-c": "value", "--create": "value", "--detach": "flag", "-d": "flag", "--track": "flag", "-t": "flag" },
+    { "--create": "-c", "-d": "--detach", "-t": "--track" });
   const args = [...a.args, ...(a.paths ?? [])];
   const create = last(a.opts["-c"]);
   if (create !== undefined) return newBranch(ctx, create, args, true, (s) => `fatal: invalid reference: ${s}`);
+  // --track origin/main makes main, which follows origin/main.
+  if (a.opts["--track"]) {
+    const full = args.length === 1 ? startLabel(ctx, args[0]) : null;
+    if (!full) fail("sim.not-supported", 2, "Name one remote label to follow: git switch --track origin/main");
+    return newBranch(ctx, remoteOfLabel(ctx.repo, full!)!.branch, args, true, (s) => `fatal: invalid reference: ${s}`);
+  }
   if (a.opts["--detach"]) return detach(ctx, args, true);
   if (!args.length) fail("switch.missing", 128, "fatal: missing branch or commit argument");
   if (args.length > 1) fail("sim.not-supported", 2, "Give one branch to switch to: git switch <branch>");
@@ -122,6 +144,8 @@ export function switchTo(ctx: Ctx, argv: string[]): number | void {
     name = before;
   }
   if (has(ctx, name)) return go(ctx, { id: ctx.repo.refs[refOf(name)], branch: name, label: name, named: true, strict: true });
+  const made = fromRemote(ctx, name, true);
+  if (made !== null) return made;
   if ("id" in find(ctx, name)) fail("switch.need-branch", 128, `fatal: a branch is expected, got commit '${name}'`);
   fail("switch.bad-ref", 128, `fatal: invalid reference: ${name}`);
 }
@@ -188,6 +212,10 @@ export function checkout(ctx: Ctx, argv: string[]): number | void {
   if (first === "-" && args.length === 1) {
     // With nowhere to go back to, git reads the dash as a file name.
     first = previous(ctx) ?? first;
+  }
+  if (args.length === 1 && !has(ctx, first)) {
+    const made = fromRemote(ctx, first, false);
+    if (made !== null) return made;
   }
   const found = has(ctx, first) ? { id: ctx.repo.refs[refOf(first)] } : find(ctx, first);
   if (args.length === 1 && has(ctx, first)) return go(ctx, { id: ctx.repo.refs[refOf(first)], branch: first, label: first, named: true, strict: false });

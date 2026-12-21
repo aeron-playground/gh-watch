@@ -342,7 +342,7 @@ export type Handler = (ctx: Ctx, argv: string[]) => number | void;
 
 // Real git commands that the simulator does not have yet.
 const NOT_YET = new Set(["tag", "rm", "mv", "init", "bisect", "blame", "config", "clean", "worktree", "submodule", "grep", "describe", "gc",
-  "apply", "am", "format-patch", "notes", "shortlog", "rev-parse", "ls-files", "cat-file", "help", "version", "remote", "fetch", "pull", "push", "clone",
+  "apply", "am", "format-patch", "notes", "shortlog", "rev-parse", "ls-files", "cat-file", "help", "version", "fetch", "pull", "push", "clone",
   "stage", "difftool", "mergetool", "refs", "show-branch", "range-diff", "sparse-checkout", "archive", "bundle", "fsck", "prune", "maintenance",
   "whatchanged", "ls-tree", "show-ref", "rerere", "cherry", "gui", "svn"]);
 

@@ -17,7 +17,8 @@ const PROBE = [
   "fi", "echo @@@",
   "git cat-file --batch-all-objects --batch-check='%(objectname) %(objecttype)' | sed -n 's/ commit$//p'", "echo @@@",
   "git rev-list --all --reflog", "echo @@@",
-  "find . -path ./.git -prune -o -type d -empty -print | sed 's|^\\./||' | LC_ALL=C sort",
+  "find . -path ./.git -prune -o -type d -empty -print | sed 's|^\\./||' | LC_ALL=C sort", "echo @@@",
+  "git config --get-regexp '^(remote|branch)\\.'",
 ].join("\n");
 // A hosted repo: its labels and every commit it holds.
 const BARE = ["git for-each-ref --format='%(refname) %(objectname)'", "echo @@@",
@@ -35,7 +36,7 @@ function walk(dir, under = "") {
 }
 
 const list = (block) => block.split("\n").filter((l) => l !== "");
-const NONE = { head: "", refs: [], index: [], files: {}, dirs: [], status: [], op: "", stash: [], commits: { all: [], reach: [] } };
+const NONE = { head: "", refs: [], index: [], files: {}, dirs: [], status: [], op: "", stash: [], commits: { all: [], reach: [] }, config: [] };
 
 // The state of the real side, in the same shape as simState.
 export function realState(real) {
@@ -50,7 +51,8 @@ export function realState(real) {
   const cwd = real.cwd().replace(real.home, "/home/you");
   if (!existsSync(join(real.dir, ".git"))) return { cwd, hosted, ...NONE };
   const r = real.runIn(real.dir, PROBE);
-  const [head, refs, index, status, stash, op, commits, reach, dirs] = r.out.split("@@@\n");
+  const [head, refs, index, status, stash, op, commits, reach, dirs, config] = r.out.split("@@@\n");
+  const github = (l) => l.replaceAll(`file://${real.home}/gh/`, "https://github.com/");
   return {
     cwd, hosted,
     head: head.trim(),
@@ -62,6 +64,7 @@ export function realState(real) {
     op: (op ?? "").trim(),
     stash: list(stash),
     commits: { all: list(commits), reach: list(reach) },
+    config: list(config ?? "").map(github).sort(),
   };
 }
 
@@ -72,6 +75,14 @@ const labels = (repo) => {
   for (const [name, to] of Object.entries(repo.sym ?? {})) if (Object.hasOwn(repo.refs, to)) all[name] = repo.refs[to];
   return Object.keys(all).sort(bytes).map((name) => `${name} ${all[name]}`);
 };
+
+// Git's settings for remotes and what branches follow, as git config --get-regexp lists them.
+function configOf(repo) {
+  const lines = [];
+  for (const [name, url] of Object.entries(repo.remotes ?? {})) lines.push(`remote.${name}.url ${url}`, `remote.${name}.fetch +refs/heads/*:refs/remotes/${name}/*`);
+  for (const [branch, t] of Object.entries(repo.track ?? {})) lines.push(`branch.${branch}.remote ${t.remote}`, `branch.${branch}.merge ${t.merge}`);
+  return lines.sort();
+}
 
 export function simState(world) {
   const hosted = {};
@@ -100,6 +111,7 @@ export function simState(world) {
     op: work.op ? work.op.kind : "",
     stash: [...work.stash],
     commits: Object.keys(repo.commits).sort(),
+    config: configOf(repo),
   };
 }
 
@@ -120,7 +132,7 @@ export function compare(sim, real, where) {
   const theirs = new Set(real.refs.filter((l) => REMOTE_HEAD.test(l)).map((l) => l.split(" ")[0]));
   sim = { ...sim, refs: sim.refs.filter((l) => !REMOTE_HEAD.test(l) || theirs.has(l.split(" ")[0])) };
   const differs = (field, a, b) => new Error(`${where}: ${field} differs\n--- simulator\n${show(a)}\n--- real git\n${show(b)}`);
-  for (const field of ["cwd", "hosted", "head", "refs", "index", "files", "dirs", "status", "op", "stash", "commits"]) {
+  for (const field of ["cwd", "hosted", "head", "refs", "index", "files", "dirs", "status", "op", "stash", "commits", "config"]) {
     if (field === "commits") { const d = commitsMatch(sim.commits, real.commits); if (d) throw differs("commits", d, "(see the simulator side)"); continue; }
     if (field === "hosted") {
       const names = (o) => Object.keys(o).sort();

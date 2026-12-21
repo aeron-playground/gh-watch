@@ -65,7 +65,7 @@ function pickOne(ctx: Ctx, kind: PickKind, id: string): Step {
   const tree = indexTree(ctx);
   if (tree === commitAt(store, head).tree) {
     // Git hands this to "git commit", which finds nothing to commit.
-    statusBody(ctx);
+    statusBody(ctx, false, false);
     if (kind === "cherry-pick") for (const l of EMPTY_PICK) ctx.err(l);
     touch();
     return { stop: "empty" };

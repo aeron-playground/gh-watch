@@ -1,6 +1,7 @@
 import { fail, parseArgs, type Ctx } from "../cli.ts";
 import { blobText, filesAt } from "../objects.ts";
 import { headBranch, headId, indexTree, logHead, makeCommit, moveHead, short, statPicture } from "../refs.ts";
+import { shortLabel, trackOf } from "../track.ts";
 import { find, isAncestor, mergeBases } from "../revs.ts";
 import { cleanMessage } from "../text.ts";
 import { isPick } from "../ops.ts";
@@ -29,6 +30,12 @@ function mergeMessage(ctx: Ctx, word: string): string {
   const branch = headBranch(ctx.repo);
   const into = branch === "main" || branch === "master" ? "" : ` into ${branch ?? "HEAD"}`;
   return `Merge ${mergedName(ctx, word)}${into}\n`;
+}
+
+// Git uses the label the branch follows here. The simulator learns that with git pull.
+function notYetUpstream(ctx: Ctx, cmd: string): void {
+  const branch = headBranch(ctx.repo), t = branch ? trackOf(ctx.repo, branch) : null;
+  if (t) fail("sim.not-yet", 2, `The simulator does not have "git ${cmd}" with no branch yet. Name it: git ${cmd} ${shortLabel(t.label)}`);
 }
 
 export function merge(ctx: Ctx, argv: string[]): number | void {
@@ -79,6 +86,7 @@ export function merge(ctx: Ctx, argv: string[]): number | void {
   }
   const squash = a.opts["--squash"] === true;
   if (squash && ff === "no") fail("merge.bad-options", 128, "fatal: options '--squash' and '--no-ff.' cannot be used together");
+  if (!words.length) notYetUpstream(ctx, "merge");
   if (!words.length) fail("merge.no-remote", 128, headBranch(ctx.repo) ? "fatal: No remote for the current branch." : "fatal: No current branch.");
   if (words.length > 1) fail("sim.not-supported", 2, "The simulator merges one branch at a time: git merge <branch>");
   const word = words[0];

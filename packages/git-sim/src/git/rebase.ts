@@ -1,7 +1,8 @@
 import { fail, parseArgs, type Ctx } from "../cli.ts";
 import { EMPTY_TREE, commitAt, type Store } from "../objects.ts";
 import { isRebase, reportOp, type RebaseOp } from "../ops.ts";
-import { headId, indexTree, makeCommit, moveHead, setHead, setRef, short } from "../refs.ts";
+import { headBranch, headId, indexTree, makeCommit, moveHead, setHead, setRef, short } from "../refs.ts";
+import { shortLabel, trackOf } from "../track.ts";
 import { find, mergeBases, walk } from "../revs.ts";
 import { changes } from "../status.ts";
 import { firstLine, subjectOf } from "../text.ts";
@@ -25,6 +26,12 @@ const IN_PROGRESS = [
 ];
 
 const UNTRACKED = "A file that git does not track is in the way of this rebase. Move it away, then try again.";
+
+// Git uses the label the branch follows here. The simulator learns that with git pull.
+function notYetUpstream(ctx: Ctx, cmd: string): void {
+  const branch = headBranch(ctx.repo), t = branch ? trackOf(ctx.repo, branch) : null;
+  if (t) fail("sim.not-yet", 2, `The simulator does not have "git ${cmd}" with no branch yet. Name it: git ${cmd} ${shortLabel(t.label)}`);
+}
 
 // What git prints when "git rebase" has no word and the branch has no upstream to fall back on.
 function noUpstream(ctx: Ctx, branch: string | null): number {
@@ -179,6 +186,7 @@ function start(ctx: Ctx, words: string[], ontoWord: string | undefined): number 
   if (isRebase(op)) fail("rebase.in-progress", 128, ...IN_PROGRESS);
   if (words.length > 1) fail("sim.not-supported", 2, `The simulator rebases the branch you are on. Switch first: git switch ${words[1]}, then git rebase ${words[0]}`);
   const branch = ctx.repo.head.startsWith("refs/heads/") ? ctx.repo.head : null;
+  if (!words.length) notYetUpstream(ctx, "rebase");
   if (!words.length) return noUpstream(ctx, branch);
   const up = find(ctx, words[0]);
   if (!("id" in up)) fail("rebase.bad-upstream", 128, `fatal: invalid upstream '${words[0]}'`);

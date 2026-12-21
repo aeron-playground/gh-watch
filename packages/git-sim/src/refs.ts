@@ -8,6 +8,12 @@ export function headBranch(repo: Repo): string | null {
   return repo.head.startsWith("refs/heads/") ? repo.head.slice(11) : null;
 }
 
+// The id a label leads to, through a symbolic label like refs/remotes/origin/HEAD.
+export function labelId(repo: Repo, full: string): string | undefined {
+  const to = repo.sym && Object.hasOwn(repo.sym, full) ? repo.sym[full] : full;
+  return Object.hasOwn(repo.refs, to) ? repo.refs[to] : undefined;
+}
+
 export function headId(repo: Repo): string {
   return repo.head.startsWith("refs/") ? repo.refs[repo.head] : repo.head;
 }
