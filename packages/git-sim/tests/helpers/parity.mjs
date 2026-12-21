@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { execFileSync } from "node:child_process";
 import * as sim from "./sim.mjs";
 import { SEED } from "./seed.mjs";
 import { openReal } from "./real.mjs";
@@ -14,6 +15,12 @@ export const sub = (path, from, to) => (w) => {
 };
 // Resolves every conflict in a file by keeping one side, or both.
 export const take = (path, side) => (w) => edit(path, sim.pickSide(w.repos[w.me].work.files[path], side));
+// The scripts copy git 2.56's words. Another git still gets its state and exit codes checked.
+export const textChecked = (version) => /^git version 2\.56(\.|$)/.test(version);
+const GIT = execFileSync("git", ["--version"], { encoding: "utf8" }).trim();
+const CHECK_TEXT = textChecked(GIT);
+if (!CHECK_TEXT) console.warn(`parity: ${GIT} is not git 2.56, so only state and exit codes are compared`);
+
 // Compare state and exit code for this input, but not the text.
 export const stateOnly = (input) => ({ stateOnly: input });
 
@@ -61,7 +68,7 @@ export function step(world, real, raw, where, opts = {}) {
   }
   compare(simState(world), realState(real), at);
   const level = (sim.TEXT_LEVEL && sim.TEXT_LEVEL[input.trim().split(/\s+/)[1]]) || "exact";
-  if (quiet || opts.text === false || level !== "exact") return true;
+  if (quiet || opts.text === false || level !== "exact" || !CHECK_TEXT) return true;
   // Git prints the real temp folder. The simulator has one made-up folder.
   const here = (s) => s.replaceAll(real.dir, "/home/you/lumen");
   sameText(at, "stdout", trimEnd(linesOf(result, "out")), trimEnd(here(git.out)));

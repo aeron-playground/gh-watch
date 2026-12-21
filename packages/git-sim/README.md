@@ -23,7 +23,7 @@ Each command changes a plain JSON world: commits, branches, HEAD, the index, the
 - **Invariants.** `tests/invariants.test.mjs` runs 20,000 random commands, some of them nonsense, in the simulator alone. The world must stay whole, and every event must match what changed.
 - **Speed and size.** With 200 commits, a command and the board view take under 5 ms. The engine has a size limit after minify and gzip.
 
-Run `pnpm build` and then `pnpm test`. The tests need git 2.40 or newer.
+Run `pnpm build` and then `pnpm test`. The tests need git 2.40 or newer. The scripts copy the exact words of git 2.56, so with any other version they check state and exit codes only, and say so once.
 
 ## Known differences
 

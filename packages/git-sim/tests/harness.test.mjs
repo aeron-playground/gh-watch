@@ -4,7 +4,7 @@ import { createWorld, act, changes } from "./helpers/sim.mjs";
 import { SEED } from "./helpers/seed.mjs";
 import { openReal } from "./helpers/real.mjs";
 import { compare, simState, realState } from "./helpers/state.mjs";
-import { step, edit } from "./helpers/parity.mjs";
+import { step, edit, textChecked } from "./helpers/parity.mjs";
 
 test("compare names the field that differs", () => {
   const a = { head: "refs/heads/main", refs: ["refs/heads/main abc"], index: [], files: { "a.txt": "a\n" }, status: [], op: "", stash: [] };
@@ -54,4 +54,9 @@ test("a refused input never reaches the real side", () => {
     assert.equal(step(w, real, edit("my file.txt", "x\n"), "refused"), false);
     assert.deepEqual(realState(real).status, []);
   } finally { real.close(); }
+});
+
+test("text is compared only with the git the scripts were written against", () => {
+  for (const v of ["git version 2.56.1", "git version 2.56.0", "git version 2.56.1.windows.1"]) assert.equal(textChecked(v), true, v);
+  for (const v of ["git version 2.57.0", "git version 2.5.6", "git version 2.560.1", ""]) assert.equal(textChecked(v), false, v);
 });
