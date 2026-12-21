@@ -26,6 +26,7 @@ export type Event =
   | { type: "stash"; repo: string; dir: "save" | "back"; id: string }
   | { type: "transfer"; from: string; to: string; ids: string[] } // commits copied between places, oldest first
   | { type: "place"; repo: string; how: "fork" | "clone" }
+  | { type: "rejected"; repo: string; to: string; refs: string[]; reason: "non-fast-forward" | "fetch-first" | "stale" | "no-rights" }
   | { type: "cwd"; from: string; to: string }
   | { type: "clear" };
 export interface Result { lines: Line[]; events: Event[]; code: number; err?: ErrCode }
@@ -351,7 +352,7 @@ const TOP_GIT: Record<string, TopHandler> = { clone };
 
 // Real git commands that the simulator does not have yet.
 const NOT_YET = new Set(["tag", "rm", "mv", "init", "bisect", "blame", "config", "clean", "worktree", "submodule", "grep", "describe", "gc",
-  "apply", "am", "format-patch", "notes", "shortlog", "rev-parse", "ls-files", "cat-file", "help", "version", "fetch", "pull", "push",
+  "apply", "am", "format-patch", "notes", "shortlog", "rev-parse", "ls-files", "cat-file", "help", "version", "fetch", "pull",
   "stage", "difftool", "mergetool", "refs", "show-branch", "range-diff", "sparse-checkout", "archive", "bundle", "fsck", "prune", "maintenance",
   "whatchanged", "ls-tree", "show-ref", "rerere", "cherry", "gui", "svn"]);
 

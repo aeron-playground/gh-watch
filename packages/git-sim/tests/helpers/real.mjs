@@ -25,6 +25,7 @@ export function openReal(scenario) {
   const env = (who, clock) => ({
     PATH: process.env.PATH, HOME: home, XDG_CONFIG_HOME: home, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: join(own, "gitconfig"),
     LC_ALL: "C", TZ: "UTC", GIT_EDITOR: "true", GIT_PAGER: "cat", GIT_TERMINAL_PROMPT: "0",
+    GIT_ALLOW_PROTOCOL: "file", // real git here may reach only local files, never the network
     GIT_CEILING_DIRECTORIES: dirname(home), // the search for .git stops here, not at the temp disk's edge
     GIT_AUTHOR_NAME: who.name, GIT_AUTHOR_EMAIL: who.email, GIT_COMMITTER_NAME: who.name, GIT_COMMITTER_EMAIL: who.email,
     GIT_AUTHOR_DATE: `${clock} +0000`, GIT_COMMITTER_DATE: `${clock} +0000`,
