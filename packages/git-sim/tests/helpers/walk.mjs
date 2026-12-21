@@ -1,5 +1,5 @@
-import { headId, isAncestor, pickSide } from "./sim.mjs";
-import { YOU, MIRA, JONAS } from "./seed.mjs";
+import { blobText, filesAt, headId, isAncestor, pickSide } from "./sim.mjs";
+import { YOU, MIRA, JONAS, PEOPLE } from "./seed.mjs";
 import { step } from "./parity.mjs";
 import { openReal } from "./real.mjs";
 import { compare, realState, simState } from "./state.mjs";
@@ -21,7 +21,7 @@ const WORDS = ["apple", "brook", "cedar", "delta", "ember", "fjord", "grove", "h
 const twelve = (tag) => WORDS.map((w, i) => `${tag} ${w} ${i + 1}`).join("\n") + "\n";
 
 // The walk's own project: three files of 12 unique lines, made in three commits.
-export const WALK_SEED = { user: YOU, seed: [
+export const WALK_SEED = { user: YOU, start: "cloned", people: PEOPLE, maintainer: "mira", seed: [ // your fork, cloned, upstream fetched
   { by: MIRA, message: "Start the notes", files: { "notes.txt": twelve("note") } },
   { by: JONAS, message: "Add the app", files: { "app/main.txt": twelve("main") } },
   { by: MIRA, message: "Write the plan", files: { "plan.txt": twelve("plan") } },
@@ -71,19 +71,29 @@ function rev(r, f) {
 const branchName = (r, f) => (r.int(20) === 0 ? "nope" : r.int(4) < 3 ? r.pick(f.branches) : r.pick(BRANCHES));
 const path = (r, f) => (r.int(20) === 0 ? "nope.txt" : r.pick(f.paths));
 
-// A change to one line: replaced, added after it, or removed. The new line is unique in the walk.
-function lineEdit(r, w, f, n) {
-  const clear = f.files.filter((p) => !f.marked.includes(p));
-  if (!clear.length) return { type: "edit", path: `new${n}.txt`, text: `new file ${n}\n` };
-  const p = r.pick(clear);
-  const all = lines(f.work.files[p]);
-  const fresh = `${r.pick(WORDS)} line ${n}`;
-  if (!all.length) return { type: "edit", path: p, text: fresh + "\n" };
+// A change to one line of a text: replaced, added after it, or removed. The new line is unique in the walk.
+function changeLine(r, text, n, tag = "line") {
+  const all = lines(text);
+  const fresh = `${r.pick(WORDS)} ${tag} ${n}`;
+  if (!all.length) return fresh + "\n";
   const i = r.int(all.length), k = r.int(10);
   if (k < 6) all[i] = fresh;
   else if (k < 8 || all.length < 4) all.splice(i + 1, 0, fresh);
   else all.splice(i, 1);
-  return { type: "edit", path: p, text: all.join("\n") + "\n" };
+  return all.join("\n") + "\n";
+}
+
+function lineEdit(r, w, f, n) {
+  const clear = f.files.filter((p) => !f.marked.includes(p));
+  if (!clear.length) return { type: "edit", path: `new${n}.txt`, text: `new file ${n}\n` };
+  const p = r.pick(clear);
+  return { type: "edit", path: p, text: changeLine(r, f.work.files[p], n) };
+}
+
+// Jonas pushes a clear line edit to the original's main, as a teammate would.
+function teammate(r, w, n) {
+  const files = filesAt(w.objects, w.repos["lumen-dev/lumen"].refs["refs/heads/main"]), p = r.pick(Object.keys(files).sort());
+  return { type: "push", by: "jonas", repo: "lumen-dev/lumen", branch: "main", message: `Team change ${n}`, files: { [p]: changeLine(r, blobText(w.objects, files[p]), n, "team") } };
 }
 
 const message = (n) => `"Change ${n}"`;
@@ -133,6 +143,11 @@ const MOVES = [
   }],
   [10, (f) => f.conflicted.length || f.marked.length, (r, w, f) => resolve(r, f)],
   [3, () => true, (r) => r.pick(["git status", "git log --oneline", "git diff"])],
+  [3, () => true, (r) => `git fetch ${r.pick(["", "origin", "upstream", "--all", "--prune", "upstream --prune"])}`.trim()],
+  [3, (f) => !f.op, clean((r) => `git pull ${r.pick(["", "--rebase ", "--rebase ", "--no-rebase ", "--no-rebase ", "--ff-only "])}${r.pick(["", "upstream main", "upstream main", "origin main"])}`.trim())],
+  [4, () => true, (r, w, f) => r.pick(["git push", "git push", `git push -u origin ${r.pick(f.branches)}`, `git push -u origin ${r.pick(f.branches)}`,
+    "git push --force-with-lease", "git push --force", `git push origin --delete ${branchName(r, f)}`])],
+  [2, () => true, (r, w, f, n) => teammate(r, w, n)],
 ];
 
 // The next random input for this world: a command line or an edit.

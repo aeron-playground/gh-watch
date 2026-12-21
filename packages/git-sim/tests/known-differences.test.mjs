@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { act, exec } from "./helpers/sim.mjs";
-import { fresh, text, SETUP } from "./helpers/seed.mjs";
+import { act, createWorld, exec } from "./helpers/sim.mjs";
+import { CLONED, GITHUB, MIRA, fresh, text, SETUP } from "./helpers/seed.mjs";
 import { world, edit, rm, take } from "./helpers/parity.mjs";
 import { typo, tinyAfterTypo, port, guide, c, clash } from "./helpers/steps.mjs";
 
@@ -117,6 +117,39 @@ const PINNED = {
     const before = JSON.stringify(w.repos);
     assert.equal(exec(w, "git rebase main").err, "sim.not-supported");
     assert.equal(JSON.stringify(w.repos), before);
+  },
+  "Git runs in the top folder only.": () => {
+    const w = createWorld(CLONED);
+    assert.equal(exec(w, "cd src").err, "sim.not-supported");
+    assert.equal(w.cwd, "/home/you/lumen");
+  },
+  "Pretend gh.": () => {
+    const w = createWorld(GITHUB), original = w.repos["lumen-dev/lumen"];
+    original.refs["refs/heads/dev"] = original.refs["refs/heads/main"]; // a second branch on the original
+    exec(w, "gh repo fork lumen-dev/lumen");
+    assert.deepEqual(Object.keys(w.repos["you/lumen"].refs).sort(), ["refs/heads/dev", "refs/heads/main"]);
+    assert.equal(exec(createWorld(CLONED), "gh repo sync").err, "sim.not-supported");
+  },
+  "Few `remote:` lines.": () => {
+    const made = ["git switch -c fix", typo, c("Fix a typo")];
+    assert.match(said(world(made, CLONED), "git push -u origin fix"), /^remote: Create a pull request for 'fix' on GitHub by visiting:$/m);
+    assert.doesNotMatch(said(world([...made, "git push -u origin fix", port, c("Port")], CLONED), "git push"), /remote:/);
+  },
+  "One folder name.": () => {
+    assert.equal(exec(world(["gh repo fork lumen-dev/lumen"], GITHUB), "git clone https://github.com/you/lumen.git mine").err, "sim.not-supported");
+  },
+  "No keys or sign-in.": () => {
+    assert.equal(exec(world(["gh repo fork lumen-dev/lumen"], GITHUB), "git clone git@github.com:you/lumen.git").code, 0);
+  },
+  "Merges on GitHub.": () => {
+    const w = world(["git switch -c fix", typo, c("Fix a typo"), "git push -u origin fix", "gh pr create --fill", { type: "merge-pr", pr: 1, by: "mira", how: "merge" }], CLONED);
+    assert.equal(w.objects[w.repos["lumen-dev/lumen"].refs["refs/heads/main"]].committer.name, MIRA.name);
+  },
+  "pull --rebase uses the merge base.": () => {
+    const rewound = ["git push", "--force", "origin", "HEAD~2:main"].join(" "); // origin's main goes back two commits
+    const w = world([typo, c("Fix a typo"), "git push origin main", port, c("Port"), rewound], CLONED);
+    assert.equal(exec(w, "git pull --rebase").code, 0);
+    assert.match(said(w, "git log --oneline -2"), /Fix a typo/); // git leaves this commit out: the label's reflog shows it was dropped upstream
   },
 };
 

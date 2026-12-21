@@ -34,7 +34,8 @@ function checkEvents(before, events, w) {
       if (e.type === "head") { assert.equal(e.from, head); head = e.to; }
     }
     assert.deepEqual(refs, repo.refs); assert.equal(head, repo.head);
-    const made = events.filter((e) => e.type === "commit" && e.repo === name).map((e) => e.id).sort(); // exactly the new commits
+    const brought = events.filter((e) => e.type === "transfer" && e.to === name).flatMap((e) => e.ids); // a transfer shows the commits it brought
+    const made = [...events.filter((e) => e.type === "commit" && e.repo === name).map((e) => e.id), ...brought].sort(); // exactly the new commits
     assert.deepEqual(made, Object.keys(repo.commits).filter((id) => !Object.hasOwn(was.commits, id)).sort());
   }
 }

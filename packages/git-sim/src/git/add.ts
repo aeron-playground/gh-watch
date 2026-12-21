@@ -1,6 +1,6 @@
 import { fail, parseArgs, type Ctx } from "../cli.ts";
 import { blobText, filesAt, putBlob } from "../objects.ts";
-import { matchPaths } from "../paths.ts";
+import { isTop, matchPaths } from "../paths.ts";
 import { headId } from "../refs.ts";
 
 // Puts the working version of one path into the index. A missing file is staged as a deletion.
@@ -18,7 +18,7 @@ export function add(ctx: Ctx, argv: string[]): void {
   const picked = new Set<string>(specs.length ? [] : known);
   for (const spec of specs) {
     const hit = matchPaths(spec, known);
-    if (!hit.length) fail("add.no-match", 128, `fatal: pathspec '${spec}' did not match any files`);
+    if (!hit.length && !isTop(spec)) fail("add.no-match", 128, `fatal: pathspec '${spec}' did not match any files`); // the top folder always exists
     for (const p of hit) picked.add(p);
   }
   for (const p of picked) stage(ctx, p);

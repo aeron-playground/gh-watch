@@ -1,0 +1,252 @@
+import { nearest, parseLine, type Line, type Result, type Span } from "./cli.ts";
+import type { ErrCode } from "./errors.ts";
+import { inProject, laptopOf } from "./places.ts";
+import { headBranch } from "./refs.ts";
+import { SHELL_COMMANDS } from "./shell.ts";
+import { FORK, ORIGINAL, type World } from "./world.ts";
+
+// What a hint can read: the world after the command, the line's words, and names made from both.
+interface At { w: World; words: string[]; args: string[]; r: Result; br: string; file: string; said: string; up: string }
+type Hint = string | ((a: At) => string);
+
+const stash = (verb: string) => `Your changes are in the way. Commit them, or \`git stash\` them, then ${verb} again.`;
+const CONFLICTS = "Fix the conflicts first. `git status` lists the files left.";
+const busy = (k: string) => `A ${k} is still going. \`git ${k} --continue\` finishes it, \`git ${k} --abort\` stops it.`;
+const idle = (k: string) => `No ${k} is going on, so there is nothing to finish or stop.`;
+const NO_NAME = "Git cannot find that name. `git branch -a` lists the branches, `git log --oneline` the commits.";
+const NO_FILE = "No file has that name. `git status` lists the files that changed.";
+const ONE = "Those options do not go together. Use one at a time.";
+const STUCK = "A file is in the way, and git will not lose it. `git status` shows what is there.";
+const BRANCH_NAME = "Use letters, numbers and dashes, like `git switch -c fix-typo`.";
+const NOTE = "The note above says what works here. `help` lists what the simulator knows.";
+const CODE = "One part of the line came from a web page. Type it again by hand.";
+
+// Where the learner's project is, or how to get one.
+function getIn(a: At): string {
+  if (laptopOf(a.w)) return "Your project is in the folder lumen. Go in with `cd lumen`."; // cd never enters a subfolder, so this is home
+  if (a.w.repos[FORK]) return "You have no copy on this computer yet. Get one with `gh repo clone you/lumen`.";
+  if (a.w.repos[ORIGINAL]) return "Make your own copy first: `gh repo fork lumen-dev/lumen --clone` forks it and clones it.";
+  return "This world has no project yet.";
+}
+// Inside a project that is not on GitHub: how to give gh one.
+function noGitHub(a: At): string {
+  if (!inProject(a.w)) return getIn(a);
+  if (a.w.repos[FORK]) return "Point this project at your fork: `git remote add origin https://github.com/you/lumen.git`.";
+  if (a.w.repos[ORIGINAL]) return "Fork the project on GitHub first: `gh repo fork lumen-dev/lumen`.";
+  return "This project is only on your laptop, so gh has nothing to work with.";
+}
+// Where to push when GitHub refused: a remote at your fork, or how to make one.
+function ownCopy(a: At): string {
+  const remotes = laptopOf(a.w)?.remotes ?? {};
+  const mine = Object.keys(remotes).find((r) => remotes[r].includes(FORK));
+  if (mine) return `You can only push to your own fork. Push there: \`git push ${mine} ${a.br}\`.`;
+  if (!a.w.repos[FORK]) return "You can only push to your own copy. Make one with `gh repo fork`.";
+  return `Add your fork as a remote: \`git remote add fork https://github.com/you/lumen.git\`, then \`git push -u fork ${a.br}\`.`;
+}
+// How to stop what is going on: the merge, rebase or pick that is in the way.
+const stop = (a: At) => {
+  const k = laptopOf(a.w)?.work?.op?.kind ?? "merge";
+  return `Fix the conflicts, or stop with \`git ${k === "revert" ? "merge" : k} --abort\`.`;
+};
+const finish = (op: string, then: string) => (a: At) => `Fix ${a.file}, then \`git add ${a.file}\` and \`git ${then}\`. \`git ${op} --abort\` undoes it all.`;
+const pushTo = (a: At) => `\`git push -u origin ${a.br}\` sends it and remembers where it goes.`;
+const pullWith = (flag: string) => (a: At) => `\`git pull ${flag}${a.args.length ? " " + a.args.join(" ") : ""}\``;
+
+// Built on first use: a table made when the file loads would end up in the page's start code.
+const table = (): Record<ErrCode, Hint> => ({
+  "shell.no-such-file": (a) => (a.words[0] === "cd" && !laptopOf(a.w) ? getIn(a) : "Nothing here has that name. `ls` shows what is here."),
+  "shell.is-a-folder": "That is a folder, not a file. `ls` shows the files here.",
+  "shell.not-a-folder": "That is a file, not a folder. `ls` shows the folders here.",
+  "shell.exists": "Something with that name is here already. Pick another name.",
+  "shell.too-many-args": "Give it one name at a time.",
+  "shell.ls-missing": "Nothing here has that name. `ls` shows what is here.",
+  "sim.crash": "This is the simulator's fault, not yours. Nothing changed, so try another way.",
+  "clone.exists": "You have a folder called lumen already. Go in with `cd lumen`.",
+  "clone.not-found": (a) => a.w.repos[FORK] ? "Check the address. Your fork is `git clone https://github.com/you/lumen.git`." : "Check the address. Or fork and clone in one go: `gh repo fork lumen-dev/lumen --clone`.",
+  "fetch.no-remote-ref": "That branch is not on the remote. `git branch -r` lists the ones you know.",
+  "fetch.some-failed": "The other remotes were fetched. `git remote -v` shows the address that failed.",
+  "pull.detached": "You are on no branch. `git switch main` first, then pull again.",
+  "pull.dirty": "Put your changes away with `git stash`. Pull, then get them back with `git stash pop`.",
+  "pull.diverged": (a) => `Both sides have new commits. Choose how to join them: ${pullWith("--rebase")(a)} or ${pullWith("--no-rebase")(a)}.`,
+  "pull.fetch-failed": "The fetch failed, so nothing came in. `git remote -v` shows your remotes.",
+  "pull.gone": "That branch is gone from GitHub. `git branch --unset-upstream` stops following it.",
+  "pull.no-branch": (a) => `Name the branch too, like \`git pull ${a.args[0] ?? a.up} main\`.`,
+  "pull.no-tracking": (a) => `Your branch follows nothing yet. Name what to pull, like \`git pull ${a.up} main\`.`,
+  "pull.not-ff": (a) => `Both sides changed, so it cannot fast-forward. ${pullWith("--rebase")(a)} puts your commits on top.`,
+  "pull.unmerged": CONFLICTS,
+  "push.bad-dst": (a) => `Git needs a branch to push here. Push one of yours, like \`git push origin ${a.br}\`.`,
+  "push.bad-src": "You have no branch or commit with that name. `git branch` lists your branches.",
+  "push.detached": "You are on no branch. `git switch -c my-work` makes one here that you can push.",
+  "push.no-destination": (a) => a.w.repos[FORK] ? "This project has no remote yet. Add one: `git remote add origin https://github.com/you/lumen.git`." : "Make a copy on GitHub first: `gh repo fork lumen-dev/lumen`.",
+  "push.no-upstream": pushTo,
+  "push.other-name": (a) => `Your branch follows a branch with another name. Say where: \`git push origin ${a.br}\`.`,
+  "push.no-remote-ref": "That branch is not on the remote, so there is nothing to delete. `git branch -r` lists the ones that are.",
+  "push.rejected": (a) => {
+    const e = a.r.events.find((x) => x.type === "rejected");
+    const reason = e && e.type === "rejected" ? e.reason : "fetch-first";
+    if (reason === "stale") return "Someone pushed since your last fetch. Run `git fetch` and look before you push again.";
+    if (reason === "non-fast-forward") return `If you rewrote ${a.br} on purpose, \`git push --force-with-lease\` replaces it. If not, \`git pull --rebase\` first.`;
+    return "GitHub has commits you do not have yet. `git pull --rebase` brings them in, then push again.";
+  },
+  "remote.no-rights": ownCopy,
+  "remote.not-a-repo": "No remote has that name. `git remote -v` lists yours.",
+  "remote.not-found": "No project on GitHub has that address. `git remote -v` shows the addresses you added.",
+  "gh.detached": "`git branch` lists your branches. Switch to the one you pushed.",
+  "gh.need-method": (a) => `Say how to merge, like \`gh pr merge ${a.args.find((x) => /^\d+$/.test(x)) ?? 1} --merge\`. Or use --squash or --rebase.`,
+  "gh.need-title": "Let gh take them from your commits: `gh pr create --fill`.",
+  "gh.not-fork": "Sync your fork, not the original: `gh repo sync you/lumen`.",
+  "gh.not-mergeable": (a) => `Bring main into your branch with \`git pull --rebase ${a.up} main\`. Fix the conflicts, then push.`,
+  "gh.diverged": "Your fork has commits that the original lacks. `gh repo sync you/lumen --force` throws them away.",
+  "gh.pr-not-open": "That pull request is finished. `gh pr list` shows the open ones.",
+  "gh.no-branch": "Its branch was deleted, so there is nothing to check out. `gh pr list` shows the open ones.",
+  "gh.no-commits": "Your branch has nothing new yet. Commit and push a change, then try again.",
+  "gh.no-pr": "`gh pr list` shows the open pull requests. Open one with `gh pr create --fill`.",
+  "gh.no-repo": noGitHub,
+  "gh.not-pushed": (a) => `Push your branch first: \`git push -u origin ${a.br}\`.`,
+  "gh.on-base": "Make a branch for your change first, like `git switch -c fix-typo`.",
+  "gh.pr-exists": "A branch has one pull request. New commits you push join it: `gh pr view` shows it.",
+  "gh.not-found": "The project in this world is lumen-dev/lumen. Once you fork it, yours is you/lumen.",
+  "gh.unknown": (a) => { // gh's own words name the closest word, and "for gh pr" says which word was wrong
+    const t = a.said.match(/\n\t(\S+)/), at = /for "gh \w+"/.test(a.said) ? 2 : 1;
+    return t ? `Did you mean \`${[...a.words.slice(0, at), t[1], ...a.words.slice(at + 1)].join(" ")}\`?` : "Pretend gh knows repo, pr and auth, like `gh pr list`.";
+  },
+  "sim.bad-action": "The page sent something the simulator does not know. Reload the lesson if it happens again.",
+  "sim.bad-path": "Use a plain file name inside the project, like notes.txt.",
+  "sim.path-is-folder": "That is a folder. Pick a file inside it.",
+  "sim.file-too-big": "The simulator keeps files small. Make this one shorter.",
+  "sim.too-many-files": "The simulator holds a small project. Remove a file before you add more.",
+  "sim.no-such-file": "`ls` shows the files that are here.",
+  "sim.unknown-command": (a) => { const n = nearest(a.words[0] ?? "", ["git", "gh", ...Object.keys(SHELL_COMMANDS)]); return n.length ? `Did you mean \`${[n[0], ...a.words.slice(1)].join(" ")}\`?` : "`help` lists the commands the simulator knows."; },
+  "sim.not-yet": "`help` lists the commands the simulator has today.",
+  "sim.unknown-flag": "The simulator knows the common options only. Try the command without that one.",
+  "sim.unclosed-quote": "Close the quote. Every \" or ' needs a partner.",
+  "sim.curly-quotes": "Type straight quotes \" or ' instead. Curly ones come from copying a web page.",
+  "sim.odd-space": CODE,
+  "sim.odd-dash": CODE,
+  "sim.not-supported": NOTE,
+  "sim.too-long": "Make the line shorter.",
+  "sim.no-editor": "The message goes on the line, like `git commit -m \"Fix a typo\"`.",
+  "sim.editor": "Click a file in the Files panel to change it.",
+  "sim.bad-branch-name": BRANCH_NAME,
+  "git.unknown-command": (a) => { const t = a.said.match(/\n\t(\S+)/); return t ? `Did you mean \`git ${[t[1], ...a.words.slice(2)].join(" ")}\`?` : "`help` lists the git commands the simulator knows."; },
+  "git.flag-needs-value": "That option needs a value right after it.",
+  "add.no-match": NO_FILE,
+  "restore.no-paths": (a) => `Name the files to restore, like \`git restore ${a.file}\`.`,
+  "restore.no-match": NO_FILE,
+  "restore.unmerged": (a) => `${a.file} is in a conflict. Fix it, then \`git add ${a.file}\`.`,
+  "git.bad-revision": NO_NAME,
+  "git.ambiguous-argument": NO_NAME,
+  "git.no-upstream": (a) => laptopOf(a.w)?.remotes?.origin ? pushTo(a) : "Your branch follows nothing, and there is no remote yet.",
+  "git.not-a-number": "Give a number there, like `git log -3`.",
+  "git.no-repo": getIn,
+  "branch.bad-name": BRANCH_NAME,
+  "branch.bad-upstream": "Follow a remote label, like `git branch -u origin/main`.",
+  "branch.detached": "You are on no branch. `git switch -c my-work` makes one here.",
+  "branch.missing": "`git branch` lists the branches you have.",
+  "branch.no-upstream": "That branch follows nothing. `git branch -u origin/main` makes it follow origin/main.",
+  "branch.exists": (a) => `That name is taken. Switch to it with \`git switch ${a.said.match(/'([^']+)'/)?.[1] ?? "main"}\`, or pick another name.`,
+  "branch.not-found": "`git branch` lists your branches. Check the spelling.",
+  "branch.no-such-branch": "`git branch` lists your branches. Check the spelling.",
+  "branch.current": (a) => `You cannot delete the branch you are on. Switch away first, like \`git switch ${a.br === "main" ? "-c other" : "main"}\`.`,
+  "branch.in-use": (a) => `That is the branch you are on. Switch away first, like \`git switch ${a.br === "main" ? "-c other" : "main"}\`.`,
+  "branch.not-merged": (a) => { const b = a.said.match(/'([^']+)'/)?.[1] ?? a.br; return `Its commits are on no other branch. \`git branch -D ${b}\` deletes it anyway, and they are lost.`; },
+  "branch.name-required": "Name the branch, like `git branch -u origin/main main`.",
+  "branch.ref-clash": "A branch name cannot sit inside another branch's name. Pick another name.",
+  "branch.bad-start": NO_NAME,
+  "branch.no-current": "You are on no branch, so name the one you mean.",
+  "switch.blocked": stash("switch"),
+  "switch.need-branch": (a) => `That is a commit, not a branch. \`git switch --detach ${a.args[0] ?? "HEAD"}\` goes there anyway.`,
+  "switch.bad-ref": "No branch has that name. `git branch -a` lists them all.",
+  "switch.many-remotes": (a) => `Two remotes have that branch. Say which: \`git switch --track origin/${a.args[0] ?? "main"}\`.`,
+  "switch.missing": "Name a branch, like `git switch main`.",
+  "checkout.no-match": NO_FILE,
+  "checkout.unmerged": (a) => `${a.file} is in a conflict. Fix it, then \`git add ${a.file}\`.`,
+  "remote.bad-name": "Use a plain word for a remote, like origin or upstream.",
+  "remote.exists": "That remote is here already. `git remote -v` shows where it points.",
+  "remote.missing": "No remote has that name. `git remote -v` lists yours.",
+  "reset.paths-with-mode": (a) => `With file names, leave out --hard and --soft, like \`git restore --staged ${a.file}\`.`,
+  "commit.nothing": (a) => `Stage a change first, like \`git add ${a.file}\`. \`git status\` shows what changed.`,
+  "commit.amend-empty": "That would leave the commit with no change. `git log --oneline -3` shows your commits.",
+  "commit.empty-message": "Write a message between the quotes, like `git commit -m \"Fix a typo\"`.",
+  "commit.unmerged": (a) => `Fix ${a.file}, then \`git add ${a.file}\` before you commit.`,
+  "commit.amend-in-merge": "Finish the merge with `git commit`, or stop it with `git merge --abort`.",
+  "commit.paths-with-all": "Use -a or file names, not both. `git commit -am \"Fix a typo\"` takes every change.",
+  "commit.partial-in-merge": "A merge commits every file at once. `git add` what you fixed, then `git commit` with no names.",
+  "commit.no-match": NO_FILE,
+  "commit.amend-in-pick": "Finish the cherry-pick first: `git cherry-pick --continue`.",
+  "merge.conflict": finish("merge", "commit"),
+  "merge.blocked": stash("merge"),
+  "merge.failed": stash("merge"),
+  "merge.unmerged": CONFLICTS,
+  "merge.in-progress": busy("merge"),
+  "merge.no-merge": idle("merge"),
+  "merge.undo-blocked": STUCK,
+  "merge.bad-options": ONE,
+  "merge.no-remote": "Name what to merge, like `git merge origin/main`.",
+  "merge.bad-name": "Git cannot find that name. `git branch -a` lists what you can merge.",
+  "merge.not-ff": "Both sides changed, so it cannot fast-forward. Leave out --ff-only to make a merge commit.",
+  "merge.unrelated": "These two histories share no commit, so the simulator cannot join them.",
+  "switch.in-progress": stop,
+  "switch.unmerged": stop,
+  "reset.in-merge": "Stop the merge with `git merge --abort` first.",
+  "merge.in-pick": busy("cherry-pick"),
+  "pick.conflict": finish("cherry-pick", "cherry-pick --continue"),
+  "pick.empty": "That change is here already. `git cherry-pick --skip` moves on.",
+  "pick.dirty": stash("cherry-pick"),
+  "pick.unmerged": CONFLICTS,
+  "pick.merge-commit": "That is a merge commit. Pick one of the commits it joined instead.",
+  "pick.blocked": stash("cherry-pick"),
+  "pick.in-progress": busy("cherry-pick"),
+  "pick.none": idle("cherry-pick"),
+  "pick.nothing-to-skip": idle("cherry-pick"),
+  "pick.wrong-kind": "Something else is going on. `git status` says what.",
+  "pick.undo-blocked": STUCK,
+  "pick.bad-options": ONE,
+  "branch.rebasing": busy("rebase"),
+  "rebase.conflict": finish("rebase", "rebase --continue"),
+  "rebase.no-upstream": "Name what to rebase onto, like `git rebase main`.",
+  "rebase.dirty": stash("rebase"),
+  "rebase.unresolved": CONFLICTS,
+  "rebase.blocked": stash("rebase"),
+  "rebase.branch-moved": "Your branch moved during the rebase. `git rebase --abort` goes back to where you began.",
+  "rebase.none": idle("rebase"),
+  "rebase.in-progress": busy("rebase"),
+  "rebase.bad-upstream": NO_NAME,
+  "rebase.bad-onto": NO_NAME,
+  "rebase.bad-options": ONE,
+  "rebase.abort-blocked": STUCK,
+  "rebase.skip-blocked": STUCK,
+  "stash.unmerged": CONFLICTS,
+  "stash.push-unmerged": CONFLICTS,
+  "stash.apply-unmerged": CONFLICTS,
+  "stash.conflict": (a) => `Fix ${a.file}, then \`git add ${a.file}\`. The stash is kept until you \`git stash drop\` it.`,
+  "stash.blocked": "Your changes are in the way. Commit them first.",
+  "stash.none": "You have no stash. `git stash` puts your changes away first.",
+  "stash.bad-ref": "`git stash list` shows the stashes you have.",
+});
+let HINTS: Record<ErrCode, Hint> | undefined;
+
+// Text with `commands` in backticks, as spans: the commands get the cmd tone.
+function spans(text: string): Span[] {
+  return text.split("`").map((t, i): Span => (i % 2 ? { text: t, tone: "cmd" } : { text: t })).filter((s) => s.text);
+}
+
+// A way out of an error: what it means, then what to type. Null after a success.
+export function hintFor(w: World, line: string, r: Result): Line | null {
+  if (r.code === 0) return null;
+  const parsed = parseLine(line);
+  const first = "err" in parsed ? undefined : parsed.parts.find((p) => p.words[0] === "git" || p.words[0] === "gh"); // for a result without at
+  const words = "err" in parsed ? [] : (r.at ? parsed.parts[r.at.part]?.words : first?.words) ?? parsed.parts[0]?.words ?? [];
+  const laptop = laptopOf(w), index = laptop?.work?.index ?? {};
+  const torn = Object.keys(index).find((p) => !index[p].id); // a file with a conflict
+  const a: At = {
+    w, words, r,
+    args: words.slice(words[0] === "gh" ? 3 : 2).filter((x) => !x.startsWith("-")),
+    br: (laptop && headBranch(laptop)) ?? "main",
+    file: torn ?? "README.md",
+    said: r.lines.map((l) => l.spans.map((s) => s.text).join("")).join("\n"),
+    up: laptop?.remotes?.upstream ? "upstream" : "origin",
+  };
+  const hint = r.err ? (HINTS ??= table())[r.err] : "`git status` shows where things stand.";
+  return { kind: "hint", spans: spans(typeof hint === "string" ? hint : hint(a)) };
+}

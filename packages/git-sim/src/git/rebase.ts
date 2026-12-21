@@ -1,7 +1,8 @@
 import { fail, parseArgs, type Ctx } from "../cli.ts";
 import { EMPTY_TREE, commitAt, type Store } from "../objects.ts";
 import { isRebase, reportOp, type RebaseOp } from "../ops.ts";
-import { headId, indexTree, makeCommit, moveHead, setHead, setRef, short } from "../refs.ts";
+import { headBranch, headId, indexTree, makeCommit, moveHead, setHead, setRef, short } from "../refs.ts";
+import { shortLabel, trackOf } from "../track.ts";
 import { find, mergeBases, walk } from "../revs.ts";
 import { changes } from "../status.ts";
 import { firstLine, subjectOf } from "../text.ts";
@@ -26,6 +27,12 @@ const IN_PROGRESS = [
 
 const UNTRACKED = "A file that git does not track is in the way of this rebase. Move it away, then try again.";
 
+// Git uses the label the branch follows here. The simulator learns that with git pull.
+function notYetUpstream(ctx: Ctx, cmd: string): void {
+  const branch = headBranch(ctx.repo), t = branch ? trackOf(ctx.repo, branch) : null;
+  if (t) fail("sim.not-yet", 2, `The simulator does not have "git ${cmd}" with no branch yet. Name it: git ${cmd} ${shortLabel(t.label)}`);
+}
+
 // What git prints when "git rebase" has no word and the branch has no upstream to fall back on.
 function noUpstream(ctx: Ctx, branch: string | null): number {
   const lines = branch
@@ -38,7 +45,7 @@ function noUpstream(ctx: Ctx, branch: string | null): number {
 }
 
 // Unstaged and staged changes, as git checks them. A file in conflict counts as both.
-function dirt(ctx: Ctx): { unstaged: boolean; staged: boolean } {
+export function dirt(ctx: Ctx): { unstaged: boolean; staged: boolean } {
   const list = changes(ctx.world, ctx.name);
   return {
     unstaged: list.some((c) => c.unmerged || (c.y !== " " && c.y !== "?")),
@@ -71,7 +78,7 @@ const isEmptyCommit = (store: Store, id: string) => {
 };
 
 // Picks one commit on top of HEAD. Returns false when it stopped on a conflict.
-function pickOne(ctx: Ctx, op: RebaseOp, id: string, pairs: Pairs): boolean {
+function pickOne(ctx: Ctx, op: RebaseOp, id: string, pairs: Pairs, action: string): boolean {
   const store = ctx.world.objects;
   const c = commitAt(store, id);
   const head = headId(ctx.repo);
@@ -79,7 +86,7 @@ function pickOne(ctx: Ctx, op: RebaseOp, id: string, pairs: Pairs): boolean {
   // A commit that already sits on HEAD is reused, not copied.
   if (parent === head) {
     if (moveFiles(ctx, head, id, "safe")) fail("sim.not-supported", 2, UNTRACKED);
-    moveHead(ctx, id, "rebase: fast-forward");
+    moveHead(ctx, id, `${action}: fast-forward`);
     return true;
   }
   const subject = firstLine(c.message);
@@ -101,7 +108,7 @@ function pickOne(ctx: Ctx, op: RebaseOp, id: string, pairs: Pairs): boolean {
     return true;
   }
   const made = makeCommit(ctx, { tree, parents: [head], message: c.message, author: c.author });
-  moveHead(ctx, made, `rebase (pick): ${subject}`);
+  moveHead(ctx, made, `${action} (pick): ${subject}`);
   pairs.push([id, made]);
   return true;
 }
@@ -110,11 +117,11 @@ function copies(ctx: Ctx, pairs: Pairs): void {
   if (pairs.length) ctx.emit({ type: "copy", repo: ctx.name, pairs });
 }
 
-// Picks what is left on the list, then puts the branch on the result.
-function run(ctx: Ctx, op: RebaseOp, pairs: Pairs): number | void {
+// Picks what is left on the list, then puts the branch on the result. The action starts each reflog line.
+function run(ctx: Ctx, op: RebaseOp, pairs: Pairs, action = "rebase"): number | void {
   for (let id = op.todo.shift(); id !== undefined; id = op.todo.shift()) {
     op.done.push(id);
-    if (!pickOne(ctx, op, id, pairs)) { copies(ctx, pairs); return ctx.stop("rebase.conflict", 1); }
+    if (!pickOne(ctx, op, id, pairs, action)) { copies(ctx, pairs); return ctx.stop("rebase.conflict", 1); }
   }
   const now = op.branch && ctx.repo.refs[op.branch];
   if (op.branch && now !== op.orig) { // the branch moved or went away midway, so git leaves the rebase open
@@ -126,7 +133,7 @@ function run(ctx: Ctx, op: RebaseOp, pairs: Pairs): number | void {
   delete ctx.work.op;
   if (op.branch) {
     setRef(ctx, op.branch, headId(ctx.repo));
-    setHead(ctx, op.branch, `rebase (finish): returning to ${op.branch}`);
+    setHead(ctx, op.branch, `${action} (finish): returning to ${op.branch}`);
   }
   ctx.err(`Successfully rebased and updated ${op.branch ?? "detached HEAD"}.`);
   copies(ctx, pairs);
@@ -174,18 +181,25 @@ function abort(ctx: Ctx, op: RebaseOp): void {
 }
 
 function start(ctx: Ctx, words: string[], ontoWord: string | undefined): number | void {
-  const store = ctx.world.objects;
   const op = ctx.work.op;
   if (isRebase(op)) fail("rebase.in-progress", 128, ...IN_PROGRESS);
   if (words.length > 1) fail("sim.not-supported", 2, `The simulator rebases the branch you are on. Switch first: git switch ${words[1]}, then git rebase ${words[0]}`);
   const branch = ctx.repo.head.startsWith("refs/heads/") ? ctx.repo.head : null;
+  if (!words.length) notYetUpstream(ctx, "rebase");
   if (!words.length) return noUpstream(ctx, branch);
   const up = find(ctx, words[0]);
   if (!("id" in up)) fail("rebase.bad-upstream", 128, `fatal: invalid upstream '${words[0]}'`);
   const ontoName = ontoWord ?? words[0];
   const onto = find(ctx, ontoName);
   if (!("id" in onto)) fail("rebase.bad-onto", 128, `fatal: Does not point to a valid commit '${ontoName}'`);
+  return rebaseOnto(ctx, up.id, onto.id, ontoName);
+}
 
+// Rebases the current branch: the commits upstream lacks go on top of onto. Used by rebase and pull.
+export function rebaseOnto(ctx: Ctx, upId: string, ontoId: string, ontoName: string, action = "rebase"): number | void {
+  const store = ctx.world.objects, op = ctx.work.op;
+  const branch = ctx.repo.head.startsWith("refs/heads/") ? ctx.repo.head : null;
+  const up = { id: upId }, onto = { id: ontoId };
   for (const p of unmergedPaths(ctx)) ctx.out(`${p}: needs merge`);
   const d = dirt(ctx);
   if (d.unstaged || d.staged) {
@@ -233,10 +247,10 @@ function start(ctx: Ctx, words: string[], ontoWord: string | undefined): number 
     ctx.err("error: could not detach HEAD");
     return ctx.stop("rebase.blocked", 1);
   }
-  setHead(ctx, to, `rebase (start): checkout ${ontoName}`);
+  setHead(ctx, to, `${action} (start): checkout ${ontoName}`);
   const rop: RebaseOp = { kind: "rebase", branch, orig: head, onto: onto.id, done, todo };
   ctx.work.op = rop;
-  return run(ctx, rop, []);
+  return run(ctx, rop, [], action);
 }
 
 export function rebase(ctx: Ctx, argv: string[]): number | void {

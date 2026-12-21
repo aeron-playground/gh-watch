@@ -66,12 +66,12 @@ export function commit(ctx: Ctx, argv: string[], report = true): number | void {
   const parents = amend ? old.parents : merging ? [head, String(op.theirs)] : [head];
   // A merge may be finished even when it changed no file.
   if (!amend && !merging && !opts["--allow-empty"] && tree === old.tree) {
-    statusBody(ctx);
+    statusBody(ctx, false, false);
     if (picking) for (const l of EMPTY_PICK) ctx.err(l);
     return giveUp(picking ? "pick.empty" : "commit.nothing");
   }
   if (amend && !opts["--allow-empty"] && parents.length < 2 && tree === (parents.length ? commitAt(store, parents[0]).tree : EMPTY_TREE)) {
-    statusBody(ctx, true);
+    statusBody(ctx, true, false);
     ctx.err("You asked to amend the most recent commit, but doing so would make");
     ctx.err("it empty. You can repeat your command with --allow-empty, or you can");
     ctx.err('remove the commit entirely with "git reset HEAD^".');

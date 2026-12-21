@@ -22,3 +22,5 @@ parity("commit: an amend that would empty the commit, and -a after undoing a sta
   typo, "git add .", sub("README.md", "the small", "teh small"), 'git commit -am "Nothing left"', "git status -s", "git commit --no-edit", "git status -s"]);
 parity("commit: amend the very first commit", ['git commit --amend -m "Begin"', edit("a.txt", "a\n"), "git add .", "git commit --amend --no-edit", 'git commit --allow-empty -m "Second"'],
   { scenario: { user: YOU, seed: [{ by: MIRA, message: "Start", files: { "README.md": README } }] } });
+parity("add: dot works in a project with no files", [rm("README.md"), rm("src/server.js"), rm("src/router.js"), rm("docs/setup.md"), "git add -A",
+  'git commit -m "Empty it"', "git add .", "git add ./", "git add -A", "git restore .", "git status"]);

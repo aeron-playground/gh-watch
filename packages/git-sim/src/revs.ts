@@ -1,21 +1,31 @@
 import { fail, type Ctx } from "./cli.ts";
 import { commitAt, type Store } from "./objects.ts";
-import { headBranch, headId } from "./refs.ts";
+import { headBranch, headId, labelId } from "./refs.ts";
 import { NO_ID, type Repo, type World } from "./world.ts";
 
 export type Found =
   | { id: string }
-  | { problem: "unknown" | "ambiguous" | "no-upstream" }
+  | { problem: "unknown" | "ambiguous" }
+  | { problem: "no-upstream"; branch?: string }
   | { problem: "short-reflog"; count: number; log?: string }
   | { problem: "missing"; note: string }; // a form git knows that the simulator cannot read yet
 
 const HEX = /^[0-9a-f]{4,40}$/;
-const own = <T>(o: Record<string, T>, k: string): T | undefined => (Object.hasOwn(o, k) ? o[k] : undefined);
 
 // A name is HEAD, @, a branch, a full id, a short id, or a reflog entry like HEAD@{1}.
 function byName(repo: Repo, name: string): Found {
   if (name === "HEAD" || name === "@") return { id: headId(repo) };
-  if (/@\{(u|upstream|push)\}$/i.test(name)) return { problem: "no-upstream" };
+  const up = /^(.*)@\{(u|upstream)\}$/i.exec(name);
+  if (up) {
+    const branch = up[1] === "" || up[1] === "HEAD" ? headBranch(repo) : up[1];
+    if (branch === null) return { problem: "no-upstream" };
+    if (!Object.hasOwn(repo.refs, `refs/heads/${branch}`)) return { problem: "unknown" };
+    const t = repo.track && Object.hasOwn(repo.track, branch) ? repo.track[branch] : undefined;
+    if (!t) return { problem: "no-upstream", branch };
+    const id = labelId(repo, `refs/remotes/${t.remote}/${t.merge.replace(/^refs\/heads\//, "")}`);
+    return id ? { id } : { problem: "unknown" };
+  }
+  if (/@\{push\}$/i.test(name)) return { problem: "no-upstream" };
   const log = /^(HEAD|)@\{(\d+)\}$/.exec(name);
   if (log && repo.work) {
     const n = Number(log[2]), entries = repo.work.reflog;
@@ -28,8 +38,9 @@ function byName(repo: Repo, name: string): Found {
     const n = Number(st[1] ?? 0), list = repo.work.stash;
     return n < list.length ? { id: list[n] } : { problem: "short-reflog", count: list.length, log: "stash" };
   }
-  for (const full of [name, `refs/${name}`, `refs/heads/${name}`, `refs/remotes/${name}`]) {
-    const id = full.startsWith("refs/") ? own(repo.refs, full) : undefined;
+  // A remote's name alone means its HEAD label, like origin for origin/HEAD.
+  for (const full of [name, `refs/${name}`, `refs/heads/${name}`, `refs/remotes/${name}`, `refs/remotes/${name}/HEAD`]) {
+    const id = full.startsWith("refs/") ? labelId(repo, full) : undefined;
     if (id) return { id };
   }
   if (!HEX.test(name)) return { problem: "unknown" };
@@ -59,7 +70,7 @@ function missing(repo: Repo, name: string): string | null {
 }
 
 // A revision is a name, then any number of ~, ~n, ^ and ^n steps.
-function findIn(store: Store, repo: Repo, rev: string): Found {
+export function findIn(store: Store, repo: Repo, rev: string): Found {
   const m = /^(.*?)((?:[~^]\d*)*)$/s.exec(rev);
   if (!m) return { problem: "unknown" };
   const note = missing(repo, m[1]);
@@ -105,7 +116,7 @@ const USE = ["Use '--' to separate paths from revisions, like this:", "'git <com
 export function badRev(ctx: Ctx, rev: string, found: Found, dashed = false): never {
   if ("id" in found) throw new Error("not a problem");
   if (found.problem === "no-upstream") {
-    const branch = headBranch(ctx.repo);
+    const branch = found.branch ?? headBranch(ctx.repo);
     fail("git.no-upstream", 128, branch ? `fatal: no upstream configured for branch '${branch}'` : "fatal: HEAD does not point to a branch");
   }
   if (found.problem === "short-reflog") fail("git.bad-revision", 128, `fatal: log for '${found.log ?? "HEAD"}' only has ${found.count} entries`);

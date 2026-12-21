@@ -4,6 +4,7 @@ import { isPick, isRebase, type PickOp, type RebaseOp } from "../ops.ts";
 import { detachedFrom, headBranch, short } from "../refs.ts";
 import { changes, type Change } from "../status.ts";
 import { subjectOf } from "../text.ts";
+import { shortLabel, trackingCounts, trackingLines, trackOf } from "../track.ts";
 
 const LABEL: Record<string, string> = { M: "modified:   ", A: "new file:   ", D: "deleted:    " };
 // How git names a path in conflict, by its two status letters.
@@ -81,7 +82,8 @@ function pickHeader(ctx: Ctx, op: PickOp, unmerged: boolean): void {
 }
 
 // The long status, as git prints it. Other commands print the same text.
-export function statusBody(ctx: Ctx, amend = false): void {
+// advice: the "(use ...)" line under the tracking lines, which commit and cherry-pick leave out.
+export function statusBody(ctx: Ctx, amend = false, advice = true): void {
   const all = changes(ctx.world, ctx.name);
   const staged = amend ? [] : // with amend, nothing counts as staged
     all.filter((c) => !c.unmerged && c.x !== " " && c.x !== "?" && Object.hasOwn(LABEL, c.x));
@@ -92,6 +94,9 @@ export function statusBody(ctx: Ctx, amend = false): void {
   const merging = op !== undefined && op.kind === "merge";
   const pick = isPick(op) ? op : null;
   ctx.out(whereLine(ctx));
+  const branch = headBranch(ctx.repo);
+  const track = branch ? trackingLines(ctx, branch, advice) : [];
+  if (track.length) { for (const l of track) ctx.out(l); ctx.out(""); }
   if (pick) pickHeader(ctx, pick, unmerged.length > 0);
   if (isRebase(ctx.work.op)) rebaseHeader(ctx, ctx.work.op, unmerged.length > 0);
   if (merging && unmerged.length) {
@@ -146,7 +151,10 @@ export function status(ctx: Ctx, argv: string[]): void {
   if (!opts["-s"]) { statusBody(ctx); return; }
   if (opts["-b"]) {
     const branch = headBranch(ctx.repo);
-    ctx.out(branch ? [{ text: "## " }, { text: branch, tone: "branch" }] : "## HEAD (no branch)");
+    const t = branch ? trackOf(ctx.repo, branch) : null;
+    const counts = branch ? trackingCounts(ctx, branch) : null;
+    const follows: Span[] = t ? [{ text: "..." }, { text: shortLabel(t.label), tone: "remote" }, { text: counts ? ` [${counts}]` : "" }] : [];
+    ctx.out(branch ? [{ text: "## " }, { text: branch, tone: "branch" }, ...follows] : "## HEAD (no branch)");
   }
   for (const c of changes(ctx.world, ctx.name)) ctx.out(shortLine(c));
 }
