@@ -69,3 +69,27 @@ test("free text with repeated lines: always correct, never bigger than git's dif
   } finally { real.close(); }
   t.diagnostic(`same hunks as git in ${same} of 200 free-text cases`);
 });
+
+// One doubled run can sit in several places. Git without its indent rule picks one, and so must we.
+test("a doubled run of lines goes where git puts it, 600 cases", () => {
+  const real = openReal(SEED);
+  try {
+    for (let seed = 1; seed <= 600; seed++) {
+      const g = rng(seed);
+      const base = Array.from({ length: 8 + g.int(12) }, (_, i) => `line ${i}`);
+      const k = 1 + g.int(3), at = g.int(base.length - k + 1), run = base.slice(at, at + k);
+      const doubled = [...base.slice(0, at + k), ...run, ...base.slice(at + k)];
+      const other = base.slice(); // gets at most one change of a unique line, a few lines from the run
+      if (g.int(3)) {
+        const near = g.next() < 0.5 ? at - 1 - g.int(3) : at + k + g.int(3), kind = g.int(3);
+        if (near >= 0 && near < other.length) {
+          if (kind === 0) other[near] = `new ${seed}`;
+          else if (kind === 1) other.splice(near, 0, `new ${seed}`);
+          else other.splice(near, 1);
+        }
+      }
+      const [a, b] = g.next() < 0.5 ? [other, doubled] : [doubled, other];
+      assert.deepEqual(hunkText(a, b), hunksOf(gitDiff(real, a, b, "--no-indent-heuristic")), `seed ${seed}\n--- old\n${fileText(a)}--- new\n${fileText(b)}`);
+    }
+  } finally { real.close(); }
+});
