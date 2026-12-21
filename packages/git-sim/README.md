@@ -26,6 +26,7 @@ For the page, the engine also gives a way-out hint for every error (`hintFor`), 
 ## How the tests work
 
 - **Side by side.** Each script in `tests/parity/` runs its steps in the simulator and in a real git repository in a temp folder. After every step both sides must agree on HEAD, every branch, the index, every file, the status, the stash list, any operation in progress, the remotes and what each branch follows, the exit code, and the printed text.
+- **Shell words need GNU coreutils.** The simulator prints the words of GNU's `mkdir`, `rm`, `cat` and `touch`. On a machine with another coreutils, those commands are compared on exit code and state only.
 - **GitHub on the real side.** There, GitHub is a set of bare repositories in the same temp folder, and git may only reach local folders. A `gh` line or a teammate's action is done there with plain git, and only the state is compared.
 - **Random walks.** `tests/parity/walks.test.mjs` runs 12 walks of 120 random commands against real git and compares the state after each one. The walks only make clear line edits: each changed line is new and appears once. A walk fails if the simulator refuses more than 5 commands in 100.
 - **Longer walks.** `node tests/tools/long-walk.mjs <seed> <steps>` runs one longer walk. When it fails, it prints the seed, the step and every input so far, ready to paste into a script.

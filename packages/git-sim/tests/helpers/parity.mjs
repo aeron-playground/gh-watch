@@ -60,10 +60,14 @@ const paths = (real) => (s) => s.replaceAll(`file://${real.home}/gh/`, "https://
 const realLine = (real, line) => line.replaceAll("/home/you", real.home);
 // Commands only the simulator has: the real side skips them.
 const SIM_ONLY = new Set(["clear", "help"]);
+// The simulator prints GNU coreutils' words, so another coreutils is compared on state only.
+const GNU = (() => { try { return execFileSync("mkdir", ["--version"], { encoding: "utf8" }).includes("GNU coreutils"); } catch { return false; } })();
+const COREUTILS = new Set(["cat", "touch", "rm", "mkdir"]);
 // The loosest text level of the commands in a line.
 function levelOf(line) {
   const p = sim.parseLine(line);
-  const levels = "err" in p ? ["exact"] : p.parts.map((part) => sim.TEXT_LEVEL_OF(part.words));
+  const level = (words) => (!GNU && COREUTILS.has(words[0]) ? "ours" : sim.TEXT_LEVEL_OF(words));
+  const levels = "err" in p ? ["exact"] : p.parts.map((part) => level(part.words));
   return levels.includes("ours") ? "ours" : levels.includes("shape") ? "shape" : "exact";
 }
 
