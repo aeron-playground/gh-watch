@@ -17,11 +17,12 @@ function bigWorld() {
   return createWorld({ user: YOU, seed });
 }
 
-const median = (xs) => [...xs].sort((a, b) => a - b)[xs.length >> 1];
+// The median and the 90th percentile of 30 runs. The slowest few are left out: a pause to free memory can land on any run.
 function time(run) {
   const took = [];
   for (let i = 0; i < 30; i++) { const t = performance.now(); run(i); took.push(performance.now() - t); }
-  return median(took);
+  took.sort((a, b) => a - b);
+  return { median: took[15], p90: took[26] };
 }
 const ok = (w, line) => { const r = exec(w, line); assert.equal(r.err, undefined, `${line}: ${r.err}`); };
 
@@ -30,13 +31,16 @@ test("common commands and the view stay under 5 ms on a 200-commit history", () 
   const runs = {
     "git status": () => ok(w, "git status"),
     "git log --oneline -n 10": () => ok(w, "git log --oneline -n 10"),
+    "git log --oneline": () => ok(w, "git log --oneline"),
+    "git log --all --oneline": () => ok(w, "git log --all --oneline"),
+    "git reflog": () => ok(w, "git reflog"),
     "git diff HEAD~5": () => ok(w, "git diff HEAD~5"),
     "git switch -c s<i>": (i) => ok(w, `git switch -c s${i}`),
     "edit + git commit -am": (i) => { act(w, { type: "edit", path: "a.txt", text: `edit ${i}\n` }); ok(w, `git commit -am "Edit ${i}"`); },
     "view(world)": () => view(w),
   };
   for (const [name, run] of Object.entries(runs)) {
-    const ms = time(run);
-    assert.ok(ms < 5, `${name}: median ${ms.toFixed(2)} ms`);
+    const { median, p90 } = time(run);
+    assert.ok(median < 5 && p90 < 5, `${name}: median ${median.toFixed(2)} ms, 90th percentile ${p90.toFixed(2)} ms`);
   }
 });

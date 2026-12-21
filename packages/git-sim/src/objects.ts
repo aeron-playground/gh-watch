@@ -40,9 +40,20 @@ export function blobId(text: string): string {
   return idOf("blob", encoder.encode(text));
 }
 
+const added = new WeakMap<Store, string[]>(); // objects are only ever added, so caches can catch up from this list
+
+// The ids put into this store since it was loaded, oldest first.
+export const addedIds = (store: Store): readonly string[] => added.get(store) ?? [];
+
+function keep(store: Store, id: string, obj: Store[string]): void {
+  store[id] = obj;
+  const list = added.get(store);
+  if (list) list.push(id); else added.set(store, [id]);
+}
+
 export function putBlob(store: Store, text: string): string {
   const id = idOf("blob", encoder.encode(text));
-  if (!Object.hasOwn(store, id)) store[id] = { type: "blob", text };
+  if (!Object.hasOwn(store, id)) keep(store, id, { type: "blob", text });
   return id;
 }
 
@@ -65,7 +76,7 @@ export function putTree(store: Store, files: Record<string, string>): string {
   const key = (e: TreeEntry) => (e.mode === "40000" ? e.name + "/" : e.name);
   entries.sort((a, b) => byteOrder(key(a), key(b)));
   const id = idOf("tree", join(entries.flatMap((e) => [encoder.encode(`${e.mode} ${e.name}\0`), rawId(e.id)])));
-  if (!Object.hasOwn(store, id)) store[id] = { type: "tree", entries };
+  if (!Object.hasOwn(store, id)) keep(store, id, { type: "tree", entries });
   return id;
 }
 
@@ -76,7 +87,7 @@ export function putCommit(store: Store, c: Omit<Commit, "type">): string {
     `author ${stamp(c.author)}\ncommitter ${stamp(c.committer)}\n\n${c.message}`;
   const id = idOf("commit", encoder.encode(body));
   if (!Object.hasOwn(store, id)) {
-    store[id] = { type: "commit", tree: c.tree, parents: [...c.parents], author: { ...c.author }, committer: { ...c.committer }, message: c.message };
+    keep(store, id, { type: "commit", tree: c.tree, parents: [...c.parents], author: { ...c.author }, committer: { ...c.committer }, message: c.message });
   }
   return id;
 }

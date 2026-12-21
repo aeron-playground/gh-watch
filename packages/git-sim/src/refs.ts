@@ -1,6 +1,6 @@
 import type { Ctx } from "./cli.ts";
 import { counts } from "./difflines.ts";
-import { blobText, byteOrder, putCommit, putTree, type Who } from "./objects.ts";
+import { addedIds, blobText, byteOrder, putCommit, putTree, type Store, type Who } from "./objects.ts";
 import { plural } from "./text.ts";
 import type { Repo } from "./world.ts";
 
@@ -12,16 +12,17 @@ export function headId(repo: Repo): string {
   return repo.head.startsWith("refs/") ? repo.refs[repo.head] : repo.head;
 }
 
-const sorted = new WeakMap<object, { count: number; ids: string[] }>();
+const sorted = new WeakMap<Store, { seen: number; ids: string[] }>(); // seen: how many added ids are in ids
 
 // The short form of an id: 7 characters, or more when another object starts the same way.
-export function short(store: Record<string, unknown>, id: string): string {
+export function short(store: Store, id: string): string {
+  const fresh = addedIds(store);
   let cache = sorted.get(store);
-  const count = Object.keys(store).length;
-  if (!cache || cache.count !== count) sorted.set(store, (cache = { count, ids: Object.keys(store).sort() }));
+  if (!cache) sorted.set(store, (cache = { seen: fresh.length, ids: Object.keys(store).sort() }));
   const ids = cache.ids;
-  let lo = 0, hi = ids.length;
-  while (lo < hi) { const mid = (lo + hi) >> 1; if (ids[mid] < id) lo = mid + 1; else hi = mid; }
+  const place = (x: string) => { let lo = 0, hi = ids.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (ids[mid] < x) lo = mid + 1; else hi = mid; } return lo; };
+  for (; cache.seen < fresh.length; cache.seen++) ids.splice(place(fresh[cache.seen]), 0, fresh[cache.seen]);
+  const lo = place(id);
   const shared = (other: string | undefined) => {
     if (other === undefined || other === id) return 0;
     let n = 0;
