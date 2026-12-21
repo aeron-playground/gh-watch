@@ -15,13 +15,12 @@ const inside = (a: string, b: string) => a.startsWith(b + "/");
 // Takes the index and the working files from commit `from` to commit `to`.
 // A file that is the same in both commits keeps its local changes.
 // In "safe" mode, a file that would lose work blocks the move, and then nothing changes.
-// "reset" drops local changes like "force", but an untracked file in the way blocks it, as in rebase --abort.
 export function moveFiles(ctx: Ctx, from: string, to: string, mode: Mode): Blocked | null {
   return moveTrees(ctx, filesAt(ctx.world.objects, from), filesAt(ctx.world.objects, to), mode);
 }
 
 // The same move, between two lists of files (path to blob id).
-export type Mode = "safe" | "reset" | "force";
+export type Mode = "safe" | "reset" | "force"; // "reset" is "force" that stops at an untracked file, like rebase --abort
 export function moveTrees(ctx: Ctx, was: Files, next: Files, mode: Mode): Blocked | null {
   const store = ctx.world.objects;
   const { files, index } = ctx.work;
