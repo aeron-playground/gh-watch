@@ -1,5 +1,5 @@
 import { fail, parseArgs, type Ctx } from "../cli.ts";
-import { filesAt } from "../objects.ts";
+import { blobText, filesAt } from "../objects.ts";
 import { headBranch, headId, indexTree, logHead, makeCommit, moveHead, short, statPicture } from "../refs.ts";
 import { find, isAncestor, mergeBases } from "../revs.ts";
 import { cleanMessage } from "../text.ts";
@@ -122,6 +122,10 @@ export function merge(ctx: Ctx, argv: string[]): number | void {
     ctx.err("Merge with strategy ort failed.");
     // Real git puts the staged changes away and back here, and that leaves this line in the reflog.
     logHead(ctx, !ctx.repo.head.startsWith("refs/"), head, head, `merge ${word}: updating HEAD`);
+    const before = filesAt(store, head);
+    for (const [p, e] of Object.entries(ctx.work.index)) {
+      if (!Object.hasOwn(before, p) && !Object.hasOwn(ctx.work.files, p)) ctx.work.files[p] = blobText(store, e.id!); // the way back restores it
+    }
     return ctx.stop("merge.failed", 2);
   }
   const message = given ?? mergeMessage(ctx, word);

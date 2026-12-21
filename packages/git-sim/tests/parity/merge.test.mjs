@@ -73,3 +73,6 @@ parity("merge: what a merge that could not start leaves in the reflog", ["git sw
   "git restore --staged docs", rm("notes.txt"), "git merge fix", "git reflog -n 2", "git status -s", "git reset --hard HEAD~1", "git merge --ff-only fix", "git merge nope", "git reflog -n 1"]);
 parity("merging a history with no commit in common is refused", ["git switch --detach HEAD~2", 'git commit --amend -m "Start over"', "git switch -c other", "git merge main", "git merge --squash main",
   "git merge --ff-only main", "git merge --no-ff main", "git status -s"]);
+parity("a merge refused for staged changes puts them away and back, which restores a staged new file", ["git switch -c fix", typo, c("Fix"), "git switch main",
+  port, c("Port"), edit("new.txt", "n\n"), "git add new.txt", rm("new.txt"), guide, "git add docs/setup.md", rm("docs/setup.md"), "git merge fix", "git status", "git reflog -n 2"],
+  { noRefusals: true });
