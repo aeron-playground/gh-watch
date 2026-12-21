@@ -17,3 +17,5 @@ parity("reset: staged new and deleted files, a folder, a file in the way", [edit
 parity("reset: odd forms", [typo, "git add .", "git reset --soft HEAD~1", "git status -s", "git reset --hard HEAD@{1}", "git reset src", "git reset HEAD~1 src docs", "git status -s", "git reset --hard",
   "git reset --soft HEAD~1 README.md", "git reset -q", "git reset --hard HEAD~1 HEAD", "git reset HEAD~1..HEAD", "git reset --keep", "git reset main", "git reset --hard main~1", "git reflog -n 3",
   "git reset --hard HEAD@{1}", "git reset --mixed -- README.md", "git reset --soft -- README.md", "git reset -- nope.txt", "git reset HEAD -- docs/", "git reset .", edit("main", "m\n"), "git reset main"]);
+parity("reset --hard leaves alone a file that only the old HEAD had", [rm("docs/setup.md"), "git add docs/setup.md", edit("docs/setup.md", "mine\n"), "git status -s", "git reset --hard HEAD~1", "git status -s",
+  "git reset --hard HEAD@{1}", "git status -s"]);

@@ -30,7 +30,8 @@ export function moveTrees(ctx: Ctx, was: Files, next: Files, mode: Mode): Blocke
   for (const p of [...new Set([...Object.keys(was), ...Object.keys(next), ...Object.keys(index)])].sort(byteOrder)) {
     const h = own(was, p), m = own(next, p), e = own(index, p);
     if (mode !== "safe") {
-      if (mode === "reset" && !e && m !== undefined && own(files, p) !== undefined) blocked.untracked.push(p);
+      if (!e && m === undefined) continue; // like git reset, it only removes files the index has
+      if (mode === "reset" && !e && own(files, p) !== undefined) blocked.untracked.push(p);
       else writes.push([p, m ?? null]);
       continue;
     }
