@@ -19,7 +19,7 @@ function sentence(w: World, words: string[], r: Result): string {
   const conflict = touched("conflict");
   if (conflict) return `Stops at a conflict in ${conflict.paths.join(", ")}.`;
   if (r.code !== 0) {
-    const lines = r.lines.map((l) => ({ kind: l.kind, text: l.spans.map((s) => s.text).join("") }));
+    const lines = r.lines.slice(r.at?.line ?? 0).map((l) => ({ kind: l.kind, text: l.spans.map((s) => s.text).join("") })); // the failing part's lines
     if (r.err?.startsWith("sim.")) return lines.find((l) => l.kind === "note")?.text ?? "The simulator cannot run this.";
     const first = (lines.find((l) => l.kind === "err") ?? lines[0])?.text.replace(/^(fatal|error): /, "") ?? "";
     const who = r.err?.startsWith("gh.") ? "gh" : r.err?.startsWith("shell.") ? "The shell" : "Git";

@@ -1,6 +1,6 @@
 import { nearest, parseLine, type Line, type Result, type Span } from "./cli.ts";
 import type { ErrCode } from "./errors.ts";
-import { laptopOf } from "./places.ts";
+import { inProject, laptopOf } from "./places.ts";
 import { headBranch } from "./refs.ts";
 import { SHELL_COMMANDS } from "./shell.ts";
 import { FORK, ORIGINAL, type World } from "./world.ts";
@@ -28,6 +28,21 @@ function getIn(a: At): string {
   if (a.w.repos[ORIGINAL]) return "Make your own copy first: `gh repo fork lumen-dev/lumen --clone` forks it and clones it.";
   return "This world has no project yet.";
 }
+// Inside a project that is not on GitHub: how to give gh one.
+function noGitHub(a: At): string {
+  if (!inProject(a.w)) return getIn(a);
+  if (a.w.repos[FORK]) return "Point this project at your fork: `git remote add origin https://github.com/you/lumen.git`.";
+  if (a.w.repos[ORIGINAL]) return "Fork the project on GitHub first: `gh repo fork lumen-dev/lumen`.";
+  return "This project is only on your laptop, so gh has nothing to work with.";
+}
+// Where to push when GitHub refused: a remote at your fork, or how to make one.
+function ownCopy(a: At): string {
+  const remotes = laptopOf(a.w)?.remotes ?? {};
+  const mine = Object.keys(remotes).find((r) => remotes[r].includes(FORK));
+  if (mine) return `You can only push to your own fork. Push there: \`git push ${mine} ${a.br}\`.`;
+  if (!a.w.repos[FORK]) return "You can only push to your own copy. Make one with `gh repo fork`.";
+  return `Add your fork as a remote: \`git remote add fork https://github.com/you/lumen.git\`, then \`git push -u fork ${a.br}\`.`;
+}
 // How to stop what is going on: the merge, rebase or pick that is in the way.
 const stop = (a: At) => {
   const k = laptopOf(a.w)?.work?.op?.kind ?? "merge";
@@ -39,7 +54,7 @@ const pullWith = (flag: string) => (a: At) => `\`git pull ${flag}${a.args.length
 
 // Built on first use: a table made when the file loads would end up in the page's start code.
 const table = (): Record<ErrCode, Hint> => ({
-  "shell.no-such-file": "Nothing here has that name. `ls` shows what is here.",
+  "shell.no-such-file": (a) => (a.words[0] === "cd" && !laptopOf(a.w) ? getIn(a) : "Nothing here has that name. `ls` shows what is here."),
   "shell.is-a-folder": "That is a folder, not a file. `ls` shows the files here.",
   "shell.not-a-folder": "That is a file, not a folder. `ls` shows the folders here.",
   "shell.exists": "Something with that name is here already. Pick another name.",
@@ -72,7 +87,7 @@ const table = (): Record<ErrCode, Hint> => ({
     if (reason === "non-fast-forward") return `If you rewrote ${a.br} on purpose, \`git push --force-with-lease\` replaces it. If not, \`git pull --rebase\` first.`;
     return "GitHub has commits you do not have yet. `git pull --rebase` brings them in, then push again.";
   },
-  "remote.no-rights": (a) => laptopOf(a.w)?.remotes?.origin?.includes(FORK) ? `You can only push to your own fork. Push there: \`git push origin ${a.br}\`.` : "You can only push to your own copy. Make one with `gh repo fork`.",
+  "remote.no-rights": ownCopy,
   "remote.not-a-repo": "No remote has that name. `git remote -v` lists yours.",
   "remote.not-found": "No project on GitHub has that address. `git remote -v` shows the addresses you added.",
   "gh.detached": "`git branch` lists your branches. Switch to the one you pushed.",
@@ -85,7 +100,7 @@ const table = (): Record<ErrCode, Hint> => ({
   "gh.no-branch": "Its branch was deleted, so there is nothing to check out. `gh pr list` shows the open ones.",
   "gh.no-commits": "Your branch has nothing new yet. Commit and push a change, then try again.",
   "gh.no-pr": "`gh pr list` shows the open pull requests. Open one with `gh pr create --fill`.",
-  "gh.no-repo": getIn,
+  "gh.no-repo": noGitHub,
   "gh.not-pushed": (a) => `Push your branch first: \`git push -u origin ${a.br}\`.`,
   "gh.on-base": "Make a branch for your change first, like `git switch -c fix-typo`.",
   "gh.pr-exists": "A branch has one pull request. New commits you push join it: `gh pr view` shows it.",
@@ -219,7 +234,8 @@ function spans(text: string): Span[] {
 export function hintFor(w: World, line: string, r: Result): Line | null {
   if (r.code === 0) return null;
   const parsed = parseLine(line);
-  const words = "err" in parsed ? [] : parsed.parts.find((p) => p.words[0] === "git" || p.words[0] === "gh")?.words ?? parsed.parts[0]?.words ?? [];
+  const first = "err" in parsed ? undefined : parsed.parts.find((p) => p.words[0] === "git" || p.words[0] === "gh"); // for a result without at
+  const words = "err" in parsed ? [] : (r.at ? parsed.parts[r.at.part]?.words : first?.words) ?? parsed.parts[0]?.words ?? [];
   const laptop = laptopOf(w), index = laptop?.work?.index ?? {};
   const torn = Object.keys(index).find((p) => !index[p].id); // a file with a conflict
   const a: At = {

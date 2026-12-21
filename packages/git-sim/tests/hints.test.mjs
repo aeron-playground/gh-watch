@@ -75,3 +75,31 @@ test("an unknown program or gh word names the nearest one", () => {
   assert.match(text(exec(w, "gh pr creat --fill")), /unknown command "creat" for "gh pr"[^]*\tcreate/);
   assert.match(hintText(w, "gh pr creat --fill"), /gh pr create --fill/);
 });
+
+test("after cloning the original, the push hint leads to the fork instead of round in a loop", () => {
+  const w = world(["git clone https://github.com/lumen-dev/lumen.git", "cd lumen", "git switch -c fix", typo, c("Fix a typo")], GITHUB);
+  assert.match(hintText(w, "git push -u origin fix"), /gh repo fork/);
+  exec(w, "gh repo fork");
+  const h = hintText(w, "git push -u origin fix");
+  assert.match(h, /git remote add fork https:\/\/github\.com\/you\/lumen\.git/);
+  assert.match(h, /git push -u fork fix/);
+  for (const line of ["git remote add fork https://github.com/you/lumen.git", "git push -u fork fix"]) assert.equal(exec(w, line).code, 0, line);
+});
+
+test("in a chain, the hint and the fill use the part that failed", () => {
+  const team = { type: "push", by: "jonas", repo: "you/lumen", branch: "main", message: "Team", files: { "team.txt": "t\n" } };
+  const w = world([team, { type: "edit", path: "notes.txt", text: "n\n" }], CLONED);
+  const h = hintText(w, 'git add notes.txt && git commit -m "Notes" && git pull');
+  assert.match(h, /git pull --rebase or git pull --no-rebase/);
+  assert.match(hintText(createWorld(CLONED), "git status && git switch HEAD~1"), /git switch --detach HEAD~1 /);
+  assert.equal(exec(world([typo]), "git add . && git commit").fill, 'git add . && git commit -m ""');
+  assert.equal(exec(world([typo]), "git commit -a  &&  git status # done").fill, 'git commit -a -m ""  &&  git status # done');
+});
+
+test("at home, the hint says how to get the project", () => {
+  assert.match(hintText(createWorld(GITHUB), "cd lumen"), /gh repo fork lumen-dev\/lumen --clone/);
+  assert.match(hintText(world(["gh repo fork lumen-dev/lumen"], GITHUB), "cd lumen"), /gh repo clone you\/lumen/);
+  assert.match(hintText(createWorld(GITHUB), "gh pr list"), /gh repo fork lumen-dev\/lumen --clone/);
+  assert.doesNotMatch(text(exec(createWorld(GITHUB), "gh pr list")), /cd lumen/);
+  assert.doesNotMatch(hintText(createWorld(SEED), "gh pr list"), /cd lumen/, "the learner is in the project already");
+});

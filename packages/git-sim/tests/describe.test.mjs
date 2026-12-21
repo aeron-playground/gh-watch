@@ -71,3 +71,7 @@ test("describe takes under 5 ms with 200 commits", () => {
   took.sort((a, b) => a - b);
   assert.ok(took[15] < 5, `median ${took[15].toFixed(2)} ms`);
 });
+
+test("describe quotes the part of a chain that stops", () => {
+  assert.equal(describe(createWorld(CLONED), "git switch -c fix && git push"), "Git would stop here: The current branch fix has no upstream branch.");
+});

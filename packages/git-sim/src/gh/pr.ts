@@ -199,6 +199,6 @@ export const pr: TopHandler = (env, argv) => {
   const [sub, ...rest] = argv;
   if (sub === undefined) fail("sim.not-supported", 2, `The simulator's gh pr knows: ${Object.keys(SUBS).join(", ")}.`);
   if (!Object.hasOwn(SUBS, sub)) unknownSub("pr", sub, Object.keys(SUBS));
-  if (!inProject(env.world)) fail("gh.no-repo", 1, "this is not a git project. Go into one first: cd lumen");
+  if (!inProject(env.world)) fail("gh.no-repo", 1, "this is not a git project.");
   return SUBS[sub](inRepo(env), rest);
 };

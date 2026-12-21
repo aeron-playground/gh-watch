@@ -32,7 +32,8 @@ export type Event =
   | { type: "pr"; number: number; change: "opened" | "updated" | "review" | "merged" | "closed" }
   | { type: "cwd"; from: string; to: string }
   | { type: "clear" };
-export interface Result { lines: Line[]; events: Event[]; code: number; err?: ErrCode; fill?: string } // fill: text for the input
+export interface Result { lines: Line[]; events: Event[]; code: number; err?: ErrCode; fill?: string; at?: At } // fill: text for the input
+export interface At { part: number; line: number } // which part of a chain failed, and where its lines start
 export type Action = { type: "edit"; path: string; text: string | null } | PushAction | ReviewAction | MergeAction | CloseAction;
 
 // What every command gets. Git commands that need the project get a Ctx instead.
@@ -197,7 +198,7 @@ export type Tokens = { words: string[] } | { err: ErrCode; what: string };
 
 // One command of a line. then: how the next one runs. to: where echo writes.
 export interface Part { words: string[]; then: "&&" | ";" | null; to?: { path: string; append: boolean } }
-export type Parsed = { parts: Part[] } | { err: ErrCode; what: string };
+export type Parsed = { parts: Part[]; ends: number[] } | { err: ErrCode; what: string }; // ends: where each part ends in the line
 
 // Splits a line the way bash does: commands joined by && and ;, words, quotes, backslashes, # comments.
 export function parseLine(line: string): Parsed {
@@ -205,6 +206,8 @@ export function parseLine(line: string): Parsed {
   const curly = CURLY.exec(line);
   if (curly) return { err: "sim.curly-quotes", what: curly[0] };
   const parts: Part[] = [];
+  const ends: number[] = [];
+  let stop = line.length; // where a # comment starts
   let words: string[] = [];
   let word = "";
   let open = false; // a word has started, even if it is still empty ("")
@@ -217,7 +220,7 @@ export function parseLine(line: string): Parsed {
     word = ""; open = false;
   };
   // Ends one command. An empty one is bash's syntax error, except after a last ;.
-  const close = (then: Part["then"]): { err: ErrCode; what: string } | null => {
+  const close = (then: Part["then"], at: number): { err: ErrCode; what: string } | null => {
     end();
     if (redirect) return no(">");
     if (!words.length) {
@@ -225,6 +228,9 @@ export function parseLine(line: string): Parsed {
       return null;
     }
     parts.push(to ? { words, then, to } : { words, then });
+    let e = at;
+    while (e > 0 && (line[e - 1] === " " || line[e - 1] === "\t")) e--;
+    ends.push(e);
     words = []; to = undefined;
     return null;
   };
@@ -255,9 +261,9 @@ export function parseLine(line: string): Parsed {
     }
     if (SPACE.test(ch)) return { err: "sim.odd-space", what: ch };
     if (DASH.test(ch) && !open) return { err: "sim.odd-dash", what: ch };
-    if (ch === "#" && !open) break;
+    if (ch === "#" && !open) { stop = i; break; }
     if (ch === ";" || (ch === "&" && line[i + 1] === "&")) {
-      const bad = close(ch === ";" ? ";" : "&&");
+      const bad = close(ch === ";" ? ";" : "&&", i);
       if (bad) return bad;
       if (ch === "&") i++;
       continue;
@@ -277,8 +283,8 @@ export function parseLine(line: string): Parsed {
     if (ch !== "~" && Object.hasOwn(SHELL, ch)) return no(ch); // ~ inside a word, like HEAD~2, is plain
     word += ch; open = true;
   }
-  const bad = close(null);
-  return bad ?? { parts };
+  const bad = close(null, stop);
+  return bad ?? { parts, ends };
 }
 
 
@@ -407,6 +413,13 @@ function runPart(env: Env, part: Part): number | void {
   fail("git.unknown-command", 1, `git: '${sub}' is not a git command. See 'git --help'.`, ...more);
 }
 
+// After git commit with no -m, the page gets the line back with -m "" added to that part.
+function withFill(r: Result, line: string, ends: number[]): Result {
+  if (r.err !== "sim.no-editor" || !r.at) return r;
+  const e = ends[r.at.part];
+  return { ...r, fill: `${line.slice(0, e)} -m ""${line.slice(e)}`.trim() };
+}
+
 // Runs a line like bash: && runs the next part only after a success, ; always does.
 // The clock moves once. A simulator limit in any part undoes the whole line.
 export function exec(w: World, line: string): Result {
@@ -419,20 +432,22 @@ export function exec(w: World, line: string): Result {
   const events: Event[] = [];
   let code = 0;
   let err: ErrCode | undefined;
+  let at: At = { part: 0, line: 0 };
   for (let i = 0; i < parts.length; i++) {
     if (i > 0 && parts[i - 1].then === "&&" && code !== 0) continue;
     const r = guarded(w, (env) => runPart(env, parts[i]), false);
     if (r.err?.startsWith("sim.") && parts.length > 1) {
       restore(w, snap);
-      return { lines: [...r.lines, plain("note", "Nothing in this line ran, so nothing changed.")], events: [], code: r.code, err: r.err };
+      const all = [...r.lines, plain("note", "Nothing in this line ran, so nothing changed.")];
+      return withFill({ lines: all, events: [], code: r.code, err: r.err, at: { part: i, line: 0 } }, line, parsed.ends);
     }
+    at = { part: i, line: lines.length };
     lines.push(...r.lines);
     events.push(...r.events);
     code = r.code;
     err = r.err;
   }
-  if (err === "sim.no-editor") return { lines, events, code, err, fill: `${line.trim()} -m ""` }; // the page puts this in the input
-  return code === 0 ? { lines, events, code } : { lines, events, code, err };
+  return code === 0 ? { lines, events, code } : withFill({ lines, events, code, err, at }, line, parsed.ends);
 }
 
 // How closely the tests compare a command's words with real git's: exactly, by shape, or not at all.
