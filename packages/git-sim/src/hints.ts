@@ -3,7 +3,7 @@ import type { ErrCode } from "./errors.ts";
 import { laptopOf } from "./places.ts";
 import { headBranch } from "./refs.ts";
 import { SHELL_COMMANDS } from "./shell.ts";
-import { FORK, ORIGINAL, WORK_DIR, type World } from "./world.ts";
+import { FORK, ORIGINAL, type World } from "./world.ts";
 
 // What a hint can read: the world after the command, the line's words, and a few names worked out from both.
 interface At { w: World; words: string[]; args: string[]; r: Result; br: string; file: string; said: string; up: string }
@@ -23,7 +23,7 @@ const CODE = "One part of the line came from a web page. Type it again by hand."
 
 // Where the learner's project is, or how to get one.
 function getIn(a: At): string {
-  if (laptopOf(a.w)) return a.w.cwd.startsWith(WORK_DIR + "/") ? "Git runs in the project's top folder here. Go back with `cd /home/you/lumen`." : "Your project is in the folder lumen. Go in with `cd lumen`.";
+  if (laptopOf(a.w)) return "Your project is in the folder lumen. Go in with `cd lumen`."; // cd never enters a subfolder, so this is home
   if (a.w.repos[FORK]) return "You have no copy on this computer yet. Get one with `gh repo clone you/lumen`.";
   if (a.w.repos[ORIGINAL]) return "Make your own copy first: `gh repo fork lumen-dev/lumen --clone` forks it and clones it.";
   return "This world has no project yet.";

@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { act, exec, resolve, view } from "./helpers/sim.mjs";
-import { fresh } from "./helpers/seed.mjs";
+import { CLONED, GITHUB, fresh } from "./helpers/seed.mjs";
 import { world } from "./helpers/parity.mjs";
-import { typo, c, clash } from "./helpers/steps.mjs";
+import { typo, c, clash, port } from "./helpers/steps.mjs";
 
 test("a fresh world shows three commits, one label and clean files", () => {
   const v = view(fresh()).repos[0]; assert.equal(v.name, "laptop"); assert.equal(v.head.branch, "main");
@@ -37,4 +37,16 @@ test("stash commits stay off the board until a branch points at one", () => {
 test("new files in a new folder are listed one by one, and a deleted file stays listed", () => {
   const w = world([]); act(w, { type: "edit", path: "web/a.html", text: "a\n" }); act(w, { type: "edit", path: "web/b.html", text: "b\n" }); act(w, { type: "edit", path: "docs/setup.md", text: null });
   assert.deepEqual(view(w).repos[0].files.map((f) => f.path + ":" + f.x + f.y), ["README.md:  ", "docs/setup.md: D", "src/router.js:  ", "src/server.js:  ", "web/a.html:??", "web/b.html:??"]);
+});
+
+test("the view names the places and counts ahead and behind", () => {
+  const w = world([port, c("Port")], CLONED), v = view(w);
+  assert.deepEqual(v.repos.map((r) => [r.place, r.title]), [["original", "lumen-dev/lumen"], ["fork", "you/lumen"], ["laptop", "Your laptop"]]);
+  assert.deepEqual(v.repos[2].labels.find((l) => l.name === "main").track, { upstream: "origin/main", ahead: 1, behind: 0 });
+  assert.equal(v.repos[2].labels.find((l) => l.name === "origin/main").track, undefined);
+  assert.equal(v.cwd, "/home/you/lumen");
+  const gone = view(world(["git switch -c fix", "git push -u origin fix", "git push origin --delete fix"], CLONED));
+  assert.deepEqual(gone.repos[2].labels.find((l) => l.name === "fix").track, { upstream: "origin/fix", ahead: 0, behind: 0, gone: true });
+  const odd = view(world(["git clone https://github.com/lumen-dev/lumen.git", "gh repo fork lumen-dev/lumen"], GITHUB)); // the laptop comes before the fork
+  assert.deepEqual(odd.repos.map((r) => r.place), ["original", "fork", "laptop"], "places keep their order whatever came first");
 });

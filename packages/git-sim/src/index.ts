@@ -26,7 +26,7 @@ export { view } from "./view.ts";
 export { hintFor } from "./hints.ts";
 export { describe } from "./describe.ts";
 export { complete } from "./complete.ts";
-export type { PrView, RepoView } from "./view.ts";
+export type { PrView, RepoView, Track as TrackView } from "./view.ts";
 export { headMoved, mergeTrees, prCommits, prFor, prMergeable, tipOf } from "./github.ts";
 export { closePr, mergePr } from "./github.ts";
 export type { CloseAction, MergeAction, ReviewAction } from "./github.ts";

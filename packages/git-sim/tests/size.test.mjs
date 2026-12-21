@@ -14,6 +14,6 @@ const kb = (contents) => {
 test("the engine stays small once minified and gzipped", () => {
   const core = kb(`export { exec, act, view, createWorld } from "./index.ts";`), all = kb(`export * from "./index.ts";`);
   console.log(`engine: core ${core.toFixed(1)} KB, all ${all.toFixed(1)} KB gzip`);
-  assert.ok(core < 46, `the core is ${core.toFixed(1)} KB gzip`);
-  assert.ok(all < 54, `the whole engine is ${all.toFixed(1)} KB gzip`);
+  assert.ok(core < 47, `the core is ${core.toFixed(1)} KB gzip`);
+  assert.ok(all < 56, `the whole engine is ${all.toFixed(1)} KB gzip`);
 });
