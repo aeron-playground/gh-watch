@@ -161,7 +161,7 @@ function abort(ctx: Ctx, op: RebaseOp): void {
   if (op.branch) {
     setRef(ctx, op.branch, op.orig);
     setHead(ctx, op.branch, `rebase (abort): returning to ${op.branch}`);
-  } else setHead(ctx, op.orig, `rebase (abort): returning to ${op.orig}`);
+  } else moveHead(ctx, op.orig, `rebase (abort): returning to ${op.orig}`); // a branch checked out midway moves too
 }
 
 function start(ctx: Ctx, words: string[], ontoWord: string | undefined): number | void {

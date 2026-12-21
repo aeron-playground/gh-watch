@@ -69,3 +69,8 @@ parity("a rebase starts after the commits it can keep, so an untracked file ther
 parity("a commit the rebase kept still counts as done, and onto stays the commit asked for", ["git switch -c one", typo, c("Fix a typo"), "git switch main",
   "git switch -c two", tiny, c("Say tiny"), "git switch main", 'git merge --no-ff -m "Merge one" one', "git merge two", take("README.md", "ours"), "git add .",
   'git commit -m "Merge two"', "git rebase HEAD~2", "git status", "git reflog -n 2", "git rebase --abort", "git log --oneline -1"], { noRefusals: true });
+// git checkout may change branches in the middle of a rebase, where git switch refuses.
+const midway = (start) => ["git switch -c fix", typo, c("Fix a typo"), "git switch main", tiny, c("Say tiny"), start, "git rebase main", "git reset --hard", "git checkout main",
+  "git rebase --abort", "git status", "git log --oneline --all", "git reflog -n 3"];
+parity("abort of a rebase begun detached resets the branch checked out midway", midway("git switch --detach fix"), { noRefusals: true });
+parity("abort of a rebase begun on a branch goes back to it and leaves the other one", midway("git switch fix"), { noRefusals: true });
