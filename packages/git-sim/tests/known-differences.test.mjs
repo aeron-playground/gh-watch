@@ -108,6 +108,9 @@ const PINNED = {
     assert.equal(exec(kept, "git merge HEAD~1").err, "sim.not-supported");
     assert.equal(exec(kept, "git rebase HEAD~1").err, "sim.not-supported");
     assert.equal(exec(world([...clash, "git merge fix"]), "git cherry-pick fix~1 fix").err, "sim.not-supported");
+    // An empty pick waits, and a revert that would stop on a conflict is refused.
+    const waits = world(["git switch -c fix", typo, c("Fix a typo"), port, c("Change the port"), "git switch main", "git merge fix", tinyAfterTypo, c("Say tiny"), "git cherry-pick fix"]);
+    assert.equal(exec(waits, "git revert fix~1").err, "sim.not-supported");
   },
   "An untracked file in a rebase's way.": () => {
     const w = world(["git switch -c fix", edit("new.txt", "n\n"), "git add new.txt", c("Add new"), rm("new.txt"), c("Drop new"), "git switch main", port, c("Port"), "git switch fix", edit("new.txt", "mine\n")]);
