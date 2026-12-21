@@ -44,6 +44,7 @@ export interface PullRequest {
   base: { repo: string; branch: string }; head: { repo: string; branch: string };
   state: "open" | "merged" | "closed"; reviews: Review[];
   merged?: { id: string; how: "merge" | "squash" | "rebase"; by: string };
+  commits?: string[]; // kept at the merge, oldest first
 }
 export interface GitHub { parents: Record<string, string>; prs: PullRequest[] } // fork slug -> parent slug
 export interface World {

@@ -9,7 +9,7 @@ import { inProject, laptopOf } from "./places.ts";
 import { clone } from "./git/clone.ts";
 import { gh } from "./gh/index.ts";
 import { teammatePush, type PushAction } from "./actions.ts";
-import { reviewPr, type ReviewAction } from "./github.ts";
+import { prAction, reviewPr, type CloseAction, type MergeAction, type ReviewAction } from "./github.ts";
 
 export type Tone = "added" | "removed" | "branch" | "remote" | "head" | "stash" | "dim";
 export interface Span { text: string; tone?: Tone }
@@ -33,7 +33,7 @@ export type Event =
   | { type: "cwd"; from: string; to: string }
   | { type: "clear" };
 export interface Result { lines: Line[]; events: Event[]; code: number; err?: ErrCode }
-export type Action = { type: "edit"; path: string; text: string | null } | PushAction | ReviewAction;
+export type Action = { type: "edit"; path: string; text: string | null } | PushAction | ReviewAction | MergeAction | CloseAction;
 
 // What every command gets. Git commands that need the project get a Ctx instead.
 export interface Env {
@@ -164,6 +164,7 @@ export function act(w: World, a: Action): Result {
   return guarded(w, (env) => {
     if (a && a.type === "push") return teammatePush(env, a);
     if (a && a.type === "review") return reviewPr(env, a);
+    if (a && (a.type === "merge-pr" || a.type === "close-pr")) return prAction(env, a);
     if (!a || a.type !== "edit" || typeof a.path !== "string" || (a.text !== null && typeof a.text !== "string")) {
       fail("sim.bad-action", 2, "The simulator does not know this action.");
     }

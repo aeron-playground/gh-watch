@@ -37,12 +37,21 @@ export function realGh(real, line, world) {
     return;
   }
   if (group === "repo" && cmd === "clone") return clone(slugFrom(rest[0]));
+  if (group === "pr" && cmd === "merge") return realMerge(real, Number(rest[0]), ["merge", "squash", "rebase"].find((h) => rest.includes(`--${h}`)), world.maintainer, world);
   if (group === "pr") return realPr(real, cmd, rest, must);
+  if (group === "repo" && cmd === "sync") { // GitHub moves the fork's branch: a fetch into the bare fork
+    const slug = slugFrom(rest.find((w) => !w.startsWith("-"))), from = join(real.home, "gh", `${parents[slug]}.git`);
+    const r = real.runIn(real.home, `git --git-dir=gh/${slug}.git fetch -q ${from} ${rest.includes("--force") ? "+" : ""}main:main`);
+    if (rest.includes("--force")) must(r); // without --force a fork that is ahead stays as it is
+    return;
+  }
   throw new Error(`realGh does not know: ${line}`);
 }
 
 // A teammate's push, on the real side: a scratch clone, the same files and commit, a push, then the scratch goes.
 export function realAct(real, action, world) {
+  if (action.type === "merge-pr") return realMerge(real, action.pr, action.how, action.by, world);
+  if (action.type === "close-pr" || action.type === "review") return; // only GitHub's records change
   if (action.type !== "push") throw new Error(`realAct does not know the action ${action.type}`);
   const who = world.people[action.by];
   const scratch = join(real.home, ".sim", "scratch");
@@ -77,4 +86,25 @@ function realPr(real, cmd, rest, must) {
   if (git(`git rev-parse -q --verify refs/heads/${b}`).code !== 0) return must(git(`git switch -q --track ${remote}/${b}`));
   must(git(`git switch -q ${b}`));
   git(`git merge-base --is-ancestor ${b} ${remote}/${b} && git merge -q --ff-only ${remote}/${b}`);
+}
+
+// GitHub's merge button on the real side: a scratch clone of the base, the PR's branch fetched, then merge, squash or cherry-picks, and a push.
+function realMerge(real, n, how, by, world) {
+  const head = real.prs[n - 1], pr = world.github.prs.find((p) => p.number === n); // the title and body are pretend gh's
+  const base = real.parents[head.repo] ?? head.repo, who = world.people[by];
+  const scratch = join(real.home, ".sim", "scratch");
+  const must = (r) => { if (r.code !== 0) throw new Error(`realMerge: #${n} ${how}: ${r.err}`); };
+  const message = how === "merge" ? `Merge pull request #${n} from ${head.repo.split("/")[0]}/${head.branch}\n\n${pr.title}\n` : `${pr.title} (#${n})\n${pr.body ? `\n${pr.body}\n` : ""}`;
+  rmSync(scratch, { recursive: true, force: true });
+  writeFileSync(join(real.home, ".sim", "message"), message);
+  must(real.runAs(real.home, `git clone -q gh/${base}.git .sim/scratch`, who, world.clock));
+  must(real.runAs(scratch, `git fetch -q ${join(real.home, "gh", `${head.repo}.git`)} ${head.branch}`, who, world.clock));
+  const you = world.user;
+  const steps = {
+    merge: "git merge -q --no-ff -F ../message FETCH_HEAD",
+    squash: `git merge -q --squash FETCH_HEAD && GIT_AUTHOR_NAME='${you.name}' GIT_AUTHOR_EMAIL='${you.email}' git commit -q -F ../message`,
+    rebase: "for c in $(git rev-list --reverse HEAD..FETCH_HEAD); do git cherry-pick $c >/dev/null || exit 1; done",
+  };
+  must(real.runAs(scratch, `${steps[how]} && git push -q origin HEAD`, who, world.clock));
+  rmSync(scratch, { recursive: true, force: true });
 }

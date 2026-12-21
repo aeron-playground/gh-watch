@@ -75,7 +75,7 @@ export function step(world, real, raw, where, opts = {}) {
   if (result.err === "sim.crash") throw new Error(`${at}: the simulator crashed`);
   if (result.err && result.err.startsWith("sim.")) return false; // the simulator refused it
   if (typeof input !== "string" && input.type !== "edit") {
-    realAct(real, input, world);
+    if (result.code === 0) realAct(real, input, world); // an action GitHub refused changes nothing on the real side
     compare(simState(world), realState(real), at);
     return true;
   }
@@ -114,7 +114,7 @@ export function step(world, real, raw, where, opts = {}) {
 
 // PARITY_SHOW=1 prints only real git's words at each step, a tool for writing the engine.
 function show(name, inputs, scenario) {
-  const real = openReal(scenario);
+  const real = openReal(scenario), world = sim.createWorld(scenario); // the simulator runs alongside, for what gh keeps
   let clock = 1797552000 + 60 * (scenario.seed.length - 1);
   console.log(`\n######## ${name}`);
   try {
@@ -123,9 +123,18 @@ function show(name, inputs, scenario) {
       const fake = { me: "x", clock, repos: { x: { work: { files: realState(real).files } } } };
       let input;
       try { input = settle(raw, fake).input; } catch (e) { console.log(`(skipped an input: ${e.message})`); continue; }
-      if (typeof input !== "string" && input.type !== "edit") { realAct(real, input, { clock, people: scenario.people }); console.log(`~ ${input.type} by ${input.by}`); continue; }
+      const said = runSim(world, input);
+      if (typeof input !== "string" && input.type !== "edit") {
+        if (said.code === 0) realAct(real, input, world);
+        console.log(`~ ${input.type} by ${input.by}${said.code ? ` [refused: ${said.err}]` : ""}`);
+        continue;
+      }
       if (typeof input !== "string") { real.edit(input.path, input.text); console.log(`~ edit ${input.path}`); continue; }
-      if (/^\s*gh\s/.test(input)) { realGh(real, input, { clock, github: { parents: real.parents } }); console.log(`$ ${input}   [pretend gh, done with plain git]`); continue; }
+      if (/^\s*gh\s/.test(input)) {
+        if (said.code === 0) realGh(real, input, world);
+        console.log(`$ ${input}   [pretend gh: exit ${said.code}${said.code === 0 ? ", done with plain git" : ""}]`);
+        continue;
+      }
       const r = real.run(realLine(real, input), clock), here = paths(real);
       r.out = here(r.out); r.err = here(r.err);
       const op = realState(real).op;

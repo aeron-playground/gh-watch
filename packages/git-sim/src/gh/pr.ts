@@ -2,7 +2,7 @@ import { fail, inRepo, parseArgs, type Ctx, type TopHandler } from "../cli.ts";
 import { fetchFrom } from "../git/fetch.ts";
 import { mergeWith } from "../git/merge.ts";
 import { switchTo } from "../git/switch.ts";
-import { prCommits, prMergeable, tipOf } from "../github.ts";
+import { closePr, mergePr, prCommits, prMergeable, tipOf } from "../github.ts";
 import { commitAt } from "../objects.ts";
 import { inProject, slugOf } from "../places.ts";
 import { headBranch } from "../refs.ts";
@@ -168,13 +168,35 @@ function checkout(ctx: Ctx, argv: string[]): number | void {
   if (mine !== theirs && !isAncestor(w.objects, theirs, mine)) ctx.note(`Your ${b} and the pull request's have both changed. To join them: git pull`);
 }
 
-const SUBS: Record<string, (ctx: Ctx, argv: string[]) => number | void> = { create, view: show, list, status, checkout };
+// gh pr merge N --merge|--squash|--rebase: you press GitHub's button as the maintainer.
+function merge(ctx: Ctx, argv: string[]): void {
+  const a = parseArgs(argv, { "--merge": "flag", "-m": "flag", "--squash": "flag", "-s": "flag", "--rebase": "flag", "-r": "flag" }, { "-m": "--merge", "-s": "--squash", "-r": "--rebase" });
+  if (a.args.length !== 1 || a.paths) fail("sim.not-supported", 2, "Name one pull request and a way, like: gh pr merge 1 --merge");
+  const hows = (["merge", "squash", "rebase"] as const).filter((h) => a.opts[`--${h}`] === true);
+  if (hows.length > 1) fail("gh.need-method", 1, "only one of --merge, --rebase, or --squash can be enabled");
+  if (!hows.length) fail("gh.need-method", 1, "--merge, --rebase, or --squash required when not running interactively");
+  const pr = byNumber(ctx, a.args[0]), w = ctx.world;
+  mergePr(ctx, pr, w.maintainer, hows[0]);
+  ctx.out(`✓ ${{ merge: "Merged", squash: "Squashed and merged", rebase: "Rebased and merged" }[hows[0]]} pull request #${pr.number} (${pr.title})`);
+  ctx.note(`You pressed the button as ${w.maintainer}, who looks after ${pr.base.repo}. On GitHub, only people who can write to it can merge.`);
+}
+
+// gh pr close N: the PR is closed and its branch stays.
+function close(ctx: Ctx, argv: string[]): void {
+  const a = parseArgs(argv, {}, {});
+  if (a.args.length !== 1 || a.paths) fail("sim.not-supported", 2, "Name one pull request, like: gh pr close 1");
+  const pr = byNumber(ctx, a.args[0]);
+  if (pr.state === "merged") fail("gh.pr-not-open", 1, `Pull request #${pr.number} can't be closed because it was already merged`);
+  closePr(ctx, pr);
+  ctx.out(`✓ Closed pull request #${pr.number} (${pr.title})`);
+}
+
+const SUBS: Record<string, (ctx: Ctx, argv: string[]) => number | void> = { create, view: show, list, status, checkout, merge, close };
 
 // gh pr: pretend gh's pull requests. They live in the world, not in git.
 export const pr: TopHandler = (env, argv) => {
   const [sub, ...rest] = argv;
-  if (sub === "merge" || sub === "close") fail("sim.not-yet", 2, `The simulator does not have "gh pr ${sub}" yet.`);
-  if (sub === undefined || !Object.hasOwn(SUBS, sub)) fail("sim.not-supported", 2, "The simulator's gh pr knows: create, view, list, status and checkout.");
+  if (sub === undefined || !Object.hasOwn(SUBS, sub)) fail("sim.not-supported", 2, "The simulator's gh pr knows: create, view, list, status, checkout, merge and close.");
   if (!inProject(env.world)) fail("gh.no-repo", 1, "this is not a git project. Go into one first: cd lumen");
   return SUBS[sub](inRepo(env), rest);
 };

@@ -1,7 +1,9 @@
-import { fail, type Env, type TopHandler } from "../cli.ts";
+import { fail, parseArgs, type Env, type TopHandler } from "../cli.ts";
 import { copyCommits } from "../copy.ts";
 import { cloneInto, labelAll } from "../git/clone.ts";
+import { headMoved } from "../github.ts";
 import { inProject, laptopOf, slugOf, urlOf } from "../places.ts";
+import { isAncestor } from "../revs.ts";
 import { LOGIN } from "../world.ts";
 
 // A repo as gh takes it: owner/name, a GitHub address, or a bare name that means one of yours.
@@ -65,11 +67,33 @@ const ghClone: TopHandler = (env, argv) => {
   cloneRepo(env, known(env, argv[0]));
 };
 
-const REPO: Record<string, TopHandler> = { fork, clone: ghClone };
+// gh repo sync <fork> [--force]: the fork's default branch on GitHub catches up with its parent's. The laptop does not move.
+const sync: TopHandler = (env, argv) => {
+  const a = parseArgs(argv, { "--force": "flag" }, {});
+  if (!a.args.length) fail("sim.not-supported", 2, "Name the fork: gh repo sync you/lumen. To update your laptop, use git pull upstream main.");
+  if (a.args.length > 1 || a.paths) fail("sim.not-supported", 2, "Name one fork, like: gh repo sync you/lumen");
+  const w = env.world, slug = known(env, a.args[0]);
+  const parent = Object.hasOwn(w.github.parents, slug) ? w.github.parents[slug] : null;
+  if (!parent) fail("gh.not-fork", 1, `can't determine source repository for ${slug} because repository is not fork`);
+  const branch = w.repos[parent].head.slice("refs/heads/".length), full = `refs/heads/${branch}`;
+  const fork = w.repos[slug], theirs = w.repos[parent].refs[full];
+  const mine = Object.hasOwn(fork.refs, full) ? fork.refs[full] : null;
+  const owner = (s: string) => s.split("/")[0];
+  if (mine !== theirs && (a.opts["--force"] === true || mine === null || isAncestor(w.objects, mine, theirs))) {
+    fork.refs[full] = theirs;
+    const sent = copyCommits(w, parent, slug, [theirs]);
+    if (sent.length) env.emit({ type: "transfer", from: parent, to: slug, ids: sent });
+    headMoved(env, slug, branch, false);
+  } else if (mine !== theirs && !isAncestor(w.objects, theirs, mine)) {
+    fail("gh.diverged", 1, "can't sync because there are diverging changes; use --force to overwrite the destination branch");
+  }
+  env.out(`✓ Synced the "${owner(slug)}:${branch}" branch from "${owner(parent)}:${branch}"`);
+};
+
+const REPO: Record<string, TopHandler> = { fork, clone: ghClone, sync };
 
 export const repo: TopHandler = (env, argv) => {
   const [sub, ...rest] = argv;
   if (sub !== undefined && Object.hasOwn(REPO, sub)) return REPO[sub](env, rest);
-  if (sub === "sync") fail("sim.not-yet", 2, 'The simulator does not have "gh repo sync" yet.');
-  fail("sim.not-supported", 2, "The simulator's gh repo knows: gh repo fork, gh repo clone.");
+  fail("sim.not-supported", 2, "The simulator's gh repo knows: gh repo fork, gh repo clone, gh repo sync.");
 };
