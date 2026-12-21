@@ -3,6 +3,7 @@ import type { ErrCode } from "../errors.ts";
 import { byteOrder, commitAt } from "../objects.ts";
 import { branchNameProblem, detachedFrom, headBranch, headId, refInTheWay, setRef, short } from "../refs.ts";
 import { find, isAncestor } from "../revs.ts";
+import { isRebase } from "../ops.ts";
 import { subjectOf } from "../text.ts";
 import { NO_ID, WORK_DIR } from "../world.ts";
 
@@ -30,7 +31,10 @@ function list(ctx: Ctx, verbose: boolean, all: boolean, remotes: boolean): void 
   if (!remotes) {
     if (!headBranch(ctx.repo)) {
       const d = detachedFrom(ctx);
-      rows.push({ mark: "* ", name: `(HEAD detached ${d.at ? "at" : "from"} ${d.name})`, tone: "head", id: headId(ctx.repo) });
+      const op = ctx.work.op;
+      const what = !isRebase(op) ? `HEAD detached ${d.at ? "at" : "from"} ${d.name}`
+        : `no branch, rebasing ${op.branch ? op.branch.slice(11) : `detached HEAD ${d.name}`}`;
+      rows.push({ mark: "* ", name: `(${what})`, tone: "head", id: headId(ctx.repo) });
     }
     for (const full of names) {
       if (!full.startsWith("refs/heads/")) continue;
@@ -49,6 +53,9 @@ function list(ctx: Ctx, verbose: boolean, all: boolean, remotes: boolean): void 
   }
 }
 
+// HEAD is on it, or a rebase will put it back there.
+const inUse = (ctx: Ctx, full: string) => ctx.repo.head === full || (isRebase(ctx.work.op) && ctx.work.op.branch === full);
+
 function remove(ctx: Ctx, names: string[], force: boolean): number | void {
   if (!names.length) fail("branch.name-required", 128, "fatal: branch name required");
   const store = ctx.world.objects;
@@ -56,7 +63,7 @@ function remove(ctx: Ctx, names: string[], force: boolean): number | void {
   for (const name of names) {
     const full = refOf(name);
     if (!has(ctx, name)) { ctx.err(`error: branch '${name}' not found`); failed = "branch.not-found"; continue; }
-    if (ctx.repo.head === full) { ctx.err(`error: cannot delete branch '${name}' used by worktree at '${WORK_DIR}'`); failed = "branch.current"; continue; }
+    if (inUse(ctx, full)) { ctx.err(`error: cannot delete branch '${name}' used by worktree at '${WORK_DIR}'`); failed = "branch.current"; continue; }
     const id = ctx.repo.refs[full];
     if (!force && !isAncestor(store, id, headId(ctx.repo))) { ctx.err(`error: the branch '${name}' is not fully merged`); failed = "branch.not-merged"; continue; }
     setRef(ctx, full, null);
@@ -73,8 +80,10 @@ function rename(ctx: Ctx, args: string[]): void {
   const from = args.length === 1 ? current! : args[0], to = args[args.length - 1];
   if (!has(ctx, from)) fail("branch.no-such-branch", 128, `fatal: no branch named '${from}'`);
   checkNewName(to);
+  if (from !== to && has(ctx, to)) fail("branch.exists", 128, `fatal: a branch named '${to}' already exists`);
+  const op = ctx.work.op;
+  if (isRebase(op) && op.branch === refOf(from)) fail("branch.rebasing", 128, `fatal: branch ${refOf(from)} is being rebased at ${WORK_DIR}`);
   if (from === to) return;
-  if (has(ctx, to)) fail("branch.exists", 128, `fatal: a branch named '${to}' already exists`);
   const other = refInTheWay(ctx.repo, refOf(to), refOf(from));
   if (other) fail("branch.ref-clash", 128, `error: '${other}' exists; cannot create '${refOf(to)}'`, "fatal: branch rename failed");
   const id = ctx.repo.refs[refOf(from)];
@@ -92,7 +101,7 @@ function create(ctx: Ctx, name: string, start: string | undefined, force: boolea
   checkNewName(name);
   const exists = has(ctx, name);
   if (exists && !force) fail("branch.exists", 128, `fatal: a branch named '${name}' already exists`);
-  if (exists && ctx.repo.head === refOf(name)) fail("branch.in-use", 128, `fatal: cannot force update the branch '${name}' used by worktree at '${WORK_DIR}'`);
+  if (exists && inUse(ctx, refOf(name))) fail("branch.in-use", 128, `fatal: cannot force update the branch '${name}' used by worktree at '${WORK_DIR}'`);
   const found = find(ctx, start ?? "HEAD");
   if (!("id" in found)) fail("branch.bad-start", 128, `fatal: not a valid object name: '${start}'`);
   if (!exists) checkNoClash(ctx, name);

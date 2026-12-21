@@ -70,7 +70,7 @@ export function merge(ctx: Ctx, argv: string[]): number | void {
   if (isPick(op) && op.stopped && op.stopped.kind === "cherry-pick") {
     fail("merge.in-pick", 128, "fatal: You have not concluded your cherry-pick (CHERRY_PICK_HEAD exists).", "Please, commit your changes before you merge.");
   }
-  if (isPick(op)) fail("sim.not-supported", 2, `The simulator cannot merge in the middle of a ${op.kind}. Finish it first: git ${op.kind} --continue, or git ${op.kind} --abort.`);
+  if (op) fail("sim.not-supported", 2, `The simulator cannot merge in the middle of a ${op.kind}. Finish it first: git ${op.kind} --continue, or git ${op.kind} --abort.`);
   // When several of --ff, --no-ff and --ff-only are given, the last one wins.
   let ff: "yes" | "no" | "only" = "yes";
   for (const word of argv) {

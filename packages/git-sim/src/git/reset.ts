@@ -1,7 +1,7 @@
 import { fail, parseArgs, type Ctx } from "../cli.ts";
 import { blobText, byteOrder, commitAt, filesAt } from "../objects.ts";
 import { matchPaths } from "../paths.ts";
-import { endStopped, isPick, reportOp } from "../ops.ts";
+import { endStopped, isPick, isRebase, reportOp } from "../ops.ts";
 import { headId, moveHead, short } from "../refs.ts";
 import { revThenPaths } from "../revs.ts";
 import { subjectOf } from "../text.ts";
@@ -62,7 +62,7 @@ export function reset(ctx: Ctx, argv: string[]): void {
   } else if (isPick(op)) {
     endStopped(ctx);
     reportOp(ctx, op.kind, mode === "hard" ? "abort" : "quit");
-  }
+  } else if (isRebase(op)) delete op.message;
   const old = headId(ctx.repo);
   if (mode === "hard") moveFiles(ctx, old, target, "force");
   else if (mode !== "soft") {

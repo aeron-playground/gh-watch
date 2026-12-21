@@ -5,7 +5,7 @@ import { headBranch, headId, setHead, setRef, short } from "../refs.ts";
 import { find, walk } from "../revs.ts";
 import { subjectOf } from "../text.ts";
 import { blockedLines, localChanges, moveFiles, unmergedPaths } from "../trees.ts";
-import { endStopped, isPick, reportOp } from "../ops.ts";
+import { endStopped, isPick, isRebase, reportOp } from "../ops.ts";
 import type { OpKind } from "../world.ts";
 import { checkNewName, checkNoClash, refOf } from "./branch.ts";
 
@@ -46,7 +46,8 @@ function needsMerge(ctx: Ctx): boolean {
 // Checkout forgets a merge or a stopped pick. Returns git's warning, printed after the other lines.
 function forgetOp(ctx: Ctx): string | null {
   const op = ctx.work.op;
-  if (!op || op.kind === "rebase") return null;
+  if (!op) return null;
+  if (isRebase(op)) { delete op.message; return null; }
   if (!isPick(op)) {
     delete ctx.work.op;
     ctx.emit({ type: "op", repo: ctx.name, kind: op.kind, state: "quit" });

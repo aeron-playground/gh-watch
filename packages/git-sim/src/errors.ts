@@ -78,6 +78,17 @@ export const ERR = {
   "pick.wrong-kind": 128,
   "pick.undo-blocked": 128,
   "pick.bad-options": 129,
+  "branch.rebasing": 128,
+  "rebase.conflict": 1,
+  "rebase.no-upstream": 1,
+  "rebase.dirty": 1,
+  "rebase.unresolved": 1,
+  "rebase.blocked": 1,
+  "rebase.none": 128,
+  "rebase.in-progress": 128,
+  "rebase.bad-upstream": 128,
+  "rebase.bad-onto": 128,
+  "rebase.bad-options": 129,
 } as const;
 
 export type ErrCode = keyof typeof ERR;

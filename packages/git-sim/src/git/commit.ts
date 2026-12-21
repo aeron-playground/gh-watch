@@ -2,7 +2,7 @@ import { fail, parseArgs, type Ctx } from "../cli.ts";
 import { EMPTY_TREE, commitAt, filesAt, flatten } from "../objects.ts";
 import { headBranch, headId, indexTree, makeCommit, moveHead, short, statLines } from "../refs.ts";
 import { cleanEdited, cleanMessage, dateText, firstLine, subjectOf } from "../text.ts";
-import { endStopped, isPick, reportOp } from "../ops.ts";
+import { endStopped, isPick, isRebase, reportOp } from "../ops.ts";
 import { unmergedPaths } from "../trees.ts";
 import { stage } from "./add.ts";
 import { statusBody } from "./status.ts";
@@ -12,13 +12,13 @@ export const EMPTY_PICK = ["The previous cherry-pick is now empty, possibly due 
   "    git commit --allow-empty", "", "Otherwise, please use 'git cherry-pick --skip'"];
 
 // The lines git prints after it made a commit.
-export function commitSummary(ctx: Ctx, id: string, showDate = false): void {
+export function commitSummary(ctx: Ctx, id: string, date: "auto" | "always" | "never" = "auto"): void {
   const store = ctx.world.objects;
   const c = commitAt(store, id);
   const branch = headBranch(ctx.repo);
   ctx.out(`[${branch ?? "detached HEAD"} ${short(store, id)}] ${subjectOf(c.message)}`);
   if (c.author.name !== c.committer.name || c.author.email !== c.committer.email) ctx.out(` Author: ${c.author.name} <${c.author.email}>`);
-  if (showDate || c.author.time !== c.committer.time) ctx.out(` Date: ${dateText(c.author.time)}`); // a pick shows it always, as git does
+  if (date === "always" || (date === "auto" && c.author.time !== c.committer.time)) ctx.out(` Date: ${dateText(c.author.time)}`); // always after a pick, never after rebase --continue
   if (c.parents.length > 1) return; // git prints no file summary for a merge commit
   const from = c.parents.length ? filesAt(store, c.parents[0]) : {};
   for (const line of statLines(ctx, from, flatten(store, c.tree))) ctx.out(line);
@@ -76,6 +76,7 @@ export function commit(ctx: Ctx, argv: string[], report = true): number | void {
   // Real git opens the editor with the merge message ready. Saving it as it is drops the # lines.
   else if (merging) raw = opts["--no-edit"] ? String(op.message) : cleanEdited(String(op.message));
   else if (stopped) raw = opts["--no-edit"] ? stopped.message : cleanEdited(stopped.message);
+  else if (isRebase(op) && op.message !== undefined) raw = opts["--no-edit"] ? op.message : cleanEdited(op.message);
   else if (opts["--no-edit"]) raw = "";
   else fail("sim.no-editor", 2, 'Real git would open a text editor here. In this simulator, give the message with -m "your message".');
   const message = cleanMessage(raw);
@@ -96,5 +97,6 @@ export function commit(ctx: Ctx, argv: string[], report = true): number | void {
     if (picking) ctx.emit({ type: "copy", repo: ctx.name, pairs: [[stopped.id, id]] });
     if (report) reportOp(ctx, before, "done");
   }
-  commitSummary(ctx, id, picking);
+  if (isRebase(op)) delete op.message; // git removes MERGE_MSG after any commit
+  commitSummary(ctx, id, picking ? "always" : "auto");
 }

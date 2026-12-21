@@ -18,6 +18,20 @@ export interface PickOp extends Op {
 
 export const isPick = (op: Op | undefined): op is PickOp => op !== undefined && (op.kind === "cherry-pick" || op.kind === "revert");
 
+// A rebase in progress, like git's .git/rebase-merge folder.
+export interface RebaseOp extends Op {
+  kind: "rebase";
+  branch: string | null; // the branch being moved, as refs/heads/<name>, or null on a detached HEAD
+  orig: string; // where HEAD was before the rebase
+  onto: string; // the commit the copies go on
+  done: string[]; // commits already picked, the one that stopped last
+  todo: string[]; // commits still to pick
+  stopped?: string; // the commit whose pick stopped, for its message and author
+  message?: string; // like git's MERGE_MSG, gone after a commit, a reset or a checkout
+}
+
+export const isRebase = (op: Op | undefined): op is RebaseOp => op !== undefined && op.kind === "rebase";
+
 // Stores a pick state, or removes it when nothing is left. The stopped pick sets the kind first.
 export function savePick(ctx: Ctx, op: PickOp): void {
   if (!op.stopped && !op.seq) {

@@ -73,7 +73,7 @@ function pickOne(ctx: Ctx, kind: PickKind, id: string): Step {
   const made = makeCommit(ctx, { tree, parents: [head], message, author: kind === "cherry-pick" ? c.author : undefined });
   moveHead(ctx, made, `${kind}: ${firstLine(message)}`);
   if (isPick(ctx.work.op)) { delete op.stopped; savePick(ctx, op); }
-  commitSummary(ctx, made, true);
+  commitSummary(ctx, made, "always");
   if (kind === "cherry-pick") ctx.emit({ type: "copy", repo: ctx.name, pairs: [[id, made]] });
   touch();
   return { done: made };
@@ -192,6 +192,7 @@ function run(ctx: Ctx, argv: string[], kind: PickKind): number | void {
   const unmerged = unmergedPaths(ctx).length > 0;
   if (op && op.kind === "merge" && !unmerged) fail("sim.not-supported", 2, "Finish the merge first: git commit, or git merge --abort.");
   if (unmerged) fail("pick.unmerged", 128, ...(dirty(ctx, kind) as { lines: string[] }).lines, `fatal: ${kind} failed`);
+  if (op && op.kind === "rebase") fail("sim.not-supported", 2, `The simulator cannot ${kind} in the middle of a rebase. Finish it first: git rebase --continue, or git rebase --abort.`);
 
   let code: number | void = undefined;
   if (words.length === 1) {

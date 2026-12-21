@@ -1,7 +1,9 @@
 import { fail, parseArgs, type Ctx, type Span } from "../cli.ts";
-import { isPick, type PickOp } from "../ops.ts";
+import { commitAt } from "../objects.ts";
+import { isPick, isRebase, type PickOp, type RebaseOp } from "../ops.ts";
 import { detachedFrom, headBranch, short } from "../refs.ts";
 import { changes, type Change } from "../status.ts";
+import { subjectOf } from "../text.ts";
 
 const LABEL: Record<string, string> = { M: "modified:   ", A: "new file:   ", D: "deleted:    " };
 // How git names a path in conflict, by its two status letters.
@@ -25,8 +27,45 @@ function shortLine(c: Change): Span[] {
 export function whereLine(ctx: Ctx): string {
   const branch = headBranch(ctx.repo);
   if (branch) return `On branch ${branch}`;
+  const op = ctx.work.op;
+  if (isRebase(op)) return `interactive rebase in progress; onto ${short(ctx.world.objects, op.onto)}`;
   const d = detachedFrom(ctx);
   return `HEAD detached ${d.at ? "at" : "from"} ${d.name}`;
+}
+
+// The lines git adds below the first one while a rebase is in progress.
+function rebaseHeader(ctx: Ctx, op: RebaseOp, unmerged: boolean): void {
+  const store = ctx.world.objects;
+  const line = (id: string) => `   pick ${short(store, id)} # ${subjectOf(commitAt(store, id).message)}`;
+  const done = op.done.length, left = op.todo.length;
+  if (!done) ctx.out("No commands done.");
+  else {
+    ctx.out(done === 1 ? "Last command done (1 command done):" : `Last commands done (${done} commands done):`);
+    for (const id of op.done.slice(-2)) ctx.out(line(id));
+    if (done > 2) ctx.out("  (see more in file .git/rebase-merge/done)");
+  }
+  if (!left) ctx.out("No commands remaining.");
+  else {
+    ctx.out(left === 1 ? "Next command to do (1 remaining command):" : `Next commands to do (${left} remaining commands):`);
+    for (const id of op.todo.slice(0, 2)) ctx.out(line(id));
+    ctx.out('  (use "git rebase --edit-todo" to view and edit)');
+  }
+  const where = op.branch ? ` branch '${op.branch.slice(11)}' on '${short(store, op.onto)}'` : "";
+  if (unmerged || op.message !== undefined) {
+    ctx.out(where ? `You are currently rebasing${where}.` : "You are currently rebasing.");
+    if (!unmerged) ctx.out('  (all conflicts fixed: run "git rebase --continue")');
+    else {
+      ctx.out('  (fix conflicts and then run "git rebase --continue")');
+      ctx.out('  (use "git rebase --skip" to skip this patch)');
+      ctx.out('  (use "git rebase --abort" to check out the original branch)');
+    }
+  } else {
+    // Without git's saved message, git thinks you stopped on purpose to change the commit.
+    ctx.out(where ? `You are currently editing a commit while rebasing${where}.` : "You are currently editing a commit during a rebase.");
+    ctx.out('  (use "git commit --amend" to amend the current commit)');
+    ctx.out('  (use "git rebase --continue" once you are satisfied with your changes)');
+  }
+  ctx.out("");
 }
 
 // The lines git adds below the first one while a cherry-pick or revert is in progress.
@@ -54,6 +93,7 @@ export function statusBody(ctx: Ctx, amend = false): void {
   const pick = isPick(op) ? op : null;
   ctx.out(whereLine(ctx));
   if (pick) pickHeader(ctx, pick, unmerged.length > 0);
+  if (isRebase(ctx.work.op)) rebaseHeader(ctx, ctx.work.op, unmerged.length > 0);
   if (merging && unmerged.length) {
     ctx.out("You have unmerged paths.");
     ctx.out('  (fix conflicts and run "git commit")');
