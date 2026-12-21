@@ -26,3 +26,6 @@ parity("@{n} reads the reflog of the branch HEAD is on, and HEAD's reflog only w
   "git log --oneline -n 1 @{1}", "git switch --detach HEAD~1", "git log --oneline -n 1 @{1}", "git log --oneline -n 1 @{0}", "git log --oneline -n 1 @{9}"]);
 const two = ["git switch -c fix", typo, c("Fix a typo"), guide, c("Rename the guide"), "git switch main", sub("src/server.js", "8080", "9090"), c("Change the port"), "git switch fix"];
 parity("undoing a rebase with reset --hard @{1} is refused, never done on the wrong commit", [...two, "git rebase main", "git reset --hard @{1}", "git status", "git log --oneline -n 3"]);
+parity("during a conflict, git diff <commit> compares with the file in the folder, markers and all", [...clash, "git merge fix", "git diff HEAD", "git diff HEAD~1 README.md",
+  "git diff --staged", rm("README.md"), "git diff HEAD", "git merge --abort", "git switch -c gone", guide, c("Rename the guide"), "git switch main", rm("docs/setup.md"), "git add -A",
+  'git commit -m "Drop the guide"', "git merge gone", "git diff HEAD", "git diff", "git diff --staged", rm("docs/setup.md"), "git diff HEAD"], { noRefusals: true });

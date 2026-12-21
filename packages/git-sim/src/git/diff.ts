@@ -38,11 +38,11 @@ function indexSide(ctx: Ctx): Side {
   return out;
 }
 
-// The working files that git tracks. A path in conflict stays marked as one.
-function workSide(ctx: Ctx): Side {
+// The working files that git tracks. With marked, a path in conflict shows as one.
+function workSide(ctx: Ctx, marked = true): Side {
   const out: Side = {};
   for (const p of Object.keys(ctx.work.index)) {
-    if (!ctx.work.index[p].id) out[p] = null;
+    if (marked && !ctx.work.index[p].id) out[p] = null;
     else if (Object.hasOwn(ctx.work.files, p)) out[p] = ctx.work.files[p];
   }
   return out;
@@ -66,6 +66,6 @@ export function diff(ctx: Ctx, argv: string[]): void {
   if (ids.length > 2 || (ids.length === 2 && opts["--staged"])) fail("sim.not-supported", 2, "The simulator compares two things at a time in git diff.");
   if (opts["--staged"]) return printDiff(ctx, treeSide(ctx, ids[0] ?? headId(ctx.repo)), indexSide(ctx), files);
   if (ids.length === 2) return printDiff(ctx, treeSide(ctx, ids[0]), treeSide(ctx, ids[1]), files);
-  if (ids.length === 1) return printDiff(ctx, treeSide(ctx, ids[0]), workSide(ctx), files);
+  if (ids.length === 1) return printDiff(ctx, treeSide(ctx, ids[0]), workSide(ctx, false), files); // against a commit, git diffs a conflict as text
   printDiff(ctx, indexSide(ctx), workSide(ctx), files);
 }
