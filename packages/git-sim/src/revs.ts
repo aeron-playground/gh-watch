@@ -70,7 +70,7 @@ function missing(repo: Repo, name: string): string | null {
 }
 
 // A revision is a name, then any number of ~, ~n, ^ and ^n steps.
-function findIn(store: Store, repo: Repo, rev: string): Found {
+export function findIn(store: Store, repo: Repo, rev: string): Found {
   const m = /^(.*?)((?:[~^]\d*)*)$/s.exec(rev);
   if (!m) return { problem: "unknown" };
   const note = missing(repo, m[1]);

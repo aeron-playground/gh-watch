@@ -22,11 +22,6 @@ export function aheadBehind(store: Store, a: string, b: string): { ahead: number
   return { ahead, behind };
 }
 
-// The remote labels that end in this branch name, like origin/main and upstream/main for "main".
-export function remoteLabelsFor(repo: Repo, name: string): string[] {
-  return Object.keys(repo.remotes ?? {}).map((r) => `refs/remotes/${r}/${name}`).filter((full) => Object.hasOwn(repo.refs, full));
-}
-
 // The remote a label belongs to, when the label is a remote's own branch (not its HEAD).
 export function remoteOfLabel(repo: Repo, full: string): { remote: string; branch: string } | null {
   if (!Object.hasOwn(repo.refs, full)) return null;

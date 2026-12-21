@@ -2,13 +2,13 @@ import { fail, parseArgs, type Ctx } from "../cli.ts";
 import { blobText, commitAt, filesAt } from "../objects.ts";
 import { matchPaths } from "../paths.ts";
 import { headBranch, headId, setHead, setRef, short } from "../refs.ts";
-import { find, walk } from "../revs.ts";
+import { find, findIn, walk } from "../revs.ts";
 import { subjectOf } from "../text.ts";
 import { blockedLines, localChanges, moveFiles, unmergedPaths } from "../trees.ts";
 import { endStopped, isPick, isRebase, reportOp } from "../ops.ts";
 import type { OpKind } from "../world.ts";
 import { checkNewName, checkNoClash, refOf, startLabel } from "./branch.ts";
-import { follow, remoteLabelsFor, remoteOfLabel, trackingLines } from "../track.ts";
+import { follow, remoteOfLabel, trackingLines } from "../track.ts";
 
 const has = (ctx: Ctx, name: string) => Object.hasOwn(ctx.repo.refs, refOf(name));
 const describe = (ctx: Ctx, id: string) => `${short(ctx.world.objects, id)} ${subjectOf(commitAt(ctx.world.objects, id).message)}`;
@@ -104,14 +104,17 @@ function newBranch(ctx: Ctx, name: string, rest: string[], strict: boolean, badS
   return go(ctx, { id, branch: name, label: name, created: true, named: rest.length > 0, strict, follow: label ?? undefined });
 }
 
-// A branch name that only remote labels have: git makes the branch and has it follow the one label.
+// A name that works nowhere here: git makes the branch when one remote has it, and follows that label.
 function fromRemote(ctx: Ctx, name: string, strict: boolean): number | void | null {
-  const labels = remoteLabelsFor(ctx.repo, name);
-  if (labels.length > 1) fail("switch.many-remotes", 128, `fatal: '${name}' matched multiple (${labels.length}) remote tracking branches`);
-  if (!labels.length) return null;
+  const store = ctx.world.objects;
+  const hits = Object.keys(ctx.repo.remotes ?? {}).map((r) => `refs/remotes/${r}/${name}`)
+    .map((full) => ({ full, found: findIn(store, ctx.repo, full) })).filter((h) => "id" in h.found); // like git, HEAD~1 reads as origin/HEAD~1
+  if (hits.length > 1) fail("switch.many-remotes", 128, `fatal: '${name}' matched multiple (${hits.length}) remote tracking branches`);
+  if (!hits.length) return null;
   checkNewName(name);
   checkNoClash(ctx, name);
-  return go(ctx, { id: ctx.repo.refs[labels[0]], branch: name, label: name, created: true, named: true, strict, follow: labels[0] });
+  const { full, found } = hits[0];
+  return go(ctx, { id: (found as { id: string }).id, branch: name, label: name, created: true, named: true, strict, follow: full });
 }
 
 function detach(ctx: Ctx, rest: string[], strict: boolean): number | void {
@@ -138,16 +141,17 @@ export function switchTo(ctx: Ctx, argv: string[]): number | void {
   if (!args.length) fail("switch.missing", 128, "fatal: missing branch or commit argument");
   if (args.length > 1) fail("sim.not-supported", 2, "Give one branch to switch to: git switch <branch>");
   let name = args[0];
-  if (name === "-") {
+  const dash = name === "-";
+  if (dash) {
     const before = previous(ctx);
     if (!before) fail("switch.bad-ref", 128, "fatal: invalid reference: @{-1}");
     name = before;
   }
   if (has(ctx, name)) return go(ctx, { id: ctx.repo.refs[refOf(name)], branch: name, label: name, named: true, strict: true });
-  const made = fromRemote(ctx, name, true);
-  if (made !== null) return made;
   if ("id" in find(ctx, name)) fail("switch.need-branch", 128, `fatal: a branch is expected, got commit '${name}'`);
-  fail("switch.bad-ref", 128, `fatal: invalid reference: ${name}`);
+  const made = dash ? null : fromRemote(ctx, name, true); // git never guesses for "-"
+  if (made !== null) return made;
+  fail("switch.bad-ref", 128, `fatal: invalid reference: ${dash ? "@{-1}" : name}`);
 }
 
 // Copies files back from the index, or from a commit when one is named.
@@ -211,9 +215,9 @@ export function checkout(ctx: Ctx, argv: string[]): number | void {
   let first = args[0];
   if (first === "-" && args.length === 1) {
     // With nowhere to go back to, git reads the dash as a file name.
-    first = previous(ctx) ?? first;
-  }
-  if (args.length === 1 && !has(ctx, first)) {
+    const before = previous(ctx);
+    if (before && (has(ctx, before) || "id" in find(ctx, before))) first = before;
+  } else if (args.length === 1 && !has(ctx, first) && !("id" in find(ctx, first))) {
     const made = fromRemote(ctx, first, false);
     if (made !== null) return made;
   }

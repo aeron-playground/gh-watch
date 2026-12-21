@@ -19,3 +19,8 @@ parity("remote: renaming origin moves its labels, and removing upstream drops th
 parity("remote: branch -d and -u with an upstream", ["git switch -c fix", port, c("Change the port"), "git branch -u origin/main", "git switch main", "git merge fix",
   "git branch -d fix", "git branch -D fix", "git switch -c x", "git branch -d main", "git branch -u origin/main nope", "git branch -u nope/main x",
   "git branch --unset-upstream x", "git switch --detach", "git branch -u origin/main"], { scenario: CLONED, noRefusals: true });
+parity("remote: switch - and checkout - never make a branch from a remote's copy", ["git switch -c fix", "git push -u origin fix", "git switch main",
+  "git branch -D fix", "git switch -", "git checkout -", "git branch -a"], { scenario: CLONED, noRefusals: true });
+parity("remote: a name that works only on remote labels is a guess", ["git reset --hard HEAD~2", "git checkout HEAD~1", "git switch HEAD~1", "git checkout main~1",
+  "git switch HEAD~5", "git remote remove upstream", "git checkout HEAD~1", "git switch HEAD~1", "git branch -a"],
+  { scenario: CLONED, noRefusals: true });
