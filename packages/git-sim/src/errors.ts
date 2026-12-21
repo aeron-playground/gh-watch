@@ -89,6 +89,7 @@ export const ERR = { // "sim." codes are limits of the simulator, the rest are g
   "rebase.dirty": 1,
   "rebase.unresolved": 1,
   "rebase.blocked": 1,
+  "rebase.branch-moved": 1,
   "rebase.none": 128,
   "rebase.in-progress": 128,
   "rebase.bad-upstream": 128,

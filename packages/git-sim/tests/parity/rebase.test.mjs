@@ -74,3 +74,11 @@ const midway = (start) => ["git switch -c fix", typo, c("Fix a typo"), "git swit
   "git rebase --abort", "git status", "git log --oneline --all", "git reflog -n 3"];
 parity("abort of a rebase begun detached resets the branch checked out midway", midway("git switch --detach fix"), { noRefusals: true });
 parity("abort of a rebase begun on a branch goes back to it and leaves the other one", midway("git switch fix"), { noRefusals: true });
+// Git moves the branch at the end only if it is still where the rebase found it.
+const stopped = [...clash, "git switch fix", "git rebase main", "git reset --hard"];
+parity("a rebase cannot finish once its branch moved, and stays open until --abort", [...stopped, "git checkout fix", edit("x.txt", "x\n"), "git add x.txt", c("Add x"),
+  "git rebase --skip", "git status", "git rebase --continue", "git rebase --abort", "git status", "git log --oneline -2 fix", "git reflog -n 4"], { noRefusals: true });
+parity("a rebase cannot finish once its branch was renamed", [...stopped, "git checkout main", "git branch -m fix renamed", "git rebase --skip", "git status",
+  "git branch -m renamed fix", "git rebase --skip", "git status", "git branch"], { noRefusals: true });
+parity("abort with the rebased branch checked out midway logs the move in HEAD's reflog too", [...stopped, "git checkout fix", "git rebase --abort", "git status",
+  "git reflog -n 3"], { noRefusals: true });

@@ -116,6 +116,13 @@ function run(ctx: Ctx, op: RebaseOp, pairs: Pairs): number | void {
     op.done.push(id);
     if (!pickOne(ctx, op, id, pairs)) { copies(ctx, pairs); return ctx.stop("rebase.conflict", 1); }
   }
+  const now = op.branch && ctx.repo.refs[op.branch];
+  if (op.branch && now !== op.orig) { // the branch moved or went away midway, so git leaves the rebase open
+    ctx.err(`error: update_ref failed for ref '${op.branch}': cannot lock ref '${op.branch}': ${now ? `is at ${now} but expected ${op.orig}` : `unable to resolve reference '${op.branch}'`}`);
+    ctx.err(`error: could not update ${op.branch}`);
+    copies(ctx, pairs);
+    return ctx.stop("rebase.branch-moved", 1);
+  }
   delete ctx.work.op;
   if (op.branch) {
     setRef(ctx, op.branch, headId(ctx.repo));
@@ -159,8 +166,10 @@ function abort(ctx: Ctx, op: RebaseOp): void {
   if (blocked) fail("rebase.abort-blocked", 128, ...blockedLines(blocked, "reset", "reset"), `fatal: could not move back to ${op.orig}`);
   delete ctx.work.op;
   if (op.branch) {
-    setRef(ctx, op.branch, op.orig);
-    setHead(ctx, op.branch, `rebase (abort): returning to ${op.branch}`);
+    const msg = `rebase (abort): returning to ${op.branch}`;
+    if (ctx.repo.head === op.branch) moveHead(ctx, op.orig, msg); // git logs the branch move in HEAD's reflog too
+    else setRef(ctx, op.branch, op.orig);
+    setHead(ctx, op.branch, msg);
   } else moveHead(ctx, op.orig, `rebase (abort): returning to ${op.orig}`); // a branch checked out midway moves too
 }
 
