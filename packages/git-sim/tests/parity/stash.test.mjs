@@ -1,5 +1,6 @@
 import { parity, edit, rm, take } from "../helpers/parity.mjs";
 import { typo, name, tiny, docs, port, guide, c, clash } from "../helpers/steps.mjs";
+import { README } from "../helpers/seed.mjs";
 
 parity("stash: save, list, bring back", ["git stash", typo, edit("new.txt", "n\n"), "git stash", "git status -s", "git stash list", "git stash pop", "git status -s", "git stash list",
   "git add README.md", port, 'git stash push -m "half done"', "git stash list", "git stash apply", "git status -s", "git stash drop", "git stash list", "git stash pop", "git stash drop", "git stash apply"]);
@@ -17,3 +18,5 @@ parity("stash: its names in other commands, and git log --all", [typo, "git stas
 parity("stash: an apply blocked by a staged change, and by an untracked file", [typo, "git stash", tiny, "git add .", "git stash apply", "git status -s", "git reset --hard", edit("new.txt", "a\n"),
   "git add new.txt", "git stash", edit("new.txt", "b\n"), "git stash pop", "git status -s", "git stash list"]);
 parity("stash: a file in conflict stops every form of save", [...clash, "git merge fix", "git stash", "git stash push", 'git stash push -m "x"', "git stash -m x", "git stash pop"]);
+parity("stash: a staged new file gone from the folder comes back, a staged change undone in the folder does not", [edit("new.txt", "n\n"), "git add new.txt", rm("new.txt"), "git status -s", "git stash",
+  "git stash pop", "git status -s", "git reset --hard", typo, "git add README.md", edit("README.md", README), "git status -s", "git stash", "git stash pop", "git status -s"]);

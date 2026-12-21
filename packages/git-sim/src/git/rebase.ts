@@ -148,13 +148,15 @@ function goOn(ctx: Ctx, op: RebaseOp): number | void {
 
 function skip(ctx: Ctx, op: RebaseOp): number | void {
   const head = headId(ctx.repo);
-  moveFiles(ctx, head, head, "force");
+  const blocked = moveFiles(ctx, head, head, "reset");
+  if (blocked) fail("rebase.skip-blocked", 128, ...blockedLines(blocked, "reset", "reset"), "fatal: could not discard worktree changes");
   delete op.message;
   return run(ctx, op, []);
 }
 
 function abort(ctx: Ctx, op: RebaseOp): void {
-  moveFiles(ctx, headId(ctx.repo), op.orig, "force");
+  const blocked = moveFiles(ctx, headId(ctx.repo), op.orig, "reset");
+  if (blocked) fail("rebase.abort-blocked", 128, ...blockedLines(blocked, "reset", "reset"), `fatal: could not move back to ${op.orig}`);
   delete ctx.work.op;
   if (op.branch) {
     setRef(ctx, op.branch, op.orig);

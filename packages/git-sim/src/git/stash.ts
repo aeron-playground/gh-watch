@@ -30,7 +30,11 @@ function push(ctx: Ctx, message: string | undefined, typed: boolean): number | v
   const where = `${headBranch(ctx.repo) ?? "(no branch)"}: ${short(store, head)} ${subjectOf(commitAt(store, head).message)}`;
   const i = makeCommit(ctx, { tree: indexTree(ctx), parents: [head], message: `index on ${where}\n` });
   const tracked: Record<string, string> = {};
-  for (const p of Object.keys(ctx.work.index)) if (Object.hasOwn(ctx.work.files, p)) tracked[p] = putBlob(store, ctx.work.files[p]);
+  const inHead = filesAt(store, head);
+  for (const p of Object.keys(ctx.work.index)) {
+    if (Object.hasOwn(ctx.work.files, p)) tracked[p] = putBlob(store, ctx.work.files[p]);
+    else if (!Object.hasOwn(inHead, p)) tracked[p] = ctx.work.index[p].id!; // git keeps a new file that left the folder as staged
+  }
   const title = message === undefined ? `WIP on ${where}` : `On ${headBranch(ctx.repo) ?? "(no branch)"}: ${message}`;
   const w = makeCommit(ctx, { tree: putTree(store, tracked), parents: [head, i], message: title }); // no final newline, as in git
   ctx.work.stash.unshift(w);
@@ -67,6 +71,7 @@ function bringBack(ctx: Ctx, id: string, pop: boolean): { code: ErrCode; exit: n
   const before: Record<string, string> = {};
   for (const [p, e] of Object.entries(ctx.work.index)) before[p] = e.id!;
   const ours = indexTree(ctx) === commitAt(store, base).tree ? "Version stash was based on" : "Updated upstream";
+  if (commitAt(store, id).tree === commitAt(store, base).tree) ctx.out("Already up to date."); // git skips a merge that brings nothing
   const r = mergeFiles(ctx, filesAt(store, base), before, filesAt(store, id), { ours, theirs: "Stashed changes" });
   if ("blocked" in r) {
     for (const l of blockedLines(r.blocked, "merge", "merge")) ctx.err(l);

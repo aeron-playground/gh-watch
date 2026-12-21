@@ -15,19 +15,25 @@ const inside = (a: string, b: string) => a.startsWith(b + "/");
 // Takes the index and the working files from commit `from` to commit `to`.
 // A file that is the same in both commits keeps its local changes.
 // In "safe" mode, a file that would lose work blocks the move, and then nothing changes.
-export function moveFiles(ctx: Ctx, from: string, to: string, mode: "safe" | "force"): Blocked | null {
+// "reset" drops local changes like "force", but an untracked file in the way blocks it, as in rebase --abort.
+export function moveFiles(ctx: Ctx, from: string, to: string, mode: Mode): Blocked | null {
   return moveTrees(ctx, filesAt(ctx.world.objects, from), filesAt(ctx.world.objects, to), mode);
 }
 
 // The same move, between two lists of files (path to blob id).
-export function moveTrees(ctx: Ctx, was: Files, next: Files, mode: "safe" | "force"): Blocked | null {
+export type Mode = "safe" | "reset" | "force";
+export function moveTrees(ctx: Ctx, was: Files, next: Files, mode: Mode): Blocked | null {
   const store = ctx.world.objects;
   const { files, index } = ctx.work;
   const blocked: Blocked = { local: [], untracked: [], dirs: [] };
   const writes: [string, string | null][] = [];
   for (const p of [...new Set([...Object.keys(was), ...Object.keys(next), ...Object.keys(index)])].sort(byteOrder)) {
     const h = own(was, p), m = own(next, p), e = own(index, p);
-    if (mode === "force") { writes.push([p, m ?? null]); continue; }
+    if (mode !== "safe") {
+      if (mode === "reset" && !e && m !== undefined && own(files, p) !== undefined) blocked.untracked.push(p);
+      else writes.push([p, m ?? null]);
+      continue;
+    }
     if (h === m) continue;
     const staged = e ? e.id ?? "conflict" : undefined;
     if (staged === m) continue;
@@ -41,11 +47,12 @@ export function moveTrees(ctx: Ctx, was: Files, next: Files, mode: "safe" | "for
   // A new file cannot land where a kept file or folder is in the way.
   const going = new Set(writes.filter(([, id]) => id === null).map(([p]) => p));
   const kept = [...new Set([...Object.keys(files), ...Object.keys(index)])].filter((k) => !going.has(k));
+  const drop: string[] = [];
   for (const [p, id] of writes) {
     if (id === null) continue;
     for (const k of kept) {
       if (!inside(p, k) && !inside(k, p)) continue;
-      if (mode === "force") { delete files[k]; delete index[k]; continue; }
+      if (mode === "force" || (mode === "reset" && Object.hasOwn(index, k))) { drop.push(k); continue; }
       if (Object.hasOwn(index, k)) blocked.local.push(k);
       else if (inside(p, k)) blocked.untracked.push(k);
       else blocked.dirs.push(p);
@@ -55,6 +62,7 @@ export function moveTrees(ctx: Ctx, was: Files, next: Files, mode: "safe" | "for
     const tidy = (list: string[]) => [...new Set(list)].sort(byteOrder);
     return { local: tidy(blocked.local), untracked: tidy(blocked.untracked), dirs: tidy(blocked.dirs) };
   }
+  for (const k of drop) { delete files[k]; delete index[k]; }
   for (const [p, id] of writes) {
     if (id === null) { delete files[p]; delete index[p]; continue; }
     files[p] = blobText(store, id);

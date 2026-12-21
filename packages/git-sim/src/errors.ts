@@ -89,6 +89,8 @@ export const ERR = {
   "rebase.bad-upstream": 128,
   "rebase.bad-onto": 128,
   "rebase.bad-options": 129,
+  "rebase.abort-blocked": 128,
+  "rebase.skip-blocked": 128,
   "stash.unmerged": 1,
   "stash.push-unmerged": 128,
   "stash.apply-unmerged": 128,

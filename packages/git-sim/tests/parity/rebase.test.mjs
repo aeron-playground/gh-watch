@@ -57,3 +57,6 @@ parity("rebase: an empty commit is kept even when upstream has one too", ["git s
   c("Change the port"), "git switch fix", "git rebase main", "git log --oneline -n 4"]);
 parity("a merge commit between onto and HEAD means the commits are copied again", ["git switch -c fix", typo, c("Fix a typo"), "git switch main", port, c("Change the port"), "git merge fix", docs, c("See docs"),
   "git rebase HEAD~2", "git log --oneline", "git rebase HEAD~1", "git merge --no-ff fix", "git switch --detach HEAD", "git rebase HEAD~1", "git log --oneline -n 2"]);
+parity("--abort and --skip stop before they overwrite an untracked file", ["git switch -c fix", typo, c("Fix a typo"), edit("new.txt", "n\n"), "git add new.txt", c("Add new"), "git switch main", tiny, c("Say tiny"),
+  "git switch fix", "git rebase main", edit("new.txt", "mine\n"), "git rebase --abort", "git status -s", rm("new.txt"), rm("src/router.js"), "git add src/router.js", edit("src/router.js", "x\n"),
+  "git rebase --skip", "git status -s", "git rebase --abort", rm("src/router.js"), "git rebase --abort", "git status -s"]);
