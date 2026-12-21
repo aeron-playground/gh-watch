@@ -99,7 +99,10 @@ export function parity(name, inputs, opts = {}) {
     const real = openReal(scenario);
     try {
       compare(simState(world), realState(real), `${name}: start`);
-      inputs.forEach((raw, i) => step(world, real, raw, `${name}: step ${i + 1}`, opts));
+      inputs.forEach((raw, i) => {
+        const where = `${name}: step ${i + 1}`;
+        if (!step(world, real, raw, where, opts) && opts.noRefusals) throw new Error(`${where}: the simulator refused ${JSON.stringify(raw)}`);
+      });
     } finally { real.close(); }
   });
 }

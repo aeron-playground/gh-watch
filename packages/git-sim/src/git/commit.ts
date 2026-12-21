@@ -3,6 +3,7 @@ import { EMPTY_TREE, commitAt, filesAt, flatten } from "../objects.ts";
 import { headBranch, headId, indexTree, makeCommit, moveHead, short, statLines } from "../refs.ts";
 import { cleanEdited, cleanMessage, dateText, firstLine, subjectOf } from "../text.ts";
 import { endStopped, isPick, isRebase, reportOp } from "../ops.ts";
+import { matchPaths } from "../paths.ts";
 import { unmergedPaths } from "../trees.ts";
 import { stage } from "./add.ts";
 import { statusBody } from "./status.ts";
@@ -29,8 +30,16 @@ export function commit(ctx: Ctx, argv: string[], report = true): number | void {
   const { opts, args, paths } = parseArgs(argv,
     { "-m": "value", "--message": "value", "-a": "flag", "--all": "flag", "--amend": "flag", "--no-edit": "flag", "--allow-empty": "flag" },
     { "--message": "-m", "--all": "-a" });
-  if (args.length || paths) fail("sim.not-supported", 2, 'The simulator commits everything that is staged. Stage the files you want with "git add", then commit without file names.');
   const store = ctx.world.objects;
+  const named = [...args, ...(paths ?? [])];
+  if (named.length) {
+    if (opts["-a"]) fail("commit.paths-with-all", 128, `fatal: paths '${named[0]} ...' with -a does not make sense`);
+    if (ctx.work.op?.kind === "merge") fail("commit.partial-in-merge", 128, "fatal: cannot do a partial commit during a merge.");
+    const known = [...new Set([...Object.keys(ctx.work.index), ...Object.keys(filesAt(store, headId(ctx.repo)))])];
+    const lost = named.filter((spec) => !matchPaths(spec, known).length); // a message without quotes ends up here
+    if (lost.length) fail("commit.no-match", 1, ...lost.map((spec) => `error: pathspec '${spec}' did not match any file(s) known to git`));
+    fail("sim.not-supported", 2, 'The simulator commits everything that is staged. Stage the files you want with "git add", then commit without file names.');
+  }
   const amend = opts["--amend"] === true;
   const op = ctx.work.op;
   const merging = op !== undefined && op.kind === "merge";
