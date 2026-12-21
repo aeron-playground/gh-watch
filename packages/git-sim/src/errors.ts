@@ -13,6 +13,8 @@ export const ERR = {
   "sim.unknown-flag": 2,
   "sim.unclosed-quote": 2,
   "sim.curly-quotes": 2,
+  "sim.odd-space": 2,
+  "sim.odd-dash": 2,
   "sim.not-supported": 2,
   "sim.too-long": 2,
   "sim.no-editor": 2,

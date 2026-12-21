@@ -79,3 +79,17 @@ test("status marks staged text as added and the rest as removed", () => {
 test("a path with a wildcard in quotes is a simulator limit", () => {
   assert.equal(run(fresh(), "git add '*.md'").err, "sim.not-supported");
 });
+
+test("spaces and dashes pasted from a web page get a note that names them", () => {
+  const cases = [["git\u00a0status", "sim.odd-space", "U+00A0"], ["git log\u3000--oneline", "sim.odd-space", "U+3000"], ["git status\u2009", "sim.odd-space", "U+2009"],
+    ["git commit \u2014amend -m x", "sim.odd-dash", "\u2014"], ["git log \u2013\u2013oneline", "sim.odd-dash", "\u2013"], ["git log \u2212n 1", "sim.odd-dash", "\u2212"]];
+  for (const [line, err, named] of cases) {
+    const w = fresh(); const before = snapshot(w);
+    const r = run(w, line);
+    assert.equal(r.err, err, line); assert.ok(text(r).includes(named), `${line}: ${text(r)}`);
+    w.clock -= 60; assert.equal(snapshot(w), before, line);
+  }
+  const w = fresh(); act(w, { type: "edit", path: "README.md", text: "changed\n" });
+  assert.equal(run(w, 'git commit -am "Fix \u2014 the\u00a0typo"').code, 0); // inside quotes they are just text
+  assert.ok(text(run(w, "git log -n 1")).includes("    Fix \u2014 the\u00a0typo"));
+});

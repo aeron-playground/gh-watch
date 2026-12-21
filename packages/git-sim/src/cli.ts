@@ -138,6 +138,8 @@ export function act(w: World, a: Action): Result {
 
 const MAX_LINE = 2000;
 const CURLY = /[“”‘’]/;
+const SPACE = /[\u00a0\u1680\u2000-\u200b\u202f\u205f\u3000\ufeff]/; // spaces a web page uses that a terminal does not split on
+const DASH = /[\u2010-\u2015\u2212]/; // dashes a web page puts where an option has plain - or --
 const SHELL: Record<string, string> = {
   "|": "The simulator does not know pipes (|) yet. Type one git command at a time.",
   ">": "The simulator does not know redirection (>) yet.",
@@ -190,6 +192,8 @@ export function tokenize(line: string): Tokens {
       if (line[i + 1] !== "\n") { word += line[i + 1]; open = true; }
       i++; continue;
     }
+    if (SPACE.test(ch)) return { err: "sim.odd-space", what: ch };
+    if (DASH.test(ch) && !open) return { err: "sim.odd-dash", what: ch };
     if (ch === "#" && !open) break;
     if (ch === "~" && !open) return { err: "sim.not-supported", what: "~" };
     if (ch === "&" && line[i + 1] === "&") return { err: "sim.not-supported", what: "&&" };
@@ -202,6 +206,9 @@ export function tokenize(line: string): Tokens {
 
 function tokenNote(err: ErrCode, what: string): string {
   if (err === "sim.too-long") return "That line is too long for the simulator.";
+  const code = `U+${what.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0")}`;
+  if (err === "sim.odd-space") return `This line has an unusual space (${code}), often pasted from a web page. Type a plain space instead.`;
+  if (err === "sim.odd-dash") return `This line has the dash ${what} (${code}) where an option needs a plain - or --. Type the minus key instead.`;
   if (err === "sim.curly-quotes") return `This line has curly quotes like ${what}. A terminal needs straight quotes: " or '.`;
   if (err === "sim.unclosed-quote") return "A quote was opened but never closed. Add the closing quote.";
   return SHELL[what];
