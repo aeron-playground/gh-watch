@@ -1,0 +1,42 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { act, createWorld, exec, view } from "./helpers/sim.mjs";
+import { YOU, MIRA } from "./helpers/seed.mjs";
+
+// 200 commits, each changing one line of one of three files.
+function bigWorld() {
+  const names = ["a.txt", "b.txt", "c.txt"];
+  const files = names.map(() => Array.from({ length: 20 }, (_, i) => `line ${i}`));
+  const seed = [];
+  for (let n = 0; n < 200; n++) {
+    const f = n % 3;
+    files[f][n % 20] = `line ${n % 20}, changed by commit ${n}`;
+    const changed = n < 3 ? Object.fromEntries(names.map((p, i) => [p, files[i].join("\n") + "\n"])) : { [names[f]]: files[f].join("\n") + "\n" };
+    seed.push({ by: MIRA, message: `Commit ${n}`, files: changed });
+  }
+  return createWorld({ user: YOU, seed });
+}
+
+const median = (xs) => [...xs].sort((a, b) => a - b)[xs.length >> 1];
+function time(run) {
+  const took = [];
+  for (let i = 0; i < 30; i++) { const t = performance.now(); run(i); took.push(performance.now() - t); }
+  return median(took);
+}
+const ok = (w, line) => { const r = exec(w, line); assert.equal(r.err, undefined, `${line}: ${r.err}`); };
+
+test("common commands and the view stay under 5 ms on a 200-commit history", () => {
+  const w = bigWorld();
+  const runs = {
+    "git status": () => ok(w, "git status"),
+    "git log --oneline -n 10": () => ok(w, "git log --oneline -n 10"),
+    "git diff HEAD~5": () => ok(w, "git diff HEAD~5"),
+    "git switch -c s<i>": (i) => ok(w, `git switch -c s${i}`),
+    "edit + git commit -am": (i) => { act(w, { type: "edit", path: "a.txt", text: `edit ${i}\n` }); ok(w, `git commit -am "Edit ${i}"`); },
+    "view(world)": () => view(w),
+  };
+  for (const [name, run] of Object.entries(runs)) {
+    const ms = time(run);
+    assert.ok(ms < 5, `${name}: median ${ms.toFixed(2)} ms`);
+  }
+});
