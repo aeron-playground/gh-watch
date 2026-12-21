@@ -17,4 +17,4 @@ import { checkout, switchTo } from "./switch.ts";
 export const GIT: Record<string, Handler> = { status, add, restore, commit, diff, log, show, reflog, branch, switch: switchTo, checkout, reset, merge, "cherry-pick": cherryPick, revert, rebase, stash, remote };
 
 // How closely each command's text must match real git in the tests.
-export const TEXT_LEVEL: Record<string, "exact" | "shape" | "ours"> = { status: "exact", add: "exact", restore: "exact", commit: "exact", diff: "exact", log: "exact", show: "exact", reflog: "exact", branch: "exact", switch: "exact", checkout: "exact", reset: "exact", merge: "exact", "cherry-pick": "exact", revert: "exact", rebase: "exact", stash: "exact", remote: "exact" };
+export const TEXT_LEVEL: Record<string, "exact" | "shape" | "ours"> = { status: "exact", add: "exact", restore: "exact", commit: "exact", diff: "exact", log: "exact", show: "exact", reflog: "exact", branch: "exact", switch: "exact", checkout: "exact", reset: "exact", merge: "exact", "cherry-pick": "exact", revert: "exact", rebase: "exact", stash: "exact", remote: "exact", clone: "shape" };

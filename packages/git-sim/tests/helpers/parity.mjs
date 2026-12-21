@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import * as sim from "./sim.mjs";
 import { SEED } from "./seed.mjs";
 import { openReal } from "./real.mjs";
+import { realGh } from "./github.mjs";
 import { compare, realState, simState } from "./state.mjs";
 
 // A script input: a command line, an action, or a function of the world that returns one.
@@ -84,16 +85,25 @@ export function step(world, real, raw, where, opts = {}) {
     compare(simState(world), realState(real), at);
     return true;
   }
+  // A gh line: the real side does the same with plain git, and only the state is compared.
+  if (!("err" in parsed) && parsed.parts.some((p) => p.words[0] === "gh")) {
+    if (parsed.parts.length > 1) throw new Error(`${at}: script error: put a gh line on its own`);
+    if (result.code === 0) realGh(real, input, world);
+    compare(simState(world), realState(real), at);
+    return true;
+  }
   const git = real.run(realLine(real, input), world.clock);
   if (result.code !== git.code) {
     throw new Error(`${at}: exit code differs\n--- simulator ${result.code}\n${linesOf(result, "err")}\n--- real git ${git.code}\n${git.err}`);
   }
   compare(simState(world), realState(real), at);
   const level = levelOf(input);
-  if (quiet || opts.text === false || level !== "exact" || !CHECK_TEXT) return true;
+  if (quiet || opts.text === false || level === "ours" || !CHECK_TEXT) return true;
   const here = paths(real);
-  sameText(at, "stdout", trimEnd(linesOf(result, "out")), trimEnd(here(git.out)));
-  sameText(at, "stderr", trimEnd(linesOf(result, "err")), cleanErr(here(git.err)));
+  // Shape: GitHub's own "remote:" lines are the simulator's alone, since bare repos never print them.
+  const ours = (s) => (level === "shape" ? s.split("\n").filter((l) => !l.startsWith("remote: ")).join("\n") : s);
+  sameText(at, "stdout", trimEnd(ours(linesOf(result, "out"))), trimEnd(here(git.out)));
+  sameText(at, "stderr", trimEnd(ours(linesOf(result, "err"))), cleanErr(here(git.err)));
   return true;
 }
 
@@ -109,6 +119,7 @@ function show(name, inputs, scenario) {
       let input;
       try { input = settle(raw, fake).input; } catch (e) { console.log(`(skipped an input: ${e.message})`); continue; }
       if (typeof input !== "string") { real.edit(input.path, input.text); console.log(`~ edit ${input.path}`); continue; }
+      if (/^\s*gh\s/.test(input)) { realGh(real, input, { clock, github: { parents: real.parents } }); console.log(`$ ${input}   [pretend gh, done with plain git]`); continue; }
       const r = real.run(realLine(real, input), clock), here = paths(real);
       r.out = here(r.out); r.err = here(r.err);
       const op = realState(real).op;

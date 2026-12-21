@@ -1,5 +1,5 @@
 // Every error code the simulator can return, with the exit code it comes with.
-export const ERR = { // "sim.": the simulator's limits. "shell.": bash's errors. The rest: git's errors.
+export const ERR = { // "sim.": the simulator's limits. "shell.": bash's. "gh.": pretend gh's. The rest: git's errors.
   "shell.no-such-file": 1,
   "shell.is-a-folder": 1,
   "shell.not-a-folder": 1,
@@ -7,6 +7,11 @@ export const ERR = { // "sim.": the simulator's limits. "shell.": bash's errors.
   "shell.too-many-args": 2,
   "shell.ls-missing": 2,
   "sim.crash": 70,
+  "clone.exists": 128,
+  "clone.not-found": 128,
+  "gh.no-repo": 1,
+  "gh.not-found": 1,
+  "gh.unknown": 1,
   "sim.bad-action": 2,
   "sim.bad-path": 2,
   "sim.path-is-folder": 2,

@@ -6,6 +6,8 @@ import { editFile } from "./files.ts";
 import { GIT, TEXT_LEVEL } from "./git/index.ts";
 import { SHELL_COMMANDS, echo } from "./shell.ts";
 import { inProject, laptopOf } from "./places.ts";
+import { clone } from "./git/clone.ts";
+import { gh } from "./gh/index.ts";
 
 export type Tone = "added" | "removed" | "branch" | "remote" | "head" | "stash" | "dim";
 export interface Span { text: string; tone?: Tone }
@@ -22,6 +24,8 @@ export type Event =
   | { type: "merge"; repo: string; id: string; fast: boolean }
   | { type: "op"; repo: string; kind: OpKind; state: "start" | "done" | "abort" | "quit" }
   | { type: "stash"; repo: string; dir: "save" | "back"; id: string }
+  | { type: "transfer"; from: string; to: string; ids: string[] } // commits copied between places, oldest first
+  | { type: "place"; repo: string; how: "fork" | "clone" }
   | { type: "cwd"; from: string; to: string }
   | { type: "clear" };
 export interface Result { lines: Line[]; events: Event[]; code: number; err?: ErrCode }
@@ -60,10 +64,12 @@ const staged = (entry: IndexEntry | undefined, inHead: string | undefined) => (e
 function derived(before: { repos: Record<string, Repo> }, w: World, said: Event[]): Event[] {
   const fresh: Event[] = [];
   const rest: Event[] = [];
+  // Commits a transfer brought get no commit event: the transfer already shows them.
+  const brought = new Set(said.flatMap((e) => (e.type === "transfer" ? e.ids.map((id) => `${e.to} ${id}`) : [])));
   for (const repo of Object.keys(w.repos)) {
     const now = w.repos[repo];
     const was: Repo = Object.hasOwn(before.repos, repo) ? before.repos[repo] : { commits: {}, refs: {}, head: now.head };
-    for (const id of Object.keys(now.commits)) if (!Object.hasOwn(was.commits, id)) fresh.push({ type: "commit", repo, id });
+    for (const id of Object.keys(now.commits)) if (!Object.hasOwn(was.commits, id) && !brought.has(`${repo} ${id}`)) fresh.push({ type: "commit", repo, id });
     for (const name of [...new Set([...Object.keys(was.refs), ...Object.keys(now.refs)])].sort()) {
       const from = Object.hasOwn(was.refs, name) ? was.refs[name] : undefined;
       const to = Object.hasOwn(now.refs, name) ? now.refs[name] : undefined;
@@ -340,9 +346,12 @@ export function parseArgs(words: string[], flags: Record<string, "flag" | "value
 
 export type Handler = (ctx: Ctx, argv: string[]) => number | void;
 
+// Git commands that may run outside the project.
+const TOP_GIT: Record<string, TopHandler> = { clone };
+
 // Real git commands that the simulator does not have yet.
 const NOT_YET = new Set(["tag", "rm", "mv", "init", "bisect", "blame", "config", "clean", "worktree", "submodule", "grep", "describe", "gc",
-  "apply", "am", "format-patch", "notes", "shortlog", "rev-parse", "ls-files", "cat-file", "help", "version", "fetch", "pull", "push", "clone",
+  "apply", "am", "format-patch", "notes", "shortlog", "rev-parse", "ls-files", "cat-file", "help", "version", "fetch", "pull", "push",
   "stage", "difftool", "mergetool", "refs", "show-branch", "range-diff", "sparse-checkout", "archive", "bundle", "fsck", "prune", "maintenance",
   "whatchanged", "ls-tree", "show-ref", "rerere", "cherry", "gui", "svn"]);
 
@@ -359,7 +368,7 @@ function distance(a: string, b: string): number {
 // The git commands closest to a mistyped one, or none when nothing is close.
 function similar(word: string): string[] {
   if (word.length > 30) return [];
-  const scored = [...Object.keys(GIT), ...NOT_YET].map((name) => ({ name, d: distance(word, name) }));
+  const scored = [...Object.keys(GIT), ...Object.keys(TOP_GIT), ...NOT_YET].map((name) => ({ name, d: distance(word, name) }));
   const best = Math.min(...scored.map((s) => s.d));
   if (best > 2 || best >= word.length) return [];
   const near = scored.filter((s) => s.d === best).map((s) => s.name);
@@ -376,8 +385,10 @@ function runPart(env: Env, part: Part): number | void {
   if (program === "echo") return echo(env, part.words.slice(1), part.to);
   if (Object.hasOwn(SHELL_COMMANDS, program)) return SHELL_COMMANDS[program](env, part.words.slice(1));
   if (EDITORS.has(program)) fail("sim.editor", 2, 'This simulator has no text editor. Click a file in the Files panel to edit it, or type: echo "text" > file');
+  if (program === "gh") return gh(env, part.words.slice(1));
   if (program !== "git") fail("sim.unknown-command", 2, `This simulator does not know the command "${program}". It knows git and a few shell commands: type help to see them.`);
   if (sub === undefined) fail("sim.not-yet", 2, 'Type a command after git, for example: git status');
+  if (Object.hasOwn(TOP_GIT, sub)) return TOP_GIT[sub](env, argv);
   if (Object.hasOwn(GIT, sub)) return GIT[sub](inRepo(env), argv);
   if (NOT_YET.has(sub) || sub.startsWith("-")) fail("sim.not-yet", 2, `The simulator does not have "git ${sub}" yet.`);
   const near = similar(sub);
@@ -415,5 +426,5 @@ export function exec(w: World, line: string): Result {
 // How closely the tests compare a command's words with real git's: exactly, by shape, or not at all.
 export function TEXT_LEVEL_OF(words: string[]): "exact" | "shape" | "ours" {
   if (words[0] === "git") return TEXT_LEVEL[words[1]] ?? "exact";
-  return words[0] === "ls" || words[0] === "help" || words[0] === "clear" ? "ours" : "exact";
+  return words[0] === "gh" || words[0] === "ls" || words[0] === "help" || words[0] === "clear" ? "ours" : "exact";
 }

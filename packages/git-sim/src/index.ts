@@ -5,6 +5,8 @@ export type { World, Repo, Work, IndexEntry, LogEntry, Op, OpKind, Scenario, See
 export { inProject, laptopOf, slugOf, urlOf } from "./places.ts";
 export { TEXT_LEVEL_OF, act, ctxOf, exec, parseArgs, parseLine, tokenize } from "./cli.ts";
 export { SHELL_COMMANDS } from "./shell.ts";
+export { copyCommits } from "./copy.ts";
+export { GH } from "./gh/index.ts";
 export { patchKey } from "./git/pick.ts";
 export type { Action, Ctx, Env, Event, Line, Parsed, Part, Result, Span, Tone, TopHandler } from "./cli.ts";
 export { ERR } from "./errors.ts";

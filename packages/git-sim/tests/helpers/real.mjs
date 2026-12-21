@@ -63,11 +63,15 @@ export function openReal(scenario) {
     cwd = dir;
   }
   const here = join(own, "cwd");
+  // Forks made so far: fork slug -> parent slug. The cloned start has one.
+  const parents = start === "cloned" ? { "you/lumen": "lumen-dev/lumen" } : {};
   return {
-    dir, home,
+    dir, home, parents,
     cwd: () => cwd,
     // Runs a line where the shell is now, and remembers where the line left it.
     run: (line, at) => {
+      // The real gh would reach the real GitHub with this machine's login, so it never runs here.
+      if (/(^|&&|;|\|)\s*gh(\s|$)/.test(line)) throw new Error(`the harness never runs gh: ${line}`);
       rmSync(here, { force: true });
       const r = sh(`${line}\n__rc=$?; pwd > ${here}; exit $__rc`, scenario.user, at, cwd);
       if (existsSync(here)) cwd = readFileSync(here, "utf8").trim();
