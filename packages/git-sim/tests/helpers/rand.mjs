@@ -27,3 +27,10 @@ export function clearEdits(r, lines, howMany, tag) {
   }
   return out;
 }
+
+// Cuts a block of 1 to 3 lines and puts it back somewhere else.
+export function moveLines(r, lines) {
+  const out = [...lines], at = r.int(out.length), block = out.splice(at, 1 + r.int(Math.min(3, out.length - at)));
+  out.splice(r.int(out.length + 1), 0, ...block);
+  return out;
+}

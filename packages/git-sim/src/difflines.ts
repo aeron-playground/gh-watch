@@ -1,4 +1,4 @@
-// The line diff: which lines changed between two versions. Written from the published Myers method.
+// The line diff: which lines changed. Written from the published Myers and histogram methods.
 
 export function splitLines(text: string): string[] {
   if (text === "") return [];
@@ -84,14 +84,56 @@ function settle(lines: string[], changed: Uint8Array, other: Uint8Array): void {
   }
 }
 
-export function diffLines(a: string[], b: string[]): Edit[] {
+const OFTEN = 64; // a line seen more often than this in the old part is never an anchor
+
+// Marks changed lines of a[a0..a1) and b[b0..b1): keeps the rarest common run, then does each side.
+function histogram(a: string[], a0: number, a1: number, b: string[], b0: number, b1: number, gone: Uint8Array, came: Uint8Array): void {
+  for (;;) {
+    if (a0 === a1) { came.fill(1, b0, b1); return; }
+    if (b0 === b1) { gone.fill(1, a0, a1); return; }
+    const where = new Map<string, number[]>(); // each old line and where it sits, counted in this part only
+    for (let i = a0; i < a1; i++) { const at = where.get(a[i]); if (at) at.push(i); else where.set(a[i], [i]); }
+    let bi = 0, bj = 0, bn = 0, low = OFTEN, common = false;
+    for (let j = b0; j < b1; ) {
+      const at = where.get(b[j]);
+      let next = j + 1;
+      if (at) common = true;
+      if (at && at.length <= low) { // a line seen more often than the best run's rarest line cannot win
+        for (const i of at) {
+          let s = 0, e = 1;
+          while (i - s > a0 && j - s > b0 && a[i - s - 1] === b[j - s - 1]) s++;
+          while (i + e < a1 && j + e < b1 && a[i + e] === b[j + e]) e++;
+          let rare = at.length;
+          for (let k = i - s; k < i + e; k++) rare = Math.min(rare, where.get(a[k])!.length);
+          // Rarer wins, then longer. On a full tie the run met first stays.
+          if (!bn || rare < low || (rare === low && s + e > bn)) { bi = i - s; bj = j - s; bn = s + e; low = rare; }
+          next = Math.max(next, j + e);
+        }
+      }
+      j = next;
+    }
+    if (!bn) {
+      if (common) myers(a, a0, a1, b, b0, b1, gone, came); // only very common lines are shared
+      else { gone.fill(1, a0, a1); came.fill(1, b0, b1); }
+      return;
+    }
+    histogram(a, a0, bi, b, b0, bj, gone, came);
+    a0 = bi + bn; b0 = bj + bn; // the part after the run is done by the next turn of the loop
+  }
+}
+
+// Old lines a become new lines b. Merges use "histogram" like git does, plain diffs use Myers.
+export function diffLines(a: string[], b: string[], method: "myers" | "histogram" = "myers"): Edit[] {
   const n = a.length, m = b.length;
-  let pre = 0;
-  while (pre < n && pre < m && a[pre] === b[pre]) pre++;
-  let suf = 0;
-  while (suf < n - pre && suf < m - pre && a[n - 1 - suf] === b[m - 1 - suf]) suf++;
   const gone = new Uint8Array(n), came = new Uint8Array(m);
-  myers(a, pre, n - suf, b, pre, m - suf, gone, came);
+  if (method === "histogram") histogram(a, 0, n, b, 0, m, gone, came);
+  else {
+    let pre = 0;
+    while (pre < n && pre < m && a[pre] === b[pre]) pre++;
+    let suf = 0;
+    while (suf < n - pre && suf < m - pre && a[n - 1 - suf] === b[m - 1 - suf]) suf++;
+    myers(a, pre, n - suf, b, pre, m - suf, gone, came);
+  }
   settle(a, gone, came);
   settle(b, came, gone);
   const edits: Edit[] = [];

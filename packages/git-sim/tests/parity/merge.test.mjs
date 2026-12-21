@@ -76,3 +76,10 @@ parity("merging a history with no commit in common is refused", ["git switch --d
 parity("a merge refused for staged changes puts them away and back, which restores a staged new file", ["git switch -c fix", typo, c("Fix"), "git switch main",
   port, c("Port"), edit("new.txt", "n\n"), "git add new.txt", rm("new.txt"), guide, "git add docs/setup.md", rm("docs/setup.md"), "git merge fix", "git status", "git reflog -n 2"],
   { noRefusals: true });
+
+// Git lines up the files with the histogram diff, so a moved block keeps what the other side added inside it.
+const plan = (...n) => n.map((x) => (typeof x === "number" ? `line ${x}` : x) + "\n").join("");
+const moved = [edit("plan.txt", plan(0, 1, 2, 3, 4, 5, 6, 7)), "git add plan.txt", c("Add the plan"), "git switch -c fix", edit("plan.txt", plan(0, 1, 2, 3, 4, 5, "new 1", "new 2", 6, 7)),
+  c("Add two steps"), "git switch main", edit("plan.txt", plan(0, 5, 6, 1, 2, 4, 7)), c("Reorder the plan")];
+parity("a moved block keeps lines added inside it, in a pick and in a merge", [...moved, "git cherry-pick fix", "git status", "git reset --hard HEAD~1",
+  "git merge fix", "git status", "git revert --no-edit HEAD~1", "git status"], { noRefusals: true });

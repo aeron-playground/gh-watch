@@ -13,7 +13,8 @@ const sameLines = (a: string[], at: number, b: string[], bt: number, n: number) 
 
 // Merges two versions of a file that both started from `base`.
 export function merge3(base: string[], ours: string[], theirs: string[], oursName: string, theirsName: string): { lines: string[]; conflicts: number } {
-  const A = diffLines(base, ours), B = diffLines(base, theirs);
+  // Git's merges line up the files with the histogram diff, not the Myers diff that git diff shows.
+  const A = diffLines(base, ours, "histogram"), B = diffLines(base, theirs, "histogram");
   let pieces: Piece[] = [];
   // A piece that touches the one before it joins it. Two different kinds joined make a conflict.
   const add = (take: Piece["take"], i1: number, n1: number, i2: number, n2: number) => {
@@ -52,7 +53,7 @@ export function merge3(base: string[], ours: string[], theirs: string[], oursNam
   const narrowed: Piece[] = [];
   for (const m of pieces) {
     if (m.take !== "clash" || m.n1 === 0 || m.n2 === 0) { narrowed.push(m); continue; }
-    const inner = diffLines(ours.slice(m.i1, m.i1 + m.n1), theirs.slice(m.i2, m.i2 + m.n2));
+    const inner = diffLines(ours.slice(m.i1, m.i1 + m.n1), theirs.slice(m.i2, m.i2 + m.n2), "histogram");
     if (!inner.length) { narrowed.push({ ...m, take: "same" }); continue; }
     for (const e of inner) narrowed.push({ take: "clash", i1: m.i1 + e.a, n1: e.an, i2: m.i2 + e.b, n2: e.bn });
   }

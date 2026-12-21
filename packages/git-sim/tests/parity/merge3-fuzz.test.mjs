@@ -5,15 +5,22 @@ import { join } from "node:path";
 import { merge3 } from "../helpers/sim.mjs";
 import { SEED } from "../helpers/seed.mjs";
 import { openReal } from "../helpers/real.mjs";
-import { rng, clearEdits } from "../helpers/rand.mjs";
+import { rng, clearEdits, moveLines } from "../helpers/rand.mjs";
 
 const fileText = (lines) => lines.map((l) => l + "\n").join("");
+
+// Git's own merges line up the files with the histogram diff, which merge-file can use since 2.44.
+const HISTOGRAM = (() => {
+  const real = openReal(SEED);
+  try { return real.runIn(real.home, "git merge-file --diff-algorithm=histogram -p /dev/null /dev/null /dev/null").code === 0 ? "--diff-algorithm=histogram" : ""; }
+  finally { real.close(); }
+})();
 
 function gitMerge(real, base, ours, theirs) {
   writeFileSync(join(real.home, "ours"), fileText(ours));
   writeFileSync(join(real.home, "base"), fileText(base));
   writeFileSync(join(real.home, "theirs"), fileText(theirs));
-  const r = real.runIn(real.home, "git merge-file -p -L HEAD -L base -L fix ours base theirs");
+  const r = real.runIn(real.home, `git merge-file -p ${HISTOGRAM} -L HEAD -L base -L fix ours base theirs`);
   if (r.code < 0 || r.code > 126) throw new Error("git merge-file failed: " + r.err);
   return r;
 }
@@ -51,6 +58,26 @@ test("400 random pairs of clear edits merge exactly as git merge-file does", () 
       } else {
         ours = clearEdits(r, base, 1 + r.int(3), "ours"); theirs = clearEdits(r, base, 1 + r.int(3), "theirs");
       }
+      check(base, ours, theirs, `seed ${seed}`);
+    }
+  } finally { real.close(); }
+});
+
+test("300 random moved blocks merge exactly as git's own merges do", { skip: !HISTOGRAM && "git merge-file has no --diff-algorithm before 2.44" }, () => {
+  const real = openReal(SEED);
+  try {
+    const check = (base, ours, theirs, label) => {
+      const m = merge3(base, ours, theirs, "HEAD", "fix"), git = gitMerge(real, base, ours, theirs);
+      const where = `${label}\n--- base\n${fileText(base)}--- ours\n${fileText(ours)}--- theirs\n${fileText(theirs)}`;
+      assert.equal(fileText(m.lines), git.out, where);
+      assert.equal(m.conflicts, git.code, where);
+    };
+    const B = Array.from({ length: 8 }, (_, i) => `line ${i}`);
+    check(B, [B[0], B[5], B[6], B[1], B[2], B[4], B[7]], [...B.slice(0, 6), "theirs new 1", "theirs new 2", ...B.slice(6)], "a moved block keeps what the other side added inside it");
+    for (let seed = 1; seed <= 300; seed++) {
+      const r = rng(seed * 7919), base = Array.from({ length: 16 }, (_, i) => `line ${i}`);
+      const ours = clearEdits(r, moveLines(r, moveLines(r, base)), r.int(2), "ours");
+      const theirs = r.int(3) ? clearEdits(r, base, 1 + r.int(2), "theirs") : clearEdits(r, moveLines(r, base), 1, "theirs");
       check(base, ours, theirs, `seed ${seed}`);
     }
   } finally { real.close(); }
