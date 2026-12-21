@@ -1,5 +1,5 @@
 import { parity, edit, rm } from "../helpers/parity.mjs";
-import { typo, name } from "../helpers/steps.mjs";
+import { typo, name, guide, c } from "../helpers/steps.mjs";
 
 parity("status: clean, changed, staged, untracked", [
   "git status", "git status -s", "git status -sb", typo, "git status", "git status -s", "git add README.md", "git status", "git status -s",
@@ -19,3 +19,6 @@ parity("restore: throw away a change, unstage a change", [
   "git add .", name, "git restore README.md", "git status -s", "git restore --staged .", "git status -s", rm("src/server.js"), "git restore src/server.js", "git status",
   edit("new.txt", "n\n"), "git add new.txt", "git restore --staged new.txt", "git status -s", "git restore", "git restore nope.txt", "git restore --staged nope.txt", "git restore new.txt",
 ]);
+parity("restore --staged refuses a file in conflict that HEAD does not have, and changes nothing", ["git switch -c fix", guide, c("Rename the guide"), "git switch main",
+  rm("docs/setup.md"), "git add -A", 'git commit -m "Drop the guide"', "git merge fix", edit("x.txt", "x\n"), "git add x.txt", "git restore --staged docs/setup.md",
+  "git restore --staged .", "git status", "git restore --staged x.txt docs/setup.md", "git status -s"], { noRefusals: true });

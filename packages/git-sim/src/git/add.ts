@@ -37,6 +37,9 @@ export function restore(ctx: Ctx, argv: string[]): void {
     if (!hit.length) fail("restore.no-match", 1, `error: pathspec '${spec}' did not match any file(s) known to git`);
     for (const p of hit) picked.add(p);
   }
+  // A file in conflict that HEAD lacks has nothing to go back to, so git stops before it changes anything.
+  const stuck = opts["--staged"] ? [...picked].filter((p) => !index[p]?.id && !Object.hasOwn(head, p)) : [];
+  if (stuck.length) fail("restore.unmerged", 1, ...stuck.map((p) => `error: path '${p}' is unmerged`));
   for (const p of picked) {
     if (opts["--staged"]) {
       if (Object.hasOwn(head, p)) index[p] = { id: head[p] }; else delete index[p];
