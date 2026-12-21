@@ -82,7 +82,7 @@ function rename(ctx: Ctx, args: string[]): void {
   checkNewName(to);
   if (from !== to && has(ctx, to)) fail("branch.exists", 128, `fatal: a branch named '${to}' already exists`);
   const op = ctx.work.op;
-  if (isRebase(op) && op.branch === refOf(from)) fail("branch.rebasing", 128, `fatal: branch ${refOf(from)} is being rebased at ${WORK_DIR}`);
+  if (isRebase(op) && op.branch === refOf(from) && !ctx.repo.head.startsWith("refs/")) fail("branch.rebasing", 128, `fatal: branch ${refOf(from)} is being rebased at ${WORK_DIR}`); // git sees it only while HEAD is detached
   if (from === to) return;
   const other = refInTheWay(ctx.repo, refOf(to), refOf(from));
   if (other) fail("branch.ref-clash", 128, `error: '${other}' exists; cannot create '${refOf(to)}'`, "fatal: branch rename failed");

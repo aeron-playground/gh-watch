@@ -1,5 +1,5 @@
 import { parity, edit, rm } from "../helpers/parity.mjs";
-import { typo, name, port, c } from "../helpers/steps.mjs";
+import { typo, name, port, tiny, c } from "../helpers/steps.mjs";
 import * as sim from "../helpers/sim.mjs";
 
 const resolve = (w, rev) => sim.resolve(w, rev);
@@ -50,3 +50,8 @@ parity("an untracked file that only HEAD has blocks a move to a commit without i
 parity("a move that would overwrite one untracked file and remove another names both", ["git switch -c side", edit("other.txt", "o\n"), "git add other.txt", 'git commit -m "Add other"',
   "git switch main", edit("new.txt", "n\n"), "git add new.txt", 'git commit -m "Add new"', rm("new.txt"), "git add -A", 'git commit -m "Drop new"', edit("new.txt", "mine\n"),
   "git reset --soft HEAD~1", edit("other.txt", "mine\n"), "git switch side", "git checkout side"], { noRefusals: true });
+// Once a branch is checked out in the middle of a rebase, git lets the rebased branch be renamed.
+const stopped = ["git switch -c fix", typo, c("Fix a typo"), "git switch main", tiny, c("Say tiny"), "git switch fix", "git rebase main", "git reset --hard"];
+parity("the branch being rebased can be renamed once a branch is checked out, and abort brings it back", [...stopped, "git branch -m fix renamed",
+  "git checkout fix", "git branch -m renamed", "git status", "git rebase --abort", "git status", "git branch",
+  "git rebase main", "git reset --hard", "git checkout main", "git branch -m fix other", "git rebase --abort", "git branch"], { noRefusals: true });
