@@ -6,7 +6,7 @@ import { NO_ID, type Repo, type World } from "./world.ts";
 export type Found =
   | { id: string }
   | { problem: "unknown" | "ambiguous" | "no-upstream" }
-  | { problem: "short-reflog"; count: number };
+  | { problem: "short-reflog"; count: number; log?: string };
 
 const HEX = /^[0-9a-f]{4,40}$/;
 const own = <T>(o: Record<string, T>, k: string): T | undefined => (Object.hasOwn(o, k) ? o[k] : undefined);
@@ -20,6 +20,12 @@ function byName(repo: Repo, name: string): Found {
     const n = Number(log[2]), entries = repo.work.reflog;
     if (n >= entries.length) return { problem: "short-reflog", count: entries.length };
     return entries[n].to === NO_ID ? { problem: "unknown" } : { id: entries[n].to };
+  }
+  // The stash is refs/stash, and stash@{n} counts back through its entries.
+  const st = /^(?:refs\/)?stash(?:@\{(\d+)\})?$/.exec(name);
+  if (st && repo.work && repo.work.stash.length) {
+    const n = Number(st[1] ?? 0), list = repo.work.stash;
+    return n < list.length ? { id: list[n] } : { problem: "short-reflog", count: list.length, log: "stash" };
   }
   for (const full of [name, `refs/${name}`, `refs/heads/${name}`, `refs/remotes/${name}`]) {
     const id = full.startsWith("refs/") ? own(repo.refs, full) : undefined;
@@ -77,7 +83,7 @@ export function badRev(ctx: Ctx, rev: string, found: Found, dashed = false): nev
     const branch = headBranch(ctx.repo);
     fail("git.no-upstream", 128, branch ? `fatal: no upstream configured for branch '${branch}'` : "fatal: HEAD does not point to a branch");
   }
-  if (found.problem === "short-reflog") fail("git.bad-revision", 128, `fatal: log for 'HEAD' only has ${found.count} entries`);
+  if (found.problem === "short-reflog") fail("git.bad-revision", 128, `fatal: log for '${found.log ?? "HEAD"}' only has ${found.count} entries`);
   if (dashed) fail("git.bad-revision", 128, `fatal: bad revision '${rev}'`);
   const lines = [`fatal: ambiguous argument '${rev}': unknown revision or path not in the working tree.`, ...USE];
   if (found.problem === "ambiguous") lines.unshift(`error: short object ID ${rev} is ambiguous`);

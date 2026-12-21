@@ -5,7 +5,7 @@ import { headId } from "./refs.ts";
 import { editFile } from "./files.ts";
 import { GIT } from "./git/index.ts";
 
-export type Tone = "added" | "removed" | "branch" | "remote" | "head" | "dim";
+export type Tone = "added" | "removed" | "branch" | "remote" | "head" | "stash" | "dim";
 export interface Span { text: string; tone?: Tone }
 // "out" is git's stdout, "err" is git's stderr, "note" is the simulator talking. "hint" arrives later.
 export interface Line { kind: "out" | "err" | "hint" | "note"; spans: Span[] }

@@ -113,13 +113,18 @@ export function stagedPaths(ctx: Ctx, commit: string): string[] {
   });
 }
 
-export interface Merged { conflicts: string[]; said: string[] }
+export interface Merged { conflicts: string[]; said: string[] } // said: git's "Auto-merging" and "CONFLICT" lines
 
 // Three-way merge of three commits' files into the index and the working files.
-// `said` holds git's "Auto-merging" and "CONFLICT" lines. When it is blocked, nothing changes.
 export function mergeInto(ctx: Ctx, base: string | null, ours: string, theirs: string | null, names: { ours: string; theirs: string }): Merged | { blocked: Blocked } {
   const store = ctx.world.objects;
-  const B: Files = base ? filesAt(store, base) : {}, O = filesAt(store, ours), T: Files = theirs ? filesAt(store, theirs) : {}; // no commit means no files, as when reverting the first commit
+  const files = (id: string | null): Files => (id ? filesAt(store, id) : {}); // no commit means no files, as when reverting the first commit
+  return mergeFiles(ctx, files(base), filesAt(store, ours), files(theirs), names);
+}
+
+// The same merge, from three file lists, because "git stash apply" merges into the index.
+export function mergeFiles(ctx: Ctx, B: Files, O: Files, T: Files, names: { ours: string; theirs: string }): Merged | { blocked: Blocked } {
+  const store = ctx.world.objects;
   const result: Record<string, string> = {};
   const stages: Record<string, IndexEntry> = {};
   const said: string[] = [];
@@ -153,7 +158,7 @@ export function mergeInto(ctx: Ctx, base: string | null, ours: string, theirs: s
     }
   }
   const blocked = moveTrees(ctx, O, result, "safe");
-  if (blocked) return { blocked };
+  if (blocked) return { blocked }; // nothing has changed yet
   for (const p of Object.keys(stages)) ctx.work.index[p] = stages[p];
   return { conflicts: Object.keys(stages).sort(byteOrder), said };
 }

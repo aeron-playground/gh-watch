@@ -14,7 +14,8 @@ export function decoration(ctx: Ctx, id: string): Span[] {
   if (headId(repo) === id) {
     names.push(current ? [{ text: "HEAD", tone: "head" }, { text: " -> " }, { text: current, tone: "branch" }] : [{ text: "HEAD", tone: "head" }]);
   }
-  // Git lists the other names from last to first.
+  // Git lists the other names from last to first. refs/stash sorts after the branches.
+  if (repo.work && repo.work.stash[0] === id) names.push([{ text: "refs/stash", tone: "stash" }]);
   for (const ref of Object.keys(repo.refs).sort().reverse()) {
     if (repo.refs[ref] !== id || ref === repo.head) continue;
     if (ref.startsWith("refs/heads/")) names.push([{ text: ref.slice(11), tone: "branch" }]);
@@ -76,7 +77,7 @@ export function log(ctx: Ctx, argv: string[]): void {
   if (files.length) fail("sim.not-supported", 2, "The simulator shows the history of the whole project, not of single files.");
   if (revs.length > 1) fail("sim.not-supported", 2, "The simulator takes one revision or one a..b range in git log.");
   const tips = revs.length ? [revs[0].to] : [headId(ctx.repo)];
-  if (a.opts["--all"]) tips.push(...Object.keys(ctx.repo.refs).sort().map((r) => ctx.repo.refs[r]), headId(ctx.repo));
+  if (a.opts["--all"]) tips.push(...Object.keys(ctx.repo.refs).sort().map((r) => ctx.repo.refs[r]), ...ctx.work.stash.slice(0, 1), headId(ctx.repo));
   const ids = walk(ctx.world.objects, tips, revs.length && revs[0].from ? [revs[0].from] : []).slice(0, max);
   ids.forEach((id, i) => {
     if (a.opts["--oneline"]) { ctx.out(oneLine(ctx, id)); return; }

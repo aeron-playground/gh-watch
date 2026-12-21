@@ -89,6 +89,12 @@ export const ERR = {
   "rebase.bad-upstream": 128,
   "rebase.bad-onto": 128,
   "rebase.bad-options": 129,
+  "stash.unmerged": 1,
+  "stash.apply-unmerged": 128,
+  "stash.conflict": 1,
+  "stash.blocked": 128,
+  "stash.none": 128,
+  "stash.bad-ref": 128,
 } as const;
 
 export type ErrCode = keyof typeof ERR;
