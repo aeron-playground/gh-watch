@@ -203,6 +203,7 @@ function run(ctx: Ctx, argv: string[], kind: PickKind): number | void {
   if (unmerged) fail("pick.unmerged", 128, ...(dirty(ctx, kind) as { lines: string[] }).lines, `fatal: ${kind} failed`);
   if (op && op.kind === "rebase") fail("sim.not-supported", 2, `The simulator cannot ${kind} in the middle of a rebase. Finish it first: git rebase --continue, or git rebase --abort.`);
 
+  const waiting = isPick(op) && op.stopped && op.stopped.kind !== kind ? op.stopped.kind : null, start = headId(ctx.repo);
   let code: number | void = undefined;
   if (words.length === 1) {
     // One commit is a single pick. Like git, it does not touch a run that is waiting.
@@ -215,6 +216,11 @@ function run(ctx: Ctx, argv: string[], kind: PickKind): number | void {
     p.seq = { kind, todo: ids, orig: head, safety: head };
     savePick(ctx, p);
     code = runSeq(ctx, kind);
+  }
+  // Git would keep the waiting pick open next to this stopped one, so two operations would be open.
+  const now = ctx.work.op;
+  if (waiting && isPick(now) && now.stopped?.kind === kind && headId(ctx.repo) === start) {
+    fail("sim.not-supported", 2, `The simulator cannot stop this ${kind} while a ${waiting} is waiting. Finish it first: git ${waiting} --continue, --skip or --abort.`);
   }
   reportOp(ctx, before, "done");
   return code;
