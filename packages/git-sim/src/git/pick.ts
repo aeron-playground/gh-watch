@@ -139,6 +139,11 @@ function skip(ctx: Ctx, kind: PickKind): number | void {
   resetMerge(ctx, head, kind, true);
   const now = ctx.work.op;
   if (!isPick(now) || !now.seq) return;
+  if (now.seq.kind !== kind) { // the stopped pick stays put away, as in git
+    ctx.err(`error: cannot ${kind === "revert" ? "revert during a cherry-pick" : "cherry-pick during a revert"}.`);
+    ctx.err(`fatal: ${kind} failed`);
+    return ctx.stop("pick.wrong-kind", 128);
+  }
   return goOn(ctx, kind);
 }
 

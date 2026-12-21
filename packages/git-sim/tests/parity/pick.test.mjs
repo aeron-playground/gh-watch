@@ -78,3 +78,7 @@ parity("several commits are not reverted while a stash left a conflict", [typo, 
   "git reset --hard", "git status"]);
 parity("a pick run that waits on a conflict refuses a new run first", [...clash, "git switch -c side", port, c("Port"), "git switch main", "git cherry-pick fix side",
   "git cherry-pick side fix", "git revert side fix", "git cherry-pick --abort", "git status"], { noRefusals: true });
+// A failed start of a run of reverts still leaves the run open in git, next to the stopped pick.
+parity("skip puts a stopped pick away even when the open run is the other kind", ["git switch -c fix", typo, c("Fix a typo"), port, c("Change the port"), "git switch main",
+  tiny, c("Say tiny"), "git cherry-pick fix~1", take("README.md", "ours"), "git add README.md", edit("new.txt", "n\n"), "git add new.txt", "git revert HEAD HEAD~1",
+  "git cherry-pick --skip", "git status"], { noRefusals: true });
