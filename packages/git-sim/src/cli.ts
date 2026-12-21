@@ -11,7 +11,7 @@ import { gh } from "./gh/index.ts";
 import { teammatePush, type PushAction } from "./actions.ts";
 import { prAction, reviewPr, type CloseAction, type MergeAction, type ReviewAction } from "./github.ts";
 
-export type Tone = "added" | "removed" | "branch" | "remote" | "head" | "stash" | "dim";
+export type Tone = "added" | "removed" | "branch" | "remote" | "head" | "stash" | "dim" | "cmd"; // cmd: a command the page can turn into a button
 export interface Span { text: string; tone?: Tone }
 export interface Line {
   kind: "out" | "err" | "hint" | "note"; // git's stdout or stderr, a hint (from milestone 2), or a simulator note
@@ -32,7 +32,7 @@ export type Event =
   | { type: "pr"; number: number; change: "opened" | "updated" | "review" | "merged" | "closed" }
   | { type: "cwd"; from: string; to: string }
   | { type: "clear" };
-export interface Result { lines: Line[]; events: Event[]; code: number; err?: ErrCode }
+export interface Result { lines: Line[]; events: Event[]; code: number; err?: ErrCode; fill?: string } // fill: text for the input
 export type Action = { type: "edit"; path: string; text: string | null } | PushAction | ReviewAction | MergeAction | CloseAction;
 
 // What every command gets. Git commands that need the project get a Ctx instead.
@@ -373,9 +373,10 @@ function distance(a: string, b: string): number {
 }
 
 // The git commands closest to a mistyped one, or none when nothing is close.
-function similar(word: string): string[] {
+// The known names closest to a mistyped word, or none when nothing is close.
+export function nearest(word: string, names: string[]): string[] {
   if (word.length > 30) return [];
-  const scored = [...Object.keys(GIT), ...Object.keys(TOP_GIT), ...NOT_YET].map((name) => ({ name, d: distance(word, name) }));
+  const scored = names.map((name) => ({ name, d: distance(word, name) }));
   const best = Math.min(...scored.map((s) => s.d));
   if (best > 2 || best >= word.length) return [];
   const near = scored.filter((s) => s.d === best).map((s) => s.name);
@@ -393,12 +394,15 @@ function runPart(env: Env, part: Part): number | void {
   if (Object.hasOwn(SHELL_COMMANDS, program)) return SHELL_COMMANDS[program](env, part.words.slice(1));
   if (EDITORS.has(program)) fail("sim.editor", 2, 'This simulator has no text editor. Click a file in the Files panel to edit it, or type: echo "text" > file');
   if (program === "gh") return gh(env, part.words.slice(1));
-  if (program !== "git") fail("sim.unknown-command", 2, `This simulator does not know the command "${program}". It knows git and a few shell commands: type help to see them.`);
+  if (program !== "git") {
+    const near = nearest(program, ["git", "gh", ...Object.keys(SHELL_COMMANDS)]);
+    fail("sim.unknown-command", 2, `This simulator does not know the command "${program}". ${near.length ? `Did you mean ${near[0]}?` : "It knows git and a few shell commands: type help to see them."}`);
+  }
   if (sub === undefined) fail("sim.not-yet", 2, 'Type a command after git, for example: git status');
   if (Object.hasOwn(TOP_GIT, sub)) return TOP_GIT[sub](env, argv);
   if (Object.hasOwn(GIT, sub)) return GIT[sub](inRepo(env), argv);
   if (NOT_YET.has(sub) || sub.startsWith("-")) fail("sim.not-yet", 2, `The simulator does not have "git ${sub}" yet.`);
-  const near = similar(sub);
+  const near = nearest(sub, [...Object.keys(GIT), ...Object.keys(TOP_GIT), ...NOT_YET]);
   const more = near.length ? ["", `The most similar command${near.length > 1 ? "s are" : " is"}`, ...near.map((n) => "\t" + n)] : [];
   fail("git.unknown-command", 1, `git: '${sub}' is not a git command. See 'git --help'.`, ...more);
 }
@@ -427,6 +431,7 @@ export function exec(w: World, line: string): Result {
     code = r.code;
     err = r.err;
   }
+  if (err === "sim.no-editor") return { lines, events, code, err, fill: `${line.trim()} -m ""` }; // the page puts this in the input
   return code === 0 ? { lines, events, code } : { lines, events, code, err };
 }
 

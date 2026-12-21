@@ -2,6 +2,7 @@ import { fail, parseArgs, type Env, type TopHandler } from "../cli.ts";
 import { copyCommits } from "../copy.ts";
 import { cloneInto, labelAll } from "../git/clone.ts";
 import { headMoved } from "../github.ts";
+import { unknownSub } from "./index.ts";
 import { inProject, laptopOf, slugOf, urlOf } from "../places.ts";
 import { isAncestor } from "../revs.ts";
 import { LOGIN } from "../world.ts";
@@ -95,5 +96,6 @@ const REPO: Record<string, TopHandler> = { fork, clone: ghClone, sync };
 export const repo: TopHandler = (env, argv) => {
   const [sub, ...rest] = argv;
   if (sub !== undefined && Object.hasOwn(REPO, sub)) return REPO[sub](env, rest);
-  fail("sim.not-supported", 2, "The simulator's gh repo knows: gh repo fork, gh repo clone, gh repo sync.");
+  if (sub === undefined) fail("sim.not-supported", 2, "The simulator's gh repo knows: fork, clone, sync.");
+  unknownSub("repo", sub, Object.keys(REPO));
 };

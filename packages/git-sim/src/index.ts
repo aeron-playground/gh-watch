@@ -23,6 +23,7 @@ export { counts, diffLines, hunkText, splitLines } from "./difflines.ts";
 export type { Edit } from "./difflines.ts";
 export { between, isAncestor, mergeBases, resolve } from "./revs.ts";
 export { view } from "./view.ts";
+export { hintFor } from "./hints.ts";
 export type { PrView, RepoView } from "./view.ts";
 export { headMoved, mergeTrees, prCommits, prFor, prMergeable, tipOf } from "./github.ts";
 export { closePr, mergePr } from "./github.ts";

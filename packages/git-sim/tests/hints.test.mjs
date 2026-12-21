@@ -1,0 +1,77 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { ERR, GH, GIT, SHELL_COMMANDS, act, createWorld, exec, hintFor, parseLine } from "./helpers/sim.mjs";
+import { world } from "./helpers/parity.mjs";
+import { CLONED, GITHUB, SEED, text } from "./helpers/seed.mjs";
+import { c, clash, typo } from "./helpers/steps.mjs";
+
+const said = (h) => h.spans.map((s) => s.text).join("");
+// Runs the line on a copy and returns its hint's text.
+const hintText = (w, line) => { const copy = structuredClone(w); const h = hintFor(copy, line, exec(copy, line)); return h ? said(h) : ""; };
+const worlds = () => [createWorld(SEED), createWorld(GITHUB), createWorld(CLONED), world([...clash, "git merge fix"]), world(["git switch -c fix", typo], CLONED)];
+const every = (each) => { for (const w of worlds()) for (const code of Object.keys(ERR)) each(w, code, hintFor(w, "git status", { lines: [], events: [], code: ERR[code], err: code })); };
+const LOST = new Set(["sim.unknown-flag", "sim.not-yet", "sim.unknown-command", "git.unknown-command", "gh.unknown", "sim.unclosed-quote"]);
+
+test("every error code has a hint", () => {
+  every((w, code, h) => assert.ok(h && h.kind === "hint" && said(h).trim(), code));
+});
+
+test("hints are short: at most two sentences of at most 20 words", () => {
+  every((w, code, h) => {
+    const sentences = said(h).split(/(?<=[.?!])\s+/).filter(Boolean);
+    assert.ok(sentences.length <= 2, `${code}: ${said(h)}`);
+    for (const s of sentences) assert.ok(s.split(/\s+/).length <= 20, `${code}: ${s}`);
+  });
+});
+
+test("every command in a hint is one the simulator knows and takes", () => {
+  every((w, code, h) => {
+    for (const span of h.spans.filter((s) => s.tone === "cmd")) {
+      const parsed = parseLine(span.text);
+      assert.ok(!("err" in parsed), `${code}: ${span.text}`);
+      for (const { words } of parsed.parts) {
+        const known = words[0] === "git" ? Object.hasOwn(GIT, words[1]) || words[1] === "clone" : words[0] === "gh" ? Object.hasOwn(GH, words[1]) : Object.hasOwn(SHELL_COMMANDS, words[0]);
+        assert.ok(known, `${code}: ${span.text}`);
+      }
+      const r = exec(structuredClone(w), span.text);
+      assert.ok(!LOST.has(r.err), `${code}: ${span.text} gives ${r.err}`);
+    }
+  });
+});
+
+test("hints use the world", () => {
+  assert.match(hintText(createWorld(GITHUB), "git status"), /gh repo fork|git clone/);
+  assert.match(hintText(world(["cd .."], CLONED), "git status"), /cd lumen/);
+  const w = world(["git switch -c fix", typo, c("Fix a typo")], CLONED);
+  assert.match(hintText(w, "git push"), /git push -u origin fix/);
+  assert.match(hintText(world([...clash, "git merge fix"]), "git commit -m 'Done'"), /git add README\.md/);
+  assert.match(hintText(world([...clash, "git merge fix"]), "git switch fix"), /git merge --abort/);
+});
+
+test("a refused push points the right way out", () => {
+  const rewrote = world(["git switch -c fix", typo, c("Fix a typo"), "git push -u origin fix", "git commit --amend -m 'Fix the typo'"], CLONED);
+  assert.match(hintText(rewrote, "git push"), /git push --force-with-lease/);
+  const behind = world([typo, c("Fix a typo")], CLONED);
+  act(behind, { type: "push", by: "jonas", repo: "you/lumen", branch: "main", message: "Note", files: { "notes.md": "n\n" } });
+  assert.match(hintText(behind, "git push"), /git pull --rebase/);
+});
+
+test("hintFor gives nothing after a success", () => {
+  const w = createWorld(SEED);
+  assert.equal(hintFor(w, "git status", exec(w, "git status")), null);
+});
+
+test("git commit without -m fills the input", () => {
+  assert.equal(exec(world([typo, "git add README.md"]), "git commit").fill, 'git commit -m ""');
+  assert.equal(exec(world([typo]), "git commit -a").fill, 'git commit -a -m ""');
+  assert.equal(exec(createWorld(SEED), "git commit").err, "commit.nothing", "with nothing staged, git stops before any editor");
+});
+
+test("an unknown program or gh word names the nearest one", () => {
+  assert.match(text(exec(createWorld(SEED), "gti status")), /Did you mean git\?/);
+  assert.match(hintText(createWorld(SEED), "gti status"), /git status/);
+  const w = createWorld(CLONED);
+  assert.match(text(exec(w, "gh prr list")), /Did you mean this\?\n\tpr/);
+  assert.match(text(exec(w, "gh pr creat --fill")), /unknown command "creat" for "gh pr"[^]*\tcreate/);
+  assert.match(hintText(w, "gh pr creat --fill"), /gh pr create --fill/);
+});

@@ -2,6 +2,7 @@ import { fail, inRepo, parseArgs, type Ctx, type TopHandler } from "../cli.ts";
 import { fetchFrom } from "../git/fetch.ts";
 import { mergeWith } from "../git/merge.ts";
 import { switchTo } from "../git/switch.ts";
+import { unknownSub } from "./index.ts";
 import { closePr, mergePr, prCommits, prMergeable, tipOf } from "../github.ts";
 import { commitAt } from "../objects.ts";
 import { inProject, slugOf } from "../places.ts";
@@ -196,7 +197,8 @@ const SUBS: Record<string, (ctx: Ctx, argv: string[]) => number | void> = { crea
 // gh pr: pretend gh's pull requests. They live in the world, not in git.
 export const pr: TopHandler = (env, argv) => {
   const [sub, ...rest] = argv;
-  if (sub === undefined || !Object.hasOwn(SUBS, sub)) fail("sim.not-supported", 2, "The simulator's gh pr knows: create, view, list, status, checkout, merge and close.");
+  if (sub === undefined) fail("sim.not-supported", 2, `The simulator's gh pr knows: ${Object.keys(SUBS).join(", ")}.`);
+  if (!Object.hasOwn(SUBS, sub)) unknownSub("pr", sub, Object.keys(SUBS));
   if (!inProject(env.world)) fail("gh.no-repo", 1, "this is not a git project. Go into one first: cd lumen");
   return SUBS[sub](inRepo(env), rest);
 };
