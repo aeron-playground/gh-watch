@@ -1,3 +1,4 @@
+import { headMoved } from "../github.ts";
 import { fail, parseArgs, type Ctx, type Handler } from "../cli.ts";
 import { copyCommits } from "../copy.ts";
 import { slugOf } from "../places.ts";
@@ -101,8 +102,9 @@ export function pushTo(ctx: Ctx, remote: string, specs: PushSpec[], setUpstream 
   for (const p of plans) {
     if (p.state in WORDS) continue;
     const label = `refs/remotes/${remote}/${p.dst}`;
-    if (p.id === null) { delete hosted.refs[p.full]; delete ctx.repo.refs[label]; continue; }
+    if (p.id === null) { delete hosted.refs[p.full]; delete ctx.repo.refs[label]; headMoved(ctx, slug, p.dst, true); continue; }
     hosted.refs[p.full] = p.id;
+    if (p.state !== "same") headMoved(ctx, slug, p.dst, false);
     sent.push(...copyCommits(w, ctx.name, slug, [p.id]));
     ctx.repo.refs[label] = p.id;
     if (setUpstream && p.branch !== null) follow(ctx, p.branch, label);

@@ -2,7 +2,10 @@ import { byteOrder, commitAt, type Store } from "./objects.ts";
 import { headBranch, headId } from "./refs.ts";
 import { changes } from "./status.ts";
 import { subjectOf } from "./text.ts";
-import { NO_ID, type OpKind, type World } from "./world.ts";
+import { prCommits, prMergeable } from "./github.ts";
+import { NO_ID, type OpKind, type Review, type World } from "./world.ts";
+
+export interface PrView { number: number; title: string; state: "open" | "merged" | "closed"; by: string; head: string; base: string; commits: string[]; mergeable: boolean; reviews: Review[] }
 
 export interface RepoView {
   name: string;
@@ -77,6 +80,8 @@ function repoView(w: World, name: string): RepoView {
 }
 
 // What the board draws: each repo's commits, labels, files and state, as plain data.
-export function view(w: World): { repos: RepoView[] } {
-  return { repos: Object.keys(w.repos).map((name) => repoView(w, name)) };
+export function view(w: World): { repos: RepoView[]; prs: PrView[] } {
+  const prs = w.github.prs.map((p) => ({ number: p.number, title: p.title, state: p.state, by: p.by, head: `${p.head.repo.split("/")[0]}:${p.head.branch}`, base: p.base.branch,
+    commits: prCommits(w, p), mergeable: p.state === "open" && prMergeable(w, p), reviews: p.reviews.map((r) => ({ ...r })) }));
+  return { repos: Object.keys(w.repos).map((name) => repoView(w, name)), prs };
 }

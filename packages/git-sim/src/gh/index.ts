@@ -1,5 +1,6 @@
 import { fail, type TopHandler } from "../cli.ts";
 import { LOGIN } from "../world.ts";
+import { pr } from "./pr.ts";
 import { repo } from "./repo.ts";
 
 const auth: TopHandler = (env, argv) => {
@@ -7,8 +8,6 @@ const auth: TopHandler = (env, argv) => {
   env.out("github.com");
   env.out(`  ✓ Logged in to github.com account ${LOGIN} (in this simulator)`);
 };
-
-const pr: TopHandler = () => fail("sim.not-yet", 2, 'The simulator does not have "gh pr" yet.');
 
 // Pretend gh: what gh does, done inside the simulator. The real gh never runs.
 export const GH: Record<string, TopHandler> = { repo, auth, pr };

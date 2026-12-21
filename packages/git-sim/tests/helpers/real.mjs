@@ -67,7 +67,7 @@ export function openReal(scenario) {
   // Forks made so far: fork slug -> parent slug. The cloned start has one.
   const parents = start === "cloned" ? { "you/lumen": "lumen-dev/lumen" } : {};
   return {
-    dir, home, parents,
+    dir, home, parents, prs: [], // prs: each PR's head as { repo, branch }, by number - 1
     cwd: () => cwd,
     // Runs a line where the shell is now, and remembers where the line left it.
     run: (line, at) => {

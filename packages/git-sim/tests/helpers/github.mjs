@@ -37,6 +37,7 @@ export function realGh(real, line, world) {
     return;
   }
   if (group === "repo" && cmd === "clone") return clone(slugFrom(rest[0]));
+  if (group === "pr") return realPr(real, cmd, rest, must);
   throw new Error(`realGh does not know: ${line}`);
 }
 
@@ -55,4 +56,25 @@ export function realAct(real, action, world) {
   writeFileSync(join(real.home, ".sim", "message"), action.message + "\n");
   must(real.runAs(scratch, `git add -A && git commit -q -F ../message && git push -q origin ${action.branch}`, who, world.clock));
   rmSync(scratch, { recursive: true, force: true });
+}
+
+// gh pr on the real side. Only create and checkout matter: create records the head, checkout fetches and switches.
+function realPr(real, cmd, rest, must) {
+  const dir = real.cwd();
+  const git = (line) => real.runIn(dir, line);
+  const slugOf = (url) => slugFrom(url.trim().replace(`file://${real.home}/gh/`, "https://github.com/"));
+  if (cmd === "create") {
+    const b = git("git symbolic-ref --short HEAD").out.trim();
+    const remote = git(`git config branch.${b}.remote`).out.trim();
+    real.prs.push({ repo: slugOf(git(`git config remote.${remote}.url`).out), branch: git(`git config branch.${b}.merge`).out.trim().replace("refs/heads/", "") });
+    return;
+  }
+  if (cmd !== "checkout") return; // view, list and status change nothing
+  const head = real.prs[Number(rest[0].replace("#", "")) - 1], b = head.branch;
+  const urls = git("git config --get-regexp '^remote\\..*\\.url$'").out.trim().split("\n").map((l) => l.split(" "));
+  const remote = urls.find(([, url]) => slugOf(url) === head.repo)[0].split(".")[1];
+  must(git(`git fetch -q ${remote} ${b}`));
+  if (git(`git rev-parse -q --verify refs/heads/${b}`).code !== 0) return must(git(`git switch -q --track ${remote}/${b}`));
+  must(git(`git switch -q ${b}`));
+  git(`git merge-base --is-ancestor ${b} ${remote}/${b} && git merge -q --ff-only ${remote}/${b}`);
 }

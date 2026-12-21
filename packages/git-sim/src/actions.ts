@@ -1,6 +1,7 @@
 import { fail, type Env } from "./cli.ts";
 import { cleanText, pathProblem } from "./files.ts";
 import { commitAt, filesAt, putBlob, putCommit, putTree } from "./objects.ts";
+import { headMoved } from "./github.ts";
 import { LAPTOP } from "./world.ts";
 
 export interface PushAction { type: "push"; by: string; repo: string; branch: string; message: string; files: Record<string, string | null> }
@@ -36,4 +37,5 @@ export function teammatePush(env: Env, a: PushAction): void {
   const id = putCommit(w.objects, { tree, parents: [tip], author: who, committer: who, message: a.message.replace(/\s+$/, "") + "\n" });
   hosted.commits[id] = 1;
   hosted.refs[full] = id;
+  headMoved(env, a.repo, a.branch, false);
 }
