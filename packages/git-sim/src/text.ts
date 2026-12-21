@@ -10,7 +10,7 @@ export function dateText(time: number): string {
   return `${DAYS[d.getUTCDay()]} ${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()} ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}:${two(d.getUTCSeconds())} ${d.getUTCFullYear()} +0000`;
 }
 
-// What git does to a message given with -m: no spaces at line ends, no empty lines at the ends, no two empty lines in a row.
+// Cleans a -m message like git: no spaces at line ends, no empty lines at the ends or twice in a row.
 export function cleanMessage(raw: string): string {
   const out: string[] = [];
   for (const line of raw.split("\n").map((l) => l.replace(/[ \t\r\f\v]+$/, ""))) {

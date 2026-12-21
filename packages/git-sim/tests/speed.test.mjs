@@ -17,12 +17,12 @@ function bigWorld() {
   return createWorld({ user: YOU, seed });
 }
 
-// The median and the 90th percentile of 30 runs. The slowest few are left out: a pause to free memory can land on any run.
+// The median and the 90th percentile of 30 runs.
 function time(run) {
   const took = [];
   for (let i = 0; i < 30; i++) { const t = performance.now(); run(i); took.push(performance.now() - t); }
   took.sort((a, b) => a - b);
-  return { median: took[15], p90: took[26] };
+  return { median: took[15], p90: took[26] }; // not the slowest: a pause to free memory can land on any run
 }
 const ok = (w, line) => { const r = exec(w, line); assert.equal(r.err, undefined, `${line}: ${r.err}`); };
 

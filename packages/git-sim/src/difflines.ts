@@ -56,7 +56,7 @@ function myers(a: string[], a0: number, a1: number, b: string[], b0: number, b1:
   }
 }
 
-// Slides each block of changed lines down past identical lines, and lines it up with the other file's block when it can.
+// Slides each changed block down past equal lines, to line up with the other file's block when it can.
 function settle(lines: string[], changed: Uint8Array, other: Uint8Array): void {
   const n = lines.length;
   const after: number[] = [0]; // after[u] = the place in the other file right after u unchanged lines

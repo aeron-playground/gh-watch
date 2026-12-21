@@ -37,13 +37,13 @@ function bytesOrder(a: string, b: string): number {
   return x.length - y.length;
 }
 
-// Git sorts by UTF-8 bytes, which sort like code points. Below the surrogates a UTF-16 unit is its code point.
+// Git sorts by UTF-8 bytes, which sort like code points.
 export function byteOrder(a: string, b: string): number {
   const n = Math.min(a.length, b.length);
   for (let i = 0; i < n; i++) {
     const x = a.charCodeAt(i), y = b.charCodeAt(i);
     if (x === y) continue;
-    return x < 0xd800 && y < 0xd800 ? x - y : bytesOrder(a, b);
+    return x < 0xd800 && y < 0xd800 ? x - y : bytesOrder(a, b); // below the surrogates a UTF-16 unit is its code point
   }
   return a.length - b.length;
 }

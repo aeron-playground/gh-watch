@@ -13,8 +13,6 @@ const own = <T>(o: Readonly<Record<string, T>>, k: string): T | undefined => (Ob
 const inside = (a: string, b: string) => a.startsWith(b + "/");
 
 // Takes the index and the working files from commit `from` to commit `to`.
-// A file that is the same in both commits keeps its local changes.
-// In "safe" mode, a file that would lose work blocks the move, and then nothing changes.
 export function moveFiles(ctx: Ctx, from: string, to: string, mode: Mode): Blocked | null {
   return moveTrees(ctx, filesAt(ctx.world.objects, from), filesAt(ctx.world.objects, to), mode);
 }
@@ -34,7 +32,7 @@ export function moveTrees(ctx: Ctx, was: Files, next: Files, mode: Mode): Blocke
       else writes.push([p, m ?? null]);
       continue;
     }
-    if (h === m) continue;
+    if (h === m) continue; // the same in both commits, so its local changes stay
     const staged = e ? e.id ?? "conflict" : undefined;
     if (staged === m) {
       if (m === undefined && h !== undefined && own(files, p) !== undefined) blocked.removed.push(p); // git counts it as HEAD's
@@ -61,7 +59,7 @@ export function moveTrees(ctx: Ctx, was: Files, next: Files, mode: Mode): Blocke
       else blocked.dirs.push(p);
     }
   }
-  if (blocked.local.length || blocked.untracked.length || blocked.removed.length || blocked.dirs.length) {
+  if (blocked.local.length || blocked.untracked.length || blocked.removed.length || blocked.dirs.length) { // nothing changes
     const tidy = (list: string[]) => [...new Set(list)].sort(byteOrder);
     return { local: tidy(blocked.local), untracked: tidy(blocked.untracked), removed: tidy(blocked.removed), dirs: tidy(blocked.dirs) };
   }
@@ -178,9 +176,8 @@ export function mergeFiles(ctx: Ctx, B: Files, O: Files, T: Files, names: { ours
   return { conflicts: Object.keys(stages).sort(byteOrder), said };
 }
 
-// What "git reset --merge" does: the index goes back to a commit, and files you changed but did not stage stay.
-// Returns git's error line when a file would lose work, and then nothing changes.
-export function undoStaged(ctx: Ctx, commit: string): string | null {
+// What "git reset --merge" does: the index goes back to a commit, and unstaged changes stay.
+export function undoStaged(ctx: Ctx, commit: string): string | null { // git's error when a file would lose work, then nothing changed
   const store = ctx.world.objects;
   const tree = filesAt(store, commit);
   const { files, index } = ctx.work;

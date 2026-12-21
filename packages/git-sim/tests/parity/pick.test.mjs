@@ -1,9 +1,13 @@
 import { parity, edit, rm, sub, take } from "../helpers/parity.mjs";
 import { typo, name, tiny, tinyAfterTypo, docs, port, port2, guide, c, clash } from "../helpers/steps.mjs";
 
-// Branch fix has three commits: the typo (README line 2), the port (server.js) and the guide (docs). You are on main.
-const three = ["git switch -c fix", typo, c("Fix a typo"), port, c("Change the port"), guide, c("Rename the guide"), "git switch main"];
-// Main also changed line 2 of the README, so picking the typo commit clashes. The other two pick cleanly.
+// Branch fix has three commits. You are on main.
+const three = ["git switch -c fix",
+  typo, c("Fix a typo"), // README line 2
+  port, c("Change the port"), // server.js
+  guide, c("Rename the guide"), // docs/setup.md
+  "git switch main"];
+// Main also changed README line 2, so the typo commit clashes and the other two pick cleanly.
 const mixed = [...three, tiny, c("Say tiny")];
 
 parity("cherry-pick: one commit, then two", [...three, "git cherry-pick fix~2", "git log --oneline", "git log -n 1", "git cherry-pick fix~1 fix", "git log --oneline", "git reflog", "git status",

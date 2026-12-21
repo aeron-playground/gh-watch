@@ -5,7 +5,7 @@ import { SEED } from "./seed.mjs";
 import { openReal } from "./real.mjs";
 import { compare, realState, simState } from "./state.mjs";
 
-// Inputs for a script: a command line, an action, or a function of the world that returns one of those.
+// A script input: a command line, an action, or a function of the world that returns one.
 export const edit = (path, text) => ({ type: "edit", path, text });
 export const rm = (path) => ({ type: "edit", path, text: null });
 export const sub = (path, from, to) => (w) => {
@@ -41,21 +41,23 @@ function runSim(world, input) {
 
 const linesOf = (result, kind) => result.lines.filter((l) => l.kind === kind).map((l) => l.spans.map((s) => s.text).join("")).join("\n");
 const trimEnd = (s) => s.replace(/\n+$/, "");
-// Git's own hints are not printed by the simulator, and a "\r" means the line was overwritten.
-const cleanErr = (s) => trimEnd(s.split("\n").filter((l) => l !== "hint:" && !l.startsWith("hint: ")).map((l) => l.slice(l.lastIndexOf("\r") + 1)).join("\n"));
+// Git's stderr, without the hints the simulator does not print.
+const cleanErr = (s) => trimEnd(s.split("\n").filter((l) => l !== "hint:" && !l.startsWith("hint: "))
+  .map((l) => l.slice(l.lastIndexOf("\r") + 1)) // a "\r" means the line was overwritten
+  .join("\n"));
 
 function sameText(where, name, ours, theirs) {
   if (ours === theirs) return;
   throw new Error(`${where}: ${name} differs\n--- simulator\n${ours}\n--- real git\n${theirs}`);
 }
 
-// Runs one input on both sides and compares exit code, state and text. Returns false when the simulator refused it.
+// Runs one input on both sides and compares exit code, state and text.
 export function step(world, real, raw, where, opts = {}) {
   const { input, quiet } = settle(raw, world);
   const at = `${where} ${JSON.stringify(input)}`;
   const result = runSim(world, input);
   if (result.err === "sim.crash") throw new Error(`${at}: the simulator crashed`);
-  if (result.err && result.err.startsWith("sim.")) return false;
+  if (result.err && result.err.startsWith("sim.")) return false; // the simulator refused it
   if (typeof input !== "string") {
     const now = world.repos[world.me].work.files[input.path];
     real.edit(input.path, now === undefined ? null : now);
@@ -76,7 +78,7 @@ export function step(world, real, raw, where, opts = {}) {
   return true;
 }
 
-// PARITY_SHOW=1 prints what real git says for every step and skips the simulator. A tool for writing the engine.
+// PARITY_SHOW=1 prints only real git's words at each step, a tool for writing the engine.
 function show(name, inputs, scenario) {
   const real = openReal(scenario);
   let clock = 1797552000 + 60 * (scenario.seed.length - 1);

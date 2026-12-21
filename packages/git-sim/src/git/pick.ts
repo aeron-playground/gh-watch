@@ -93,10 +93,10 @@ function runSeq(ctx: Ctx, kind: PickKind): number | void {
   }
 }
 
-// What "git reset --merge <commit>" does for --abort and --skip. It refuses when a file would lose work.
+// What "git reset --merge <commit>" does for --abort and --skip.
 function resetMerge(ctx: Ctx, to: string, kind: PickKind, skipping = false): void {
   const problem = undoStaged(ctx, to);
-  if (problem) {
+  if (problem) { // a file would lose work, so git refuses
     const lines = [problem, `fatal: Could not reset index file to revision '${to}'.`];
     if (skipping) lines.push("error: failed to skip the commit");
     fail("pick.undo-blocked", 128, ...lines, `fatal: ${kind} failed`);

@@ -1,8 +1,10 @@
 import { diffLines } from "./difflines.ts";
 
 // One piece of the merge, as line ranges in our file and in their file.
-// take: "ours" or "theirs" is a clean change from one side, "clash" is a conflict, "same" needs nothing.
-interface Piece { take: "ours" | "theirs" | "clash" | "same"; i1: number; n1: number; i2: number; n2: number }
+interface Piece {
+  take: "ours" | "theirs" | "clash" | "same"; // a clean change from one side, a conflict, or nothing to do
+  i1: number; n1: number; i2: number; n2: number;
+}
 
 const sameLines = (a: string[], at: number, b: string[], bt: number, n: number) => {
   for (let i = 0; i < n; i++) if (a[at + i] !== b[bt + i]) return false;
@@ -10,7 +12,6 @@ const sameLines = (a: string[], at: number, b: string[], bt: number, n: number) 
 };
 
 // Merges two versions of a file that both started from `base`.
-// The result is built from our file, with their clean changes put in and conflicts marked.
 export function merge3(base: string[], ours: string[], theirs: string[], oursName: string, theirsName: string): { lines: string[]; conflicts: number } {
   const A = diffLines(base, ours), B = diffLines(base, theirs);
   let pieces: Piece[] = [];
@@ -27,7 +28,7 @@ export function merge3(base: string[], ours: string[], theirs: string[], oursNam
   let x = 0, y = 0;
   while (x < A.length && y < B.length) {
     const p = A[x], q = B[y];
-    // A change is alone when at least one unchanged base line sits between it and the other side's change.
+    // A change is alone when an unchanged base line sits between it and the other side's change.
     if (p.a + p.an < q.a) { add("ours", p.b, p.bn, q.b - q.a + p.a, p.an); x++; continue; }
     if (q.a + q.an < p.a) { add("theirs", p.b - p.a + q.a, q.an, q.b, q.bn); y++; continue; }
     const identical = p.a === q.a && p.an === q.an && p.bn === q.bn && sameLines(ours, p.b, theirs, q.b, p.bn);
@@ -66,7 +67,7 @@ export function merge3(base: string[], ours: string[], theirs: string[], oursNam
     pieces.splice(k + 1, 1);
   }
 
-  const lines: string[] = [];
+  const lines: string[] = []; // built from our file, with their clean changes put in and conflicts marked
   let at = 0, conflicts = 0;
   for (const m of pieces) {
     if (m.take === "same") continue;

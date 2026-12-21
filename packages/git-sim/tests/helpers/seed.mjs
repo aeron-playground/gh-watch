@@ -4,7 +4,7 @@ export const YOU = { name: "You", email: "you@lumen.example" };
 export const MIRA = { name: "Mira Chen", email: "mira@lumen.example" };
 export const JONAS = { name: "Jonas Weber", email: "jonas@lumen.example" };
 
-// Every line of every file is different and none is empty, so no diff or merge in the tests has a tie.
+// Every line of every file is unique and not empty, so no diff or merge in the tests has a tie.
 const lines = (...all) => all.join("\n") + "\n";
 export const README = lines("# Lumne", "Lumen is teh small web server.", "It starts in one second.", "It serves files from one folder.",
   "It reloads when a file changes.", "It logs every request.", "It needs no setup.", "Install it with one command.", "Run it in any folder.",

@@ -140,7 +140,7 @@ export function mergeBases(store: Store, a: string, b: string): string[] {
   return common.filter((id) => !older.has(id)).sort((x, y) => commitAt(store, y).committer.time - commitAt(store, x).committer.time || (x < y ? -1 : 1));
 }
 
-// Walks history the way git log does: newest commit time first, and on a tie the one that was found first.
+// Walks history like git log: newest commit time first, and on a tie the one found first.
 export function walk(store: Store, tips: string[], hide: string[] = []): string[] {
   const hidden = hide.length ? ancestors(store, hide) : new Set<string>();
   const seen = new Set<string>();

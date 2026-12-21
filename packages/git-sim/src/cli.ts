@@ -7,8 +7,10 @@ import { GIT } from "./git/index.ts";
 
 export type Tone = "added" | "removed" | "branch" | "remote" | "head" | "stash" | "dim";
 export interface Span { text: string; tone?: Tone }
-// "out" is git's stdout, "err" is git's stderr, "note" is the simulator talking. "hint" arrives later.
-export interface Line { kind: "out" | "err" | "hint" | "note"; spans: Span[] }
+export interface Line {
+  kind: "out" | "err" | "hint" | "note"; // git's stdout or stderr, a hint (from milestone 2), or a simulator note
+  spans: Span[];
+}
 export type Event =
   | { type: "commit"; repo: string; id: string }
   | { type: "ref"; repo: string; name: string; from?: string; to?: string }

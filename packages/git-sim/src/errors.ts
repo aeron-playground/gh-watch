@@ -1,6 +1,5 @@
 // Every error code the simulator can return, with the exit code it comes with.
-// "sim." codes are limits of the simulator. The rest are git's own errors.
-export const ERR = {
+export const ERR = { // "sim." codes are limits of the simulator, the rest are git's own errors
   "sim.crash": 70,
   "sim.bad-action": 2,
   "sim.bad-path": 2,
