@@ -354,7 +354,7 @@ const TOP_GIT: Record<string, TopHandler> = { clone };
 
 // Real git commands that the simulator does not have yet.
 const NOT_YET = new Set(["tag", "rm", "mv", "init", "bisect", "blame", "config", "clean", "worktree", "submodule", "grep", "describe", "gc",
-  "apply", "am", "format-patch", "notes", "shortlog", "rev-parse", "ls-files", "cat-file", "help", "version", "pull",
+  "apply", "am", "format-patch", "notes", "shortlog", "rev-parse", "ls-files", "cat-file", "help", "version",
   "stage", "difftool", "mergetool", "refs", "show-branch", "range-diff", "sparse-checkout", "archive", "bundle", "fsck", "prune", "maintenance",
   "whatchanged", "ls-tree", "show-ref", "rerere", "cherry", "gui", "svn"]);
 

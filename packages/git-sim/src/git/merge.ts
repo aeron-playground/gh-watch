@@ -92,10 +92,18 @@ export function merge(ctx: Ctx, argv: string[]): number | void {
   const word = words[0];
   const found = find(ctx, word);
   if (!("id" in found)) fail("merge.bad-name", 1, `merge: ${word} - not something we can merge`);
-  const theirs = found.id;
   const given = Array.isArray(a.opts["-m"]) ? cleanMessage(a.opts["-m"].join("\n\n")) : null;
   if (given === "") fail("sim.not-supported", 2, "Give a message that is not empty, or leave -m out.");
+  return mergeWith(ctx, found.id, { label: word, message: given ?? mergeMessage(ctx, word), reflog: `merge ${word}`, ff, squash, given: given !== null });
+}
 
+// How a merge names things: the conflict label for theirs, the commit message, and the reflog's first words.
+export interface MergeHow { label: string; message: string; reflog: string; ff: "yes" | "no" | "only"; squash: boolean; given: boolean }
+
+// Merges a commit into HEAD, for git merge and git pull.
+export function mergeWith(ctx: Ctx, theirs: string, how: MergeHow): number | void {
+  const store = ctx.world.objects, head = headId(ctx.repo);
+  const { ff, squash, given } = how;
   if (isAncestor(store, theirs, head)) { ctx.out(squash ? "Already up to date. (nothing to squash)" : "Already up to date."); return; }
 
   // Fast-forward: our commit is in their past, so the branch only has to move ahead.
@@ -106,10 +114,10 @@ export function merge(ctx: Ctx, argv: string[]): number | void {
       for (const l of blockedLines(blocked, "merge", "merge")) ctx.err(l);
       return ctx.stop("merge.blocked", 1);
     }
-    ctx.out(given === null ? "Fast-forward" : "Fast-forward (no commit created; -m option ignored)");
+    ctx.out(given ? "Fast-forward (no commit created; -m option ignored)" : "Fast-forward");
     if (squash) ctx.out("Squash commit -- not updating HEAD");
     else {
-      moveHead(ctx, theirs, `merge ${word}: Fast-forward`);
+      moveHead(ctx, theirs, `${how.reflog}: Fast-forward`);
       ctx.emit({ type: "merge", repo: ctx.name, id: theirs, fast: true });
     }
     for (const l of statPicture(ctx, filesAt(store, head), filesAt(store, theirs))) ctx.out(l);
@@ -129,15 +137,15 @@ export function merge(ctx: Ctx, argv: string[]): number | void {
     ctx.err("  " + staged.join(" "));
     ctx.err("Merge with strategy ort failed.");
     // Real git puts the staged changes away and back here, and that leaves this line in the reflog.
-    logHead(ctx, !ctx.repo.head.startsWith("refs/"), head, head, `merge ${word}: updating HEAD`);
+    logHead(ctx, !ctx.repo.head.startsWith("refs/"), head, head, `${how.reflog}: updating HEAD`);
     const before = filesAt(store, head);
     for (const [p, e] of Object.entries(ctx.work.index)) {
       if (!Object.hasOwn(before, p) && !Object.hasOwn(ctx.work.files, p)) ctx.work.files[p] = blobText(store, e.id!); // the way back restores it
     }
     return ctx.stop("merge.failed", 2);
   }
-  const message = given ?? mergeMessage(ctx, word);
-  const r = mergeInto(ctx, bases[0] ?? null, head, theirs, { ours: "HEAD", theirs: word });
+  const message = how.message;
+  const r = mergeInto(ctx, bases[0] ?? null, head, theirs, { ours: "HEAD", theirs: how.label });
   if ("blocked" in r) {
     for (const l of blockedLines(r.blocked, "merge", "merge")) ctx.err(l);
     ctx.err("Merge with strategy ort failed.");
@@ -157,7 +165,7 @@ export function merge(ctx: Ctx, argv: string[]): number | void {
   }
   if (squash) { ctx.err("Automatic merge went well; stopped before committing as requested"); return; }
   const id = makeCommit(ctx, { tree: indexTree(ctx), parents: [head, theirs], message });
-  moveHead(ctx, id, `merge ${word}: Merge made by the 'ort' strategy.`);
+  moveHead(ctx, id, `${how.reflog}: Merge made by the 'ort' strategy.`);
   ctx.emit({ type: "merge", repo: ctx.name, id: theirs, fast: false });
   ctx.out("Merge made by the 'ort' strategy.");
   for (const l of statPicture(ctx, filesAt(store, head), filesAt(store, id))) ctx.out(l);
