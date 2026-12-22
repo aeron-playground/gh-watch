@@ -29,8 +29,9 @@ const AIR = 8, TOP = 24, UNDER = 18; // px. Above TOP the card counts as in view
 export function createReveal(root: HTMLElement, sheet: Sheet): Reveal {
   const $ = (sel: string) => root.querySelector<HTMLElement>(sel)!;
   const small = matchMedia(SMALL), fine = matchMedia("(pointer: fine)"), bar = $("header"), term = $(".term"), card = root.querySelector<HTMLElement>(".cbody"), input = $("#in");
+  const flat = matchMedia("(max-height: 480px)"); // a phone on its side: the low sheet shows no output. The same height is in phone.css
   const news = () => card?.querySelector<HTMLElement>(".news");
-  let moving = 0; // the timer of a move that runs
+  let moving = 0, fingers = 0; // moving: the timer of a move that runs. fingers: how many are on the page
 
   function stop(): void {
     if (!moving) return;
@@ -39,6 +40,7 @@ export function createReveal(root: HTMLElement, sheet: Sheet): Reveal {
     scrollTo({ top: scrollY, behavior: "instant" });
   }
   function go(top: number): void {
+    if (fingers) return; // the learner holds the page
     clearTimeout(moving);
     moving = window.setTimeout(() => { moving = 0; back(); }, 900);
     scrollTo({ top, behavior: calm() ? "instant" : "smooth" });
@@ -49,7 +51,7 @@ export function createReveal(root: HTMLElement, sheet: Sheet): Reveal {
     if (words && !root.matches(".away")) card!.style.minHeight = `${card!.offsetHeight}px`;
     if (!words && card) card.style.minHeight = "";
     root.classList.toggle("away", !!words);
-    root.style.setProperty("--news", words ? `${words.offsetHeight}px` : "0px");
+    document.documentElement.style.setProperty("--news", words ? `${words.offsetHeight}px` : "0px");
   }
   // The free part of the screen.
   function room(): [number, number] {
@@ -62,7 +64,9 @@ export function createReveal(root: HTMLElement, sheet: Sheet): Reveal {
   }
 
   const back = (): void => { if (!moving && scrollY < TOP && root.matches(".away")) dock(false); }; // the card is in view again
-  for (const type of ["pointerdown", "wheel", "keydown"]) addEventListener(type, stop, { passive: true });
+  for (const type of ["pointerdown", "touchmove", "wheel", "keydown"]) addEventListener(type, stop, { passive: true });
+  for (const type of ["touchstart", "touchend", "touchcancel"]) addEventListener(type, (e) => { fingers = (e as TouchEvent).touches.length; }, { passive: true });
+  addEventListener("pointerup", () => { fingers = 0; }, true); // it comes before touchend, and before a drop runs its command
   addEventListener("scroll", back, { passive: true });
   small.addEventListener("change", () => dock(false));
 
@@ -71,8 +75,8 @@ export function createReveal(root: HTMLElement, sheet: Sheet): Reveal {
       if (!small.matches || (c.how === "note" && !top)) return;
       const spot = c.how === "run" && !top ? changedPlace(c) : null;
       if (top || spot) sheet.tall(false);
-      else if (c.line) sheet.tall(!!c.result && (c.result.lines.length > 1 || c.result.code > 0), true);
-      if (spot && !fine.matches) input.blur(); // the phone's keyboard would hide the board
+      else if (c.line) sheet.tall(!!c.result && (c.result.lines.length > (flat.matches ? 0 : 1) || c.result.code > 0), true);
+      if (c.line && !c.result?.code && !fine.matches) input.blur(); // the phone's keyboard would hide the board or the output. After an error the learner types again
       if (top) {
         dock(false);
         return go(0);

@@ -13,7 +13,7 @@ export function keyboardRoom(page: number, seen: { height: number; offsetTop: nu
 export function createSheet(root: HTMLElement): Sheet {
   const box = root.querySelector<HTMLElement>(".term")!, button = box.querySelector('[data-a="sheet"]')!, log = box.querySelector(".log")!;
   const small = matchMedia(SMALL), seen = window.visualViewport;
-  let frame = 0;
+  let frame = 0, free = 0; // free: how much of the screen's height is left, in px
 
   function tall(on: boolean, fit = false): void {
     if (!small.matches) return box.classList.remove("tall");
@@ -28,11 +28,16 @@ export function createSheet(root: HTMLElement): Sheet {
   }
   function lift(): void {
     frame = 0;
-    box.style.setProperty("--keys", `${keyboardRoom(document.documentElement.clientHeight, seen!)}px`);
-    if (small.matches) log.scrollTop = log.scrollHeight;
+    const page = document.documentElement.clientHeight, keys = keyboardRoom(page, seen!);
+    if (!small.matches || page - keys === free) return;
+    free = page - keys;
+    box.style.setProperty("--keys", `${keys}px`);
+    box.dataset.room = free < 260 ? "none" : free < 420 ? "little" : "";
+    log.scrollTop = log.scrollHeight;
   }
   for (const type of ["resize", "scroll"]) seen?.addEventListener(type, () => { frame ||= requestAnimationFrame(lift); });
-  small.addEventListener("change", () => tall(false));
+  small.addEventListener("change", () => { tall(false); lift(); });
+  if (seen) lift();
 
   box.addEventListener("click", (e) => {
     const at = (e.target as Element).closest("button");

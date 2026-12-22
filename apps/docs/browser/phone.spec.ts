@@ -346,7 +346,7 @@ test.describe("with motion", () => {
 
 const center = (page: Page, sel: string) => page.locator(sel).evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" })); // away from the bar and the terminal
 
-// Every control that a finger cannot hit well: how wide and high the part is that reaches it. Labels and commits may be 28 px, a command in the terminal's text 24 px, and the rest 44 px.
+// The controls that are hard to hit with a finger, and how wide and high each is for one.
 const hard = (page: Page, within = "body") => page.evaluate((within) => {
   const all: string[] = [];
   for (const el of document.querySelector(within)!.querySelectorAll<HTMLElement>("button:not(:disabled), a, [role=button]")) {
@@ -486,4 +486,105 @@ for (const size of [[1532, 748], [390, 664]] as const) test(`output that you scr
   if (size[0] < 920) return;
   await page.locator("#original .commit").first().click();
   expect(await top(page), "a click on the board").toBe(40);
+});
+
+// Android makes the page shorter for its keyboard, an iPhone only the part that you see.
+for (const how of ["Android", "an iPhone"]) for (const [size, keys] of [[[390, 664], 330], [[320, 568], 260], [[360, 640], 300], [[844, 390], 200]] as const) {
+  test(`with the keyboard of ${how} open, the output can be read at ${size.join("x")}`, async ({ page }) => {
+    await page.addInitScript(() => {
+      const seen = Object.assign(new EventTarget(), { height: innerHeight, offsetTop: 0, scale: 1 });
+      (window as any).keyboard = (px: number) => { seen.height = innerHeight - px; seen.dispatchEvent(new Event("resize")); };
+      Object.defineProperty(window, "visualViewport", { value: seen });
+    });
+    for (const scene of ["branch", "conflict"]) {
+      await playground(page, size, scene);
+      await page.click("#in");
+      if (how === "Android") await small(page, [size[0], size[1] - keys]);
+      await page.evaluate((px) => (window as any).keyboard(px), how === "Android" ? 0 : keys);
+      await page.keyboard.type("git st");
+      const free = size[1] - keys;
+      const got = () => page.evaluate(() => {
+        const log = document.querySelector(".log")!, l = log.getBoundingClientRect(), text = document.createRange();
+        text.selectNodeContents(log.lastElementChild!);
+        const last = [...text.getClientRects()].at(-1)!, tells = document.querySelector("#tells")!.getBoundingClientRect();
+        return { rows: Math.floor(l.height / 21), last: last.top >= l.top && last.bottom <= l.bottom, line: Math.round(tells.bottom), top: Math.round(document.querySelector(".term")!.getBoundingClientRect().top) };
+      });
+      await expect.poll(async () => { const g = await got(); return g.rows >= 3 && g.last && g.line <= free && g.top >= 0; }, { message: `${scene}: ${JSON.stringify(await got())}`, timeout: 2000 }).toBe(true);
+    }
+  });
+}
+
+test("on a phone on its side, a short answer and the way out of a stopped merge can be seen", async ({ page }) => {
+  await playground(page, [844, 390], "branch");
+  for (const line of ["pwd", "git branch --show-current", "git merge main"]) {
+    await type(page, line);
+    expect(await page.locator(".log > :last-child").isVisible(), line).toBe(true);
+    expect(await inside(page, ".log > :last-child"), line).toBe(true);
+    await page.click('[data-a="sheet"]');
+  }
+  await page.click('[data-scene="conflict"]');
+  expect(await isTall(page)).toBe(false);
+  expect(await inside(page, '.banner [data-run="git merge --abort"]')).toBe(true);
+  expect((await box(page, "#in")).width).toBeGreaterThan(120);
+});
+
+for (const size of [[390, 664], [766, 374]] as const) test(`a button with the focus is never behind the docked words at ${size.join("x")}`, async ({ page, browserName }) => {
+  test.skip(browserName === "webkit", "Tab skips buttons in Safari");
+  await small(page, size);
+  await open(page);
+  await goTo(page, "push");
+  await showMe(page);
+  await page.locator('[data-a="next"]').focus();
+  const hidden: string[] = [];
+  for (let i = 0; i < 30; i++) {
+    await page.keyboard.press("Tab");
+    const bad = await page.evaluate(() => {
+      const el = document.activeElement!;
+      if (el === document.body || el.closest("header, .term, .news")) return null;
+      const r = el.getBoundingClientRect(), top = document.querySelector("header")!.getBoundingClientRect().bottom, bottom = Math.min(...[".term", ".away .news"].flatMap((s) => document.querySelector(s)?.getBoundingClientRect().top ?? []));
+      return r.bottom > top + 8 && r.top < bottom - 8 ? null : `${el.className || el.textContent} at ${Math.round(r.top)}..${Math.round(r.bottom)}, free ${Math.round(top)}..${Math.round(bottom)}`;
+    });
+    if (bad) hidden.push(bad);
+  }
+  expect(hidden).toEqual([]);
+});
+
+for (const lesson of [FIRST, CONFLICTS]) for (const size of [[320, 568], [750, 340], [667, 331]] as const) test(`${lesson.id} at ${size.join("x")}: Next can be read in the docked words`, async ({ page }) => {
+  test.slow();
+  const w = walker(lesson), cut: string[] = [];
+  await small(page, size);
+  await w.open(page);
+  for (const [i, s] of lesson.steps.slice(0, -1).entries()) {
+    await w.onStep(page, i);
+    await showMe(page);
+    const seen = await page.evaluate(() => {
+      const panel = document.querySelector(".away .news");
+      if (!panel) return null;
+      const b = panel.querySelector('[data-a="next"]')!, words = document.createRange();
+      words.selectNodeContents(b);
+      return [...words.getClientRects()].every((r) => [r.top + 1, r.bottom - 1].every((y) => [r.left + 1, r.right - 1].every((x) => b.contains(document.elementFromPoint(x, y)))));
+    });
+    if (seen === false) cut.push(s.id);
+    if (await isTall(page)) await page.click('[data-a="sheet"]'); // the output was shown. Now the card again
+    await next(page);
+  }
+  expect(cut).toEqual([]);
+});
+
+test.describe("a finger that is on the page already", () => {
+  test.use({ hasTouch: true, contextOptions: { reducedMotion: "no-preference" } });
+  test("keeps the page: no glide begins", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium");
+    await small(page, SIZES[0]);
+    await open(page);
+    const cdp = await page.context().newCDPSession(page), touch = (kind: string, ...at: number[]) => cdp.send("Input.dispatchTouchEvent", { type: `touch${kind}` as "touchStart", touchPoints: at.map((y) => ({ x: 300, y })) });
+    await page.fill("#in", "gh repo fork lumen-dev/lumen");
+    await touch("Start", 400);
+    for (const y of [390, 380, 370]) await touch("Move", y);
+    await page.evaluate(() => document.querySelector<HTMLFormElement>("form.line")!.requestSubmit());
+    for (let i = 0; i < 12; i++) { await touch("Move", 370 - (i % 2)); await page.waitForTimeout(60); }
+    expect(await page.evaluate(() => scrollY)).toBeLessThan(60);
+    await touch("End");
+    await expect(page.locator(".cbody .won")).toHaveCount(1);
+  });
 });

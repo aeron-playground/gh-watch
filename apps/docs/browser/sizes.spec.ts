@@ -38,7 +38,7 @@ test("in a low window you see at once where to type", async ({ page }) => { // a
   await expect(page.locator("form.line")).toBeInViewport({ ratio: 1 });
 });
 
-// What a person on a small screen would miss: a page that is too wide, an input that is off the screen, or a newest line that cannot be read.
+// What a person on a small screen cannot see or read.
 const missed = (page: Page) => page.evaluate(() => {
   const all: string[] = [], input = document.querySelector("#in")!.getBoundingClientRect(), log = document.querySelector(".log")!, l = log.getBoundingClientRect(), text = document.createRange();
   text.selectNodeContents(log.lastElementChild!);
@@ -64,6 +64,8 @@ test.describe("on a small screen", () => {
         await page.locator('[data-a="show"]').tap();
         await expect(won(page)).toBeVisible();
         await look(`${STEPS[i].id}, won`);
+        const less = page.locator('.term.tall [data-a="sheet"]');
+        if (height < 480 && await less.count()) await less.tap(); // on its side the output covers the card
         if (i < STEPS.length - 1) await page.locator('[data-a="next"]').tap();
       }
       expect(bad).toEqual([]);

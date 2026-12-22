@@ -1,4 +1,4 @@
-// What each step's Show me changes on the board. "under": the part under the graph, so the files or the pull request. Null: nothing.
+// What Show me changes in each step: a place, the files or pull request under its graph, or nothing.
 export const PLACES: Record<string, Record<string, string | null>> = {
   "first-contribution": {
     fork: "fork", clone: "laptop", cd: null, upstream: "original", branch: "laptop", typo: "laptop under", look: null, stage: "laptop under", commit: "laptop",

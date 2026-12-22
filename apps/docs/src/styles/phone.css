@@ -1,8 +1,8 @@
-/* Small screens: one column, a bar at the top, and the terminal as a sheet at the bottom. The width is also in sheet.ts. */
-@media (max-width: 920px) {
+/* Small screens: one column, a bar at the top, and the terminal as a sheet at the bottom. */
+@media (max-width: 920px) { /* the same width is in sheet.ts */
   :root { --bar: 48px; --low: 120px; } /* low: the newest line, and the input */
   :root:has(.banner:not([hidden])) { --low: 164px; }
-  html { height: auto; scroll-padding: calc(var(--bar) + 8px) 0 calc(var(--low) + 8px); }
+  html { height: auto; scroll-padding: calc(var(--bar) + 8px) 0 calc(var(--low) + var(--news, 0px) + 8px); }
   body { height: auto; min-height: 0; padding-bottom: calc(var(--low) + var(--news, 0px)); overflow-x: hidden; }
 
   header { position: sticky; z-index: 10; top: 0; display: flex; justify-content: space-between; gap: 6px; height: var(--bar); padding: 0 12px; background: var(--bg); }
@@ -19,6 +19,9 @@
   .th span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .grow { display: block; }
   .line { font-size: 16px; } /* an iPhone zooms the page for anything smaller */
+  .term[data-room="little"] { height: min(100dvh - var(--keys, 0px) - var(--bar), var(--out, 100vh)); }
+  .term[data-room="none"] { height: min(100dvh - var(--keys, 0px), var(--out, 100vh)); }
+  .term:is([data-room="little"], [data-room="none"]) .status, .term[data-room="none"] .th { display: none; }
   .term:not(.tall) { height: var(--low); }
   .term:not(.tall) .status { display: none; }
   .term:not(.tall) .th { padding: 7px 12px 2px 18px; }
@@ -28,9 +31,10 @@
   .term:not(.tall) .banner p { flex: 1 0 auto; }
 
   /* What just happened, and the way on, while the page is at the board */
-  .away .news { position: fixed; z-index: 9; right: 0; bottom: calc(var(--keys, 0px) + var(--low) - 18px); left: 0; max-height: 46dvh; padding: 10px 12px 30px; border-radius: 18px 18px 0 0; background: #fff; box-shadow: 0 -10px 30px -14px rgb(11 18 28 / 0.4); overflow-y: auto; animation: dock 0.3s var(--ease); }
+  .away .news { position: fixed; z-index: 9; right: 0; bottom: calc(var(--keys, 0px) + var(--low) - 18px); left: 0; max-height: 46dvh; padding: 10px 12px 0; border-radius: 18px 18px 0 0; background: #fff; box-shadow: 0 -10px 30px -14px rgb(11 18 28 / 0.4); overflow-y: auto; animation: dock 0.3s var(--ease); }
   .away .news > * { margin-top: 0; }
-  .away .news .row { margin-top: 10px; }
+  .away .news .row { position: sticky; bottom: 0; padding: 10px 0 30px; background: #fff; } /* 18 px of the panel are behind the terminal */
+  .away .news .off { margin-bottom: 30px; }
   .fly, .ripple, .shut { position: absolute; } /* on the page, so they move along with it */
 }
 @keyframes dock { from { transform: translateY(60%); } }
@@ -39,7 +43,11 @@
 @media (max-width: 920px) and (max-height: 480px) {
   :root, :root:has(.banner:not([hidden])) { --low: 56px; }
   .term:not(.tall) { flex-direction: row-reverse; }
-  .term:not(.tall) :is(.log, .banner, .th span) { display: none; }
+  .term:not(.tall) :is(.log, .banner p, .th span) { display: none; }
+  .term:not(.tall) .banner { align-self: center; flex: none; margin: 0 8px; padding: 6px; }
+  .away .news { display: flex; align-items: flex-start; gap: 14px; }
+  .away .news .won { flex: 1; margin-bottom: 30px; }
+  .away .news .row { top: 0; bottom: auto; flex-direction: column; align-items: flex-start; max-width: 40%; }
   .term:not(.tall) .line { flex: 1; min-width: 0; }
   .term:not(.tall) .th { align-items: center; padding: 0 12px; border-top: 1px solid #1f2530; }
 }
@@ -68,13 +76,13 @@
   .modes > *, .over { padding: 6px 8px; }
 }
 
-/* Fingers: a control keeps its look, and an unseen area around it is 44 px high. For labels and dots it is 28 px */
+/* Fingers: a control keeps its look, and an unseen area around it catches the tap */
 @media (pointer: coarse) {
   .mouse { display: none; }
   .touch { display: inline; }
   :where(button, a, .th) { position: relative; }
-  button::before, :is(.home, .modes a, a.pill)::before, .crumb::after { content: ""; position: absolute; inset: calc(50% - 22px) min(0px, 50% - 22px); }
-  :is(.tag, .commit)::before { inset: calc(50% - 14px) min(0px, 50% - 14px); }
+  button::before, :is(.home, .modes a, a.pill)::before, .crumb::after { content: ""; position: absolute; inset: calc(50% - 22px) min(0px, 50% - 22px); } /* 44 px */
+  :is(.tag, .commit)::before { inset: calc(50% - 14px) min(0px, 50% - 14px); } /* 28 px */
   .log button::before { inset: -3px 0; } /* more would hang under the last line, and scroll it away */
   .who, .chip { min-height: 44px; }
   .row { row-gap: 16px; }
