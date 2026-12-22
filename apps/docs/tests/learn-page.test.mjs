@@ -44,7 +44,7 @@ test("the head has a title, a description and the page's own address", () => {
 });
 
 test("the page's hooks for the app are there", () => {
-  for (const hook of ['id="learn"', 'data-lesson="first-contribution"', 'class="cbody"', 'class="out"', 'id="in"', 'class="board"', 'id="original"', 'id="fork"', 'id="laptop"', 'data-a="undo"', 'data-a="over"']) assert.ok(html.includes(hook), hook);
+  for (const hook of ['id="learn"', 'data-lesson="first-contribution"', 'class="cbody"', 'class="log"', 'id="in"', 'class="board"', 'id="original"', 'id="fork"', 'id="laptop"', 'data-a="undo"', 'data-a="over"']) assert.ok(html.includes(hook), hook);
 });
 
 test("the text and the styles stay inside their budget", () => {

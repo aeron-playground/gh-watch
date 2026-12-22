@@ -73,11 +73,11 @@ export function laneHTML(n: Now, place: Place, graph: string, side: string): str
 
 const guess = (t: Tag): number => Math.min(230, 7.2 * t.name.length + 20 + (t.here ? 40 : 0)); // before the page can measure a label
 
-function graphHTML(r: RepoView, pic: Picture, gap: number, cls: string): string {
+function graphHTML(r: RepoView, pic: Picture, cls: string): string {
   const pos = (p: { x: number; y: number }) => ` style="left:${p.x}px;top:${p.y}px"`;
   const put = (html: string, p: { x: number; y: number }) => html.replace(" class=", `${pos(p)} class=`);
   const lines = r.commits.flatMap((c) => c.parents.map((p, i) => [pic.dots.get(p), pic.dots.get(c.id), i > 0] as const))
-    .map(([a, b, late]) => (a && b ? `<path class="e" d="${edge(a, b, gap, late)}"/>` : "")).join("");
+    .map(([a, b, late]) => (a && b ? `<path class="e" d="${edge(a, b, pic.gap, late)}"/>` : "")).join("");
   return `<div class="ginner ${cls}" style="width:${pic.width}px;height:${pic.height}px"><svg aria-hidden="true"><path class="stem" d="${pic.stem}"/>${lines}</svg>` +
     r.commits.filter((c) => pic.dots.has(c.id)).map((c) => put(dotHTML(c, r.place, c.live), pic.dots.get(c.id)!)).join("") +
     tagsOf(r).map((t) => put(tagHTML(t, r.place), pic.tags.get(keyOf(t))!)).join("") + "</div>";
@@ -88,7 +88,7 @@ export function firstBoard(n: Now): string {
   const plans = ([["roomy", ROOMY], ["snug", TIGHT]] as const).map(([cls, sizes]) => [cls, boardPlan(n.v, { keep: new Set(), room: 860, sizes, wide: guess })] as const);
   return PLACES.map((place) => {
     const r = n.v.repos.find((x) => x.place === place);
-    const graph = r ? plans.map(([cls, all]) => { const pic = all.get(place)!, xs = [...pic.dots.values()].map((d) => d.x); return graphHTML(r, pic, Math.max(66, Math.min(...xs.slice(1).map((x, i) => x - xs[i]))), cls); }).join("") : "";
+    const graph = r ? plans.map(([cls, all]) => graphHTML(r, all.get(place)!, cls)).join("") : "";
     const side = place === "original" ? prCard(n) : place === "laptop" && r ? filesPanel(n, "README.md") : "";
     return `<section class="lane ${place}${r ? "" : " empty"}" id="${place}" data-drop="place:${place}" aria-label="${LANES[place].name.replace("<wbr>", "")}">${laneHTML(n, place, graph, side)}</section>`;
   }).join("");

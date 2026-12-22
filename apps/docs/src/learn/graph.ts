@@ -12,7 +12,7 @@ const GAP = 4, SIDE = 13; // between two labels, and between a dot and the label
 
 export interface Tag { name: string; id: string; kind: "local" | "remote" | "head"; here: boolean } // here: HEAD is on it
 export interface Point { x: number; y: number }
-export interface Picture { width: number; height: number; dots: Map<string, Point>; tags: Map<string, Point>; stem: string; next: (Point & { from: string }) | null }
+export interface Picture { gap: number; width: number; height: number; dots: Map<string, Point>; tags: Map<string, Point>; stem: string; next: (Point & { from: string }) | null }
 
 export const keyOf = (t: Pick<Tag, "kind" | "name">): string => `${t.kind}:${t.name}`;
 
@@ -134,18 +134,18 @@ export function picture(r: RepoView, ids: string[], depth: Map<string, number>, 
     else if (s.how === "beside") stem += `M${start + m.r + 2} ${y}H${start + m.r + SIDE}`;
     else if (s.stem) stem += `M${x} ${y - m.r - 2}V${y - m.tt + m.th - m.lvl * s.level}`;
   }
-  return { width: right, height: Y[rows - 1] + below[rows - 1], dots, tags: out, stem, next: circle };
+  return { gap, width: right, height: Y[rows - 1] + below[rows - 1], dots, tags: out, stem, next: circle };
 }
 
 // Whether something waits for the next commit. Files in conflict do not count.
 export const staged = (r: RepoView): boolean => r.files.some((f) => f.x !== " " && f.x !== "?" && !r.op?.paths.includes(f.path));
 
 // The pictures of all places, with shared columns and one width, so they line up and scroll together.
-export function boardPlan(v: Pick<View, "repos">, o: { keep: Set<string>; room: number; sizes: Sizes; wide: (t: Tag) => number }): Map<RepoView["place"], Picture> {
+export function boardPlan(v: Pick<View, "repos">, o: { keep: Set<string>; room: number; sizes: Sizes; wide: (t: Tag, place: RepoView["place"]) => number }): Map<RepoView["place"], Picture> {
   const depth = depths(v), shown = v.repos.map((r) => visible(v, r.place, o.keep)), next = v.repos.some((r) => r.place === "laptop" && staged(r));
   const last = Math.max(4, ...shown.flat().map((id) => depth.get(id)!)) + (next ? 1 : 0), gap = gapFor(o.room, last);
   const width = PADL + last * gap + PADR;
-  const all = v.repos.map((r, i) => [r.place, picture(r, shown[i], depth, { gap, width, sizes: o.sizes, wide: o.wide, next: next && r.place === "laptop" })] as const);
+  const all = v.repos.map((r, i) => [r.place, picture(r, shown[i], depth, { gap, width, sizes: o.sizes, wide: (t) => o.wide(t, r.place), next: next && r.place === "laptop" })] as const);
   const widest = Math.max(...all.map(([, p]) => p.width));
   return new Map(all.map(([place, p]) => [place, { ...p, width: widest }]));
 }

@@ -27,6 +27,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 button:disabled { cursor: default; }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 code { font-family: var(--mono); }
+.said { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 .nojs { margin: 0; padding: 14px 22px; background: var(--sun); font-size: 15px; }
 
 /* The top bar */
@@ -99,19 +100,18 @@ h2 { margin: 14px 0 6px; color: var(--muted); font-size: 13px; font-weight: 600;
 .th span { flex: 1; color: #8089a0; font-size: 12.5px; }
 .th button, .banner button { padding: 3px 10px; border: 0; border-radius: 99px; background: #222835; color: #c3cbd9; font-size: 12.5px; font-weight: 500; }
 .th button:disabled { opacity: 0.45; }
-.out { flex: 1; min-height: 0; padding: 12px 18px 4px; overflow: auto; scrollbar-width: thin; scrollbar-color: #2c3340 transparent; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 8; -webkit-mask-image: linear-gradient(transparent, #000 14px); mask-image: linear-gradient(transparent, #000 14px); }
-.out .cmdline { margin-top: 7px; color: #fff; }
-.out .cmdline i, .line label { color: #7fb3ff; font-style: normal; }
-.out .err, .out .removed { color: #ff9c86; }
-.out .added { color: #9fe0aa; }
-.out .note { color: #e8cf8a; font-family: var(--font-sans); }
-.out .hint { margin: 5px 0; padding: 7px 10px; border-left: 3px solid var(--gold); border-radius: 0 8px 8px 0; background: #1c212c; color: #e7dcbf; font-family: var(--font-sans); }
-.out .hint button { padding: 1px 7px; border: 0; border-radius: 6px; background: #2c3444; color: #fff; font: 12.5px var(--mono); }
-.out .branch, .out .stash { color: #9fe0aa; }
-.out .remote { color: #ff9c86; }
-.out .head { color: #7fd1e0; font-weight: 600; }
-.out .dim { color: #8089a0; }
-.out .yellow { color: #f1c15b; }
+.log { flex: 1; min-height: 0; padding: 12px 18px 4px; overflow: auto; scrollbar-width: thin; scrollbar-color: #2c3340 transparent; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 8; -webkit-mask-image: linear-gradient(transparent, #000 14px); mask-image: linear-gradient(transparent, #000 14px); }
+.log .cmdline { margin-top: 7px; color: #fff; }
+.log .cmdline i, .line label { color: #7fb3ff; font-style: normal; }
+.log .err, .log .removed { color: #ff9c86; }
+.log .added { color: #9fe0aa; }
+.log .note { color: #e8cf8a; font-family: var(--font-sans); }
+.log .hint { margin: 5px 0; padding: 7px 10px; border-left: 3px solid var(--gold); border-radius: 0 8px 8px 0; background: #1c212c; color: #e7dcbf; font-family: var(--font-sans); }
+.log .hint button { padding: 1px 7px; border: 0; border-radius: 6px; background: #2c3444; color: #fff; font: 12.5px var(--mono); }
+.log .branch, .log .stash { color: #9fe0aa; }
+.log .remote { color: #ff9c86; }
+.log .head { color: #7fd1e0; font-weight: 600; }
+.log .dim { color: #8089a0; }
 .banner { flex: none; margin: 4px 12px 8px; padding: 10px 12px; border-radius: 12px; background: var(--sun); color: var(--ink); font: 13px/1.4 var(--font-sans); }
 .banner p { margin: 0; }
 .banner code { font-size: 12px; }
@@ -164,12 +164,12 @@ h2 { margin: 14px 0 6px; color: var(--muted); font-size: 13px; font-weight: 600;
 .e.dash { stroke: var(--you); stroke-width: 2.5; stroke-dasharray: 1 7; }
 .stem { fill: none; stroke: rgb(11 18 28 / 0.28); stroke-width: 1.5; }
 
-.commit { position: absolute; z-index: 1; width: calc(2 * var(--r)); height: calc(2 * var(--r)); margin: calc(-1 * var(--r)) 0 0 calc(-1 * var(--r)); padding: 0; border: 0; border-radius: 50%; background: var(--blue); box-shadow: 0 0 0 4px #fff; }
-.commit.you { background: var(--you); }
-.commit.merge { background: #fff; box-shadow: inset 0 0 0 calc(var(--r) * 0.43) var(--blue), 0 0 0 4px #fff; }
-.commit.merge.you { box-shadow: inset 0 0 0 calc(var(--r) * 0.43) var(--you), 0 0 0 4px #fff; }
+.commit { --c: var(--blue); position: absolute; z-index: 1; width: calc(2 * var(--r)); height: calc(2 * var(--r)); margin: calc(-1 * var(--r)) 0 0 calc(-1 * var(--r)); padding: 0; border: 0; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 4px #fff; }
+.commit.you { --c: var(--you); }
+.commit.merge { background: #fff; box-shadow: inset 0 0 0 calc(var(--r) * 0.43) var(--c), 0 0 0 4px #fff; }
 .commit span { position: absolute; top: calc(2 * var(--r) + 6px); left: 50%; transform: translateX(-50%); color: var(--muted); font: 11px var(--mono); white-space: nowrap; }
-.commit.old { opacity: 0.34; }
+.commit.old { background: color-mix(in srgb, var(--c) 34%, #fff); }
+.commit.old span { color: #9aa0ab; }
 .commit.next { border: 2.5px dashed var(--you); background: none; box-shadow: none; cursor: default; }
 .tag { position: absolute; z-index: 2; display: flex; align-items: center; max-width: 230px; height: 24px; padding: 0 9px; border: 1.5px solid var(--ink); border-radius: 99px; background: #fff; font: 600 12px/1 var(--mono); white-space: nowrap; }
 .tag span { overflow: hidden; line-height: 1.5; text-overflow: ellipsis; }

@@ -37,10 +37,11 @@ const start = play(lesson);
         <section class="coach" aria-label="The lesson">
           <div class="prog" set:html={progressHTML(start)} />
           <div class="cbody" set:html={coachCard(start)} />
+          <p class="said" aria-live="polite"></p>
         </section>
         <section class="term" aria-label="Terminal">
           <div class="th"><b>Terminal</b><span>type here, or drag on the board</span><button type="button" data-a="undo" data-tip="Take back your last change. Only this simulator can do that, git cannot." disabled>Undo</button></div>
-          <div class="out" role="log" aria-label="Terminal output" tabindex="0"><div class="note">This is a simulator. Type help to see what it knows.</div></div>
+          <div class="log" role="log" aria-label="Terminal output" tabindex="0"><div class="note">This is a simulator. Type help to see what it knows.</div></div>
           <div class="banner" role="status" hidden></div>
           <div class="status" hidden></div>
           <form class="line">
@@ -51,5 +52,8 @@ const start = play(lesson);
       </div>
       <div class="board" role="group" aria-label="The three places: the original project, your fork, your laptop" set:html={firstBoard(now(start))} />
     </main>
+    <script>
+      import "../learn/boot.ts";
+    </script>
   </body>
 </html>
