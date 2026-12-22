@@ -135,7 +135,7 @@ export async function start(root: HTMLElement, course: Course, early: () => Earl
     const el = (e.target as Element).closest<HTMLElement>("[data-a], [data-ch], [data-cmd], [data-run], [data-file], [data-keep], [data-edit], [data-drag], [data-tip]");
     if (!el) return;
     const { a, ch, cmd, run: way, file } = el.dataset;
-    if (a) { acts[a]?.(el); if (course.acts) terminal.focus(); } // in the playground, a command can follow at once
+    if (a) { acts[a]?.(el); if (course.acts && e.detail) terminal.focus(); } // in the playground, a command can follow a click at once
     else if (ch) { stop(); void store.goChapter(Number(ch)); }
     else if (file) files.open(file);
     else if (cmd) terminal.fill(cmd);
