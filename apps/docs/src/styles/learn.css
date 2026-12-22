@@ -34,7 +34,7 @@ code { font-family: var(--mono); }
 header { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px; height: 60px; padding: 0 22px; }
 header > div { display: flex; align-items: center; gap: 14px; }
 header .end { justify-content: flex-end; }
-header .home { padding: 8px 0; border-radius: 8px; --logo-ring: var(--bg); }
+header .home { padding: 8px 0; white-space: nowrap; border-radius: 8px; --logo-ring: var(--bg); }
 .crumb { padding: 6px 4px; border-radius: 8px; color: var(--muted); font-size: 15px; font-weight: 500; }
 .crumb:hover { color: var(--ink); }
 header .modes { gap: 0; padding: 4px; border-radius: 99px; background: #e6e6e0; }
@@ -156,7 +156,7 @@ h2 { margin: 14px 0 6px; color: var(--muted); font-size: 13px; font-weight: 600;
 .legend .m { background: #fff; box-shadow: inset 0 0 0 3px var(--blue); }
 .legend .g { border: 1.5px dashed var(--you); background: none; }
 .panel { position: relative; display: flex; flex-direction: column; min-width: 0; border-radius: 19px; background: #fff; overflow: hidden; }
-.gscroll { flex: 1; min-width: 0; display: flex; align-items: center; overflow: auto hidden; scrollbar-width: none; }
+.gscroll { flex: 1 0 auto; min-width: 0; max-width: 100%; display: flex; align-items: center; overflow: auto hidden; scrollbar-width: none; }
 .ginner { position: relative; flex: none; min-width: 100%; margin: 8px 0; }
 .ginner svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .snug { display: none; }
@@ -192,6 +192,7 @@ h2 { margin: 14px 0 6px; color: var(--muted); font-size: 13px; font-weight: 600;
 .pr small { display: block; margin-top: 3px; color: var(--body); font-size: 12.5px; }
 .pr code { font-size: 11.5px; font-weight: 600; overflow-wrap: anywhere; }
 .say { flex: none; max-width: 46%; margin: 0; padding: 7px 11px; border-radius: 10px; background: #fff; line-height: 1.35; }
+.laptop .side { flex: 3 0 auto; display: grid; max-height: 158px; } /* the file view starts small and grows into free room */
 .files { display: grid; grid-template-columns: minmax(0, 620px) minmax(130px, 190px) minmax(130px, 190px); gap: 8px; }
 .tabs { display: flex; gap: 4px; margin-bottom: 5px; overflow-x: auto; scrollbar-width: none; }
 .tabs button { flex: none; padding: 3px 8px; border: 0; border-radius: 7px; background: none; color: var(--muted); font: 500 12px var(--mono); }
@@ -202,7 +203,8 @@ h2 { margin: 14px 0 6px; color: var(--muted); font-size: 13px; font-weight: 600;
 .tabs .changed { background: var(--sun); color: #6b4e00; }
 .tabs .staged { background: #ffe3cc; color: #8a3c00; }
 .tabs .conflict, .tabs .deleted { background: var(--rose); color: #9c1f18; }
-.doc { min-height: 58px; max-height: 102px; padding: 9px 11px; border-radius: 12px; background: var(--bg); font: 12px/1.75 var(--mono); overflow: auto; overflow-wrap: anywhere; scrollbar-width: thin; }
+.file { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.doc { flex: 1 0 58px; max-height: 102px; padding: 9px 11px; border-radius: 12px; background: var(--bg); font: 12px/1.75 var(--mono); overflow: auto; overflow-wrap: anywhere; scrollbar-width: thin; }
 .doc .fresh { margin: 0 -5px; padding: 0 5px; border-radius: 5px; background: #dff3e2; color: #17642a; }
 .doc button { padding: 0 2px; border: 0; border-radius: 4px; background: #fbdcd6; color: #b3261e; font: inherit; text-decoration: underline wavy var(--red) 1px; text-underline-offset: 3px; }
 .zone { min-width: 0; max-height: 132px; padding: 8px; border-radius: 12px; background: var(--bg); overflow: auto; scrollbar-width: none; }
@@ -265,7 +267,7 @@ h2 { margin: 14px 0 6px; color: var(--muted); font-size: 13px; font-weight: 600;
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-/* A short window: everything a little smaller, so the three places fit. The same height is in app.ts. */
+/* A short window: everything a little smaller, so the three places fit. The same height is in board.ts. */
 @media (max-height: 829px) {
   :root { --r: 13px; }
   header { height: 52px; }
@@ -282,7 +284,8 @@ h2 { margin: 14px 0 6px; color: var(--muted); font-size: 13px; font-weight: 600;
   .side { padding: 7px 8px; }
   .pr { padding: 6px 12px; }
   .tabs { margin-bottom: 4px; }
-  .doc { min-height: 50px; max-height: 89px; padding: 6px 10px; line-height: 1.6; }
+  .laptop .side { max-height: 130px; }
+  .doc { flex-basis: 50px; max-height: 89px; padding: 6px 10px; line-height: 1.6; }
   .zone { min-height: 50px; max-height: 116px; padding: 6px 8px; }
   .zone small { margin-bottom: 4px; }
   .who { padding: 8px 12px 8px 10px; }
@@ -291,6 +294,17 @@ h2 { margin: 14px 0 6px; color: var(--muted); font-size: 13px; font-weight: 600;
   .coach { padding: 16px 20px 14px; }
   h1 { font-size: 25px; }
   .coach p { font-size: 15px; }
+  .term { flex-basis: 170px; }
+}
+
+@media (max-height: 739px) {
+  .board { gap: 6px; }
+  .lane { padding: 5px; }
+  .ginner { margin: 3px 0; }
+  .term { flex-basis: 150px; }
+  .known { gap: 4px; }
+  .known code { padding: 2px 7px; font-size: 11px; }
+  .pr:has(.merged) .say { display: none; }
 }
 
 /* Narrower windows */
@@ -312,8 +326,8 @@ h2 { margin: 14px 0 6px; color: var(--muted); font-size: 13px; font-weight: 600;
   .board { overflow: visible; }
 }
 @media (max-width: 620px) {
-  .crumb { display: none; }
-  .modes [disabled] { display: none; }
+  header { grid-template-columns: 1fr auto; }
+  .crumb, header .modes { display: none; }
   .lane { grid-template-columns: minmax(0, 1fr); }
   .legend { display: none; }
   .files { grid-template-columns: 1fr 1fr; }
