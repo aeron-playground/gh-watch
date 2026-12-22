@@ -1,11 +1,15 @@
 // The lesson page at work: one store, and three parts that draw themselves from it.
 import { createBoard } from "./board.ts";
 import { createCoach } from "./coach.ts";
+import { createDrag } from "./drag.ts";
 import { createFiles } from "./files.ts";
 import type { Lesson } from "./lesson.ts";
+import { createMenu, createSteps } from "./menu.ts";
+import { dropCommand, menuFor } from "./moves.ts";
 import { named, now, ownInputs, stepOf } from "./runner.ts";
 import { createStore, type Disk, type More } from "./store.ts";
 import { createTerminal } from "./terminal.ts";
+import { createTips } from "./tips.ts";
 
 const more = (): Promise<More> => import("./more.ts");
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -40,6 +44,26 @@ export async function start(root: HTMLElement, lesson: Lesson, _early: Early = {
     calm: () => calm.matches,
   });
   const coach = createCoach(root, store), board = createBoard(root, store), files = createFiles(root, store);
+  const asked = () => (play.won === null ? stepOf(play) : null); // the step, while it still wants something
+  const run = (line: string) => { turn++; void terminal.perform(line); };
+  const tips = createTips(root), steps = createSteps(root);
+  const menu = createMenu(root, {
+    choices: (what) => menuFor(now(play), what, asked()),
+    pick(c) {
+      terminal.focus();
+      if (c.fill) terminal.fill(c.command);
+      else run(c.command);
+    },
+  });
+  const drag = createDrag(root, {
+    command: (what, onto) => dropCommand(now(play), asked(), what, onto),
+    best(what) {
+      const d = asked()?.drag, { branch } = now(play);
+      return d && named(d.what, branch) === what ? named(d.onto, branch) : null;
+    },
+    begin: tips.hide,
+    drop(line) { terminal.focus(); run(line); },
+  });
   const undo = root.querySelector<HTMLButtonElement>('[data-a="undo"]')!;
 
   function draw(): void {
@@ -48,11 +72,15 @@ export async function start(root: HTMLElement, lesson: Lesson, _early: Early = {
     const lost = files.draw(n);
     terminal.draw(n);
     if (coach.draw() || lost) terminal.focus();
+    steps.refresh();
     undo.disabled = !store.canUndo();
   }
 
   let was = play.won !== null;
   store.on((c) => {
+    drag.cancel();
+    menu.close();
+    tips.hide();
     if (play.won !== null && !was) wonAt = performance.now();
     was = play.won !== null;
     draw();
@@ -98,14 +126,21 @@ export async function start(root: HTMLElement, lesson: Lesson, _early: Early = {
     fix() { turn++; const input = ownInputs(play)[0]; if (input && typeof input !== "string") store.act(input); },
   };
   root.addEventListener("click", (e) => {
-    const el = (e.target as Element).closest<HTMLElement>("[data-a], [data-ch], [data-cmd], [data-run], [data-file]");
+    const el = (e.target as Element).closest<HTMLElement>("[data-a], [data-ch], [data-cmd], [data-run], [data-file], [data-drag], [data-tip]");
     if (!el) return;
-    const { a, ch, cmd, run, file } = el.dataset;
+    const { a, ch, cmd, run: way, file, drag: what } = el.dataset;
     if (a) acts[a]?.(el);
     else if (ch) { turn++; void store.goChapter(Number(ch)); }
     else if (file) files.open(file);
     else if (cmd) terminal.fill(cmd);
-    else if (run) { turn++; void terminal.perform(run); }
+    else if (way) run(way);
+    else if (!what || !menu.open(el)) tips.show(el);
+  });
+  root.addEventListener("keydown", (e) => { // the blocks of the places are not real buttons
+    const el = e.target as HTMLElement;
+    if ((e.key !== "Enter" && e.key !== " ") || !el.matches(".who[role=button]")) return;
+    e.preventDefault();
+    menu.open(el);
   });
 
   draw();
