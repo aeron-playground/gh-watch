@@ -1,4 +1,4 @@
-// The only script in the page. It loads the lesson and the app when the browser is idle, or at the first touch.
+// The page's only script. It loads the lesson and the app when the browser is idle, or at a touch.
 const LESSONS = { "first-contribution": () => import("./lessons/first-contribution.ts").then((m) => m.FIRST) };
 
 const root = document.getElementById("learn")!, log = root.querySelector(".log")!, input = root.querySelector<HTMLInputElement>("#in")!;

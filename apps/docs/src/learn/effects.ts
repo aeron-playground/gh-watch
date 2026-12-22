@@ -1,5 +1,4 @@
 // The small shows that explain a change. Each one follows an event of the simulator, never a guess.
-// They come with the second download. Until then a change is only drawn.
 import type { Event, View } from "@gh-watch/git-sim/start";
 import type { Board } from "./board.ts";
 import { build } from "./dom.ts";
@@ -18,6 +17,7 @@ const FLY = 460, GAP = 70;
 const COLORS = ["#2869dd", "#f5781f", "#7cc98a", "#f6c66b", "#e5484d", "#8db5ff"];
 const nameOf = (path: string): string => `[data-drag="${path}"]`;
 
+// Comes with the second download. Until then a change is only drawn.
 export function createEffects(root: HTMLElement, board: Board): Effects {
   const all = (sel: string) => [...root.querySelectorAll<HTMLElement>(sel)];
   const chips = (kind: "file" | "staged") => new Map(all(`#laptop .chip[data-drag^="${kind}:"]`).map((el) => [el.dataset.drag!.slice(kind.length + 1), { el, box: el.getBoundingClientRect() }]));

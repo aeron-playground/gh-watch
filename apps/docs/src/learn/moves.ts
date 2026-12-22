@@ -1,12 +1,9 @@
 // What a drag means, always as one command line. Nothing here changes the world.
-// Names need no quotes: the simulator has no file or branch with a space or a quote in its name.
 import { isAncestor, slugOf, urlOf, FORK, ORIGINAL, type RepoView } from "@gh-watch/git-sim/start";
 import type { Now, Step } from "./lesson.ts";
 import { named } from "./runner.ts";
 import { finishLine, isStaged, waits } from "./state.ts";
 
-// what: repo:original, repo:fork, ref:fork:<name>, ref:laptop:<name>, commit:<id>, file:<path>, staged:<path>
-// onto: place:original, place:fork, place:laptop, staged, changed, next, dot:<id>, label:<name>
 type Place = RepoView["place"];
 export const place = (n: Now, p: Place): RepoView | undefined => n.v.repos.find((r) => r.place === p);
 export const short = (id: string): string => id.slice(0, 7);
@@ -90,7 +87,11 @@ function fileLine(n: Now, r: RepoView, kind: string, path: string, onto: string,
   return `git commit -m ${asked ?? `"${text}"`}`;
 }
 
-export function dropCommand(n: Now, step: Step | null, what: string, onto: string): string | null {
+export function dropCommand(
+  n: Now, step: Step | null,
+  what: string, // repo:original, repo:fork, ref:fork:<name>, ref:laptop:<name>, commit:<id>, file:<path>, staged:<path>
+  onto: string, // place:original, place:fork, place:laptop, staged, changed, next, dot:<id>, label:<name>
+): string | null { // the names need no quotes, because the simulator refuses spaces and quotes in them
   const laptop = place(n, "laptop"), spot = (t: string) => (laptop && target(laptop, t)?.id) ?? t;
   if (step?.drag && step.command && named(step.drag.what, n.branch) === what && spot(named(step.drag.onto, n.branch)) === spot(onto)) return named(step.command, n.branch);
   const [, kind, rest] = /^(\w+):(.+)$/s.exec(what) ?? [];

@@ -1,4 +1,4 @@
-// Everything that moves. Things in a graph glide with one loop, and small effects use the browser's own animations.
+// Everything that moves. Graphs glide with one loop, small effects use the browser's animations.
 import type { Point } from "./graph.ts";
 
 export interface Clock { now(): number; ask(f: () => void): number; drop(id: number): void } // ask: call me before the next picture

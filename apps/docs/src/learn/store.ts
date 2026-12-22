@@ -1,12 +1,17 @@
-// The lesson's memory: runs commands in order, keeps the terminal's lines, undoes, and saves in the browser.
+// The lesson's memory: runs commands in order, keeps their output, undoes, and saves in the browser.
 import { ENGINE_VERSION, HOME, loaded, restore, snapshot, view, type Action, type Line, type Result, type Span, type View, type World } from "@gh-watch/git-sim/start";
 import type { complete, hintFor } from "@gh-watch/git-sim/help";
 import type { Lesson } from "./lesson.ts";
 import { chapterStart, needsMore, next, now, play, put, restart, type Play } from "./runner.ts";
 
 export type Row = Line | { kind: "cmd"; prompt: string; spans: Span[] };
-// run: a command, an action, or what others did. back: undo. jump: another place in the lesson. note: only a new line.
-export interface Change { how: "run" | "back" | "jump" | "note"; result: Result | null; before: View; after: View; line: string }
+export interface Change {
+  how: "run" | "back" | "jump" | "note"; // a command or an event, undo, another place in the lesson, only a new line
+  result: Result | null;
+  before: View;
+  after: View;
+  line: string;
+}
 export interface More { hintFor: typeof hintFor; complete: typeof complete } // the second download
 export type Disk = Pick<Storage, "getItem" | "setItem">;
 export interface Store {

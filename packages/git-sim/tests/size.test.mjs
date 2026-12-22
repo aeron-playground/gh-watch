@@ -10,7 +10,7 @@ const kb = (contents) => {
   return gzipSync(out.outputFiles[0].contents).length / 1024;
 };
 
-// The design caps a lesson page's start code at 60 KB. The page loads start.ts first and the rest right after.
+// The design caps a lesson page's start code at 60 KB. The page loads start.ts first, then the rest.
 test("the engine stays small once minified and gzipped", () => {
   const start = kb(`export * from "./start.ts";`), all = kb(`export * from "./index.ts";`);
   console.log(`engine: start ${start.toFixed(1)} KB, all ${all.toFixed(1)} KB gzip`);

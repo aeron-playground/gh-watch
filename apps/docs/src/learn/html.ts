@@ -1,4 +1,4 @@
-// The lesson page's pieces as HTML text. The server draws the first picture with it, and the app goes on with it.
+// The lesson page's pieces as HTML text. The server and the app both draw with it.
 import { blobText, diffLines, filesAt, slugOf, splitLines, type PrView, type RepoView, type View } from "@gh-watch/git-sim/start";
 import type { Now, Step } from "./lesson.ts";
 import { ROOMY, TIGHT, boardPlan, edge, keyOf, tagsOf, type Picture, type Tag } from "./graph.ts";
@@ -84,7 +84,7 @@ function graphHTML(r: RepoView, pic: Picture, cls: string): string {
     tagsOf(r).map((t) => put(tagHTML(t, r.place), pic.tags.get(keyOf(t))!)).join("") + "</div>";
 }
 
-// The board before any script runs. It is drawn for both window heights, and the styles show one of them.
+// The board before any script runs, for both window heights. The styles show one of them.
 export function firstBoard(n: Now): string {
   const plans = ([["roomy", ROOMY], ["snug", TIGHT]] as const).map(([cls, sizes]) => [cls, boardPlan(n.v, { keep: new Set(), room: 860, sizes, wide: guess })] as const);
   return PLACES.map((place) => {

@@ -1,4 +1,4 @@
-// The terminal: its lines, the input with history, Tab and grey text, and typing a command for the learner.
+// The terminal: its lines, the input with history, Tab and grey text, and typing for the learner.
 import type { Result } from "@gh-watch/git-sim/start";
 import { banner, esc, statusLine } from "./html.ts";
 import type { Now } from "./lesson.ts";
@@ -15,7 +15,7 @@ export interface Terminal {
 }
 export interface TerminalOptions {
   command(): string | undefined; // what the step asks for, while it is not done
-  goOn(): boolean; // an empty Enter; false when there is nothing to go on to
+  goOn(): boolean; // an empty Enter. False when there is nothing to go on to
   calm(): boolean; // the visitor asked for less motion
 }
 

@@ -65,7 +65,7 @@ export function pageWeight(distDir, page) {
   return { html: size([page]), css: size(css), js: size(scriptsOf(distDir, page)) };
 }
 
-// start: the page's scripts, what they load first, and all that comes with it. total: everything a lesson can load.
+// start: the page's scripts and what they load first. total: everything a lesson can load.
 export function lessonWeight(distDir, page) {
   const { scripts, css, next, reach, size } = open(distDir, page);
   const first = reach(scripts, loadedWith).flatMap((file) => next(file, loadedLater));

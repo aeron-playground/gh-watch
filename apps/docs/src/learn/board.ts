@@ -1,4 +1,4 @@
-// The three places: their commits, labels and lines, kept as elements that move instead of being drawn again.
+// The three places: their commits, labels and lines, as elements that move and are not drawn again.
 import { restore, view } from "@gh-watch/git-sim/start";
 import { become, build, write, written } from "./dom.ts";
 import { ROOMY, TIGHT, boardPlan, edge, keyOf, tagsOf, type Picture, type Point, type Tag } from "./graph.ts";

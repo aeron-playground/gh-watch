@@ -45,7 +45,7 @@ function ownCopy(a: At): string {
 }
 // How to stop what is going on: the merge, rebase or pick that is in the way.
 const stop = (a: At) => `Fix the conflicts, or stop with \`git ${laptopOf(a.w)?.work?.op?.kind ?? "merge"} --abort\`.`;
-// Cherry-pick and revert share their errors. The word is the one that is going on, or else the one that was typed.
+// Cherry-pick and revert share their errors. The word is what is going on, or else what was typed.
 const pickWord = (a: At): string => {
   const k = laptopOf(a.w)?.work?.op?.kind;
   return k === "cherry-pick" || k === "revert" ? k : a.words[1] === "revert" ? "revert" : "cherry-pick";

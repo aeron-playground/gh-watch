@@ -1,9 +1,15 @@
 // Where everything on the board goes: columns, rows, labels and lines. Only numbers, no page.
 import type { RepoView, View } from "@gh-watch/git-sim/start";
 
-export interface Sizes { r: number; ab0: number; ab: number; tt: number; th: number; lvl: number; be: number }
-// r: a dot's radius. ab0, ab, be: room above a bare row, above a row with labels, and below a row.
-// tt: from a dot up to its label. th: a label's height. lvl: from one line of labels to the next.
+export interface Sizes {
+  r: number; // a dot's radius
+  ab0: number; // room above a bare row
+  ab: number; // room above a row with labels
+  tt: number; // from a dot up to its label
+  th: number; // a label's height
+  lvl: number; // from one line of labels to the next
+  be: number; // room below a row
+}
 export const ROOMY: Sizes = { r: 15, ab0: 20, ab: 50, tt: 46, th: 24, lvl: 27, be: 38 };
 export const TIGHT: Sizes = { r: 13, ab0: 15, ab: 44, tt: 41, th: 22, lvl: 25, be: 33 }; // for short windows
 export const PADL = 46, PADR = 176; // room left of the first column, and right of the last one for labels
@@ -150,7 +156,7 @@ export function boardPlan(v: Pick<View, "repos">, o: { keep: Set<string>; room: 
   return new Map(all.map(([place, p]) => [place, { ...p, width: widest }]));
 }
 
-// The line from a parent (a) to its child (b). A merge's second line (late) stays on the parent's row until the end.
+// The line from parent a to child b. A merge's second line (late) stays on a's row until the end.
 export function edge(a: Point, b: Point, gap: number, late: boolean): string {
   const from = late ? b.x - gap : a.x, to = from + gap, mid = (from + to) / 2;
   return `M${a.x} ${a.y}L${from} ${a.y}C${mid} ${a.y} ${mid} ${b.y} ${to} ${b.y}L${b.x} ${b.y}`;

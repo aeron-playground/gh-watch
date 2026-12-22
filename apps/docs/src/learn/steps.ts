@@ -1,5 +1,4 @@
-// The arrow keys inside a graph.
-// Each graph is one stop for Tab. The arrow keys go from one thing in it to the next.
+// Each graph is one stop for Tab. Inside it, the arrow keys go from one thing to the next.
 export function createSteps(root: HTMLElement): { refresh(): void } {
   const things = (graph: Element) => [...graph.querySelectorAll<HTMLElement>("button")];
   function only(graph: Element, el: HTMLElement): void {
