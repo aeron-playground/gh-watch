@@ -80,3 +80,6 @@ export function deed({ w }: Now, what: Deed): Answer {
   const next = answer.action && after(w, answer.action);
   return typeof next === "string" ? { why: Object.hasOwn(MERGES, what) ? TORN : next } : answer; // a merge fails only for a conflict
 }
+
+// Whether a button looks open. A rebase tries every commit, so before a press it looks like a merge.
+export const ready = (n: Now, what: Deed): boolean => !!deed(n, what === "rebase" ? "merge" : what).action;

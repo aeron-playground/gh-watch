@@ -5,7 +5,7 @@ import "@gh-watch/git-sim/later";
 import { act, createWorld, exec, snapshot } from "@gh-watch/git-sim/start";
 import { WALK_SEED, nextInput, rng } from "../../../packages/git-sim/tests/helpers/walk.mjs";
 import { LUMEN, LUMEN_CLONED } from "../src/learn/lessons/lumen.ts";
-import { deed } from "../src/learn/people.ts";
+import { deed, ready } from "../src/learn/people.ts";
 import { now } from "../src/learn/runner.ts";
 
 const DEEDS = ["push", "same-line", "comment", "ask", "merge", "squash", "rebase", "close"], MIRA = DEEDS.slice(2);
@@ -35,6 +35,8 @@ test("in any world a button either works or says what to do first", () => {
       for (const what of DEEDS) {
         const d = ask(w, what), at = `seed ${seed}, input ${k}, ${what}`;
         assert.equal(snapshot(w), before, `${at}: asking changed the world`);
+        if (what === "rebase") assert.ok(ready(now({ world: w, ran: [] }), what) || !d.action, `${at}: looks closed, but works`);
+        else assert.equal(ready(now({ world: w, ran: [] }), what), !!d.action, `${at}: looks one way and works another way`);
         seen[what][d.action ? 0 : 1]++;
         if (!d.action) { assert.match(d.why, /^[A-Z#].*[.?]$/, at); continue; }
         assert.match(d.name, /^(Jonas|Mira)'s /, at);
@@ -132,4 +134,15 @@ test("Mira says what to do when there is no pull request, or one with a conflict
   for (const d of ["merge", "squash", "rebase"]) assert.equal(ask(w, d).why, "Your pull request has a conflict. Bring main into your branch, solve it, and push. Then Mira can merge it.", d);
   press(w, "comment"); // the rest still works
   press(w, "close");
+});
+
+test("the look of the buttons costs little, also with 120 commits in the pull request", () => {
+  const w = world("git switch -c long");
+  for (let k = 0; k < 120; k++) for (const i of [edit("README.md", readme(w).replace(/^.*/, `# Lumen ${k}`)), `git commit -am "Change ${k}"`]) run(w, i);
+  run(w, "git push -u origin long");
+  run(w, "gh pr create --fill");
+  press(w, "push");
+  const n = now({ world: w, ran: [] }), best = (f) => Math.min(...[1, 2, 3].map(() => { const t = performance.now(); f(); return performance.now() - t; }));
+  const all = best(() => DEEDS.forEach((d) => ready(n, d))), one = best(() => deed(n, "rebase"));
+  assert.ok(all < one * 0.8, `all eight looks took ${all.toFixed(1)} ms, and one real rebase ${one.toFixed(1)} ms`);
 });

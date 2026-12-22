@@ -47,16 +47,18 @@ export function savedWorld(id: string, disk: Disk | null): SavedWorld | null {
   }
 }
 
+let turn = 0; // of two starts that wait for the download, only the last one counts
+
 // Goes to another start. from: a world to begin with, in place of the scene's own.
 export async function enter(store: Store, to: Lesson, from?: SavedWorld | null, text = `A new start: ${to.title}.`): Promise<void> {
+  const mine = ++turn;
   if (!from && needsMore(to, 0)) {
-    const { start } = store.play;
     try {
       await store.load();
     } catch {
       return store.say("This start did not load. Check your internet connection. Then try again.");
     }
-    if (store.play.start !== start) return; // the visitor chose something else meanwhile
+    if (turn !== mine) return;
   }
   const p = play({ ...to, setup: from ? [] : to.setup });
   p.lesson = to;

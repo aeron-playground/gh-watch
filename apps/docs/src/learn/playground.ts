@@ -1,7 +1,7 @@
 // The playground page: its card, its scenes, and the buttons of the other people.
 import "./app.ts"; // it is on the page anyway, and this keeps it in one file with the store
 import type { Course } from "./lesson.ts";
-import { deed, type Deed } from "./people.ts";
+import { deed, ready, type Deed } from "./people.ts";
 import { now } from "./runner.ts";
 import { CLONED, SCENES, again, copied, enter, openPlayground, savedWorld } from "./scenes.ts";
 import type { Disk } from "./store.ts";
@@ -26,7 +26,7 @@ export const COURSE: Course = {
       draw() {
         const n = now(store.play);
         for (const el of scenes) el.setAttribute("aria-pressed", String(el.dataset.scene === store.play.lesson.scene));
-        for (const el of deeds) el.setAttribute("aria-disabled", String(!deed(n, el.dataset.deed as Deed).action));
+        for (const el of deeds) el.setAttribute("aria-disabled", String(!ready(n, el.dataset.deed as Deed)));
         return false;
       },
     };

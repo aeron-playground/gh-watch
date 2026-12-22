@@ -38,6 +38,19 @@ test("a saved scene opens before the second download is here", async () => {
   assert.match(notes(s).at(-1), /did not load/);
 });
 
+test("of two starts that wait for the download, the last press wins", () => {
+  const out = JSON.parse(execFileSync(process.execPath, ["--input-type=module", "-e", `
+    import { SCENES, enter, openPlayground } from "./src/learn/scenes.ts";
+    let open; const gate = new Promise((ok) => { open = ok; });
+    const more = async () => { await gate; await import("@gh-watch/git-sim/later"); return import("@gh-watch/git-sim/help"); };
+    const s = await openPlayground(null, more), to = (id) => enter(s, SCENES.find((x) => x.scene === id)), out = [];
+    const first = to("pr"), second = to("conflict");
+    open(); await first; await second;
+    out.push(s.play.lesson.scene, s.rows.length);
+    console.log(JSON.stringify(out));`], { cwd: new URL("..", import.meta.url), encoding: "utf8" }));
+  assert.deepEqual(out, ["conflict", 1]);
+});
+
 test("each scene is what its name says", async () => {
   await more();
   assert.deepEqual(SCENES.map((s) => [s.scene, s.title]), [["empty", "Nothing yet"], ["cloned", "Just cloned"], ["branch", "A branch"], ["behind", "Behind"], ["pr", "An open PR"], ["conflict", "A conflict"]]);

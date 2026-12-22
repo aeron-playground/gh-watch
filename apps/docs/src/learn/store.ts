@@ -30,7 +30,7 @@ export interface Store {
   startOver(): void;
   enter(p: Play, text: string): void; // another start for the playground
   saved(): boolean; // false when the browser does not keep the work
-  say(text: string): void; // a note in the terminal
+  say(text: string): void; // a note in the terminal. Words in backticks become a command to press
   on(f: (c: Change) => void): void;
 }
 
@@ -38,8 +38,7 @@ const KEY = "gh-watch:learn";
 const MAX_ROWS = 200, MAX_UNDO = 100, MAX_HISTORY = 100;
 const OFFLINE = "The rest of the simulator did not load. Check your internet connection. Then try again, or reload the page. Your progress is saved.";
 const NOT_SAVED = "Your browser could not save your progress. Keep this page open, because a reload goes back to an earlier step.";
-// Words in backticks become a command that the visitor can press.
-const note = (text: string): Line => ({ kind: "note", spans: text.split("`").map((text, i) => (i % 2 ? { text, tone: "cmd" } : { text })) });
+const note = (text: string): Line => ({ kind: "note", spans: [{ text }] });
 
 export interface Saved {
   version: number; engine: number; step: number; world: string; objects: World["objects"];
@@ -313,7 +312,7 @@ export async function createStore(lesson: Lesson, disk: Disk | null, more: () =>
     },
     saved: () => kept,
     say(text) {
-      add(note(text));
+      add({ kind: "note", spans: text.split("`").map((text, i) => (i % 2 ? { text, tone: "cmd" } : { text })) });
       tell("note");
     },
     on(f) { listeners.push(f); },

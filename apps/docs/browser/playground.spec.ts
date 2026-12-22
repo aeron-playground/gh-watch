@@ -33,6 +33,15 @@ test("every scene opens, and the board shows what its name says", async ({ page 
   expect(errors).toEqual([]);
 });
 
+test("the card says how to be the maintainer in the terminal, and it works", async ({ page }) => {
+  await open(page);
+  await ownPr(page);
+  await chip(page, "Merge").hover();
+  await expect(page.locator("#tt")).toContainText("gh pr merge 1 --merge does the same here.");
+  await type(page, "gh pr merge 1 --merge");
+  await expect(page.locator("#original .pr .st")).toHaveText("Merged");
+});
+
 test("each button of the other people does what it says, and the board shows it", async ({ page }) => {
   const errors = await open(page), word = page.locator("#original .pr");
   await chip(page, "Push a commit").click();
