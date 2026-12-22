@@ -34,4 +34,5 @@ export interface Lesson {
   setup?: Input[]; // work that is already done when the lesson begins
   steps: Step[];
   then?: { id: string; name: string }; // the lesson after this one
+  scene?: string; // a scene of the playground: it has one step, and no goal
 }
