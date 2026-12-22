@@ -1,4 +1,5 @@
 // The lesson page at work: one store, and three parts that draw themselves from it.
+import type { Early } from "./boot.ts";
 import { createBoard } from "./board.ts";
 import { createCoach } from "./coach.ts";
 import type { Extras } from "./extras.ts";
@@ -6,7 +7,7 @@ import { createFiles } from "./files.ts";
 import type { Lesson } from "./lesson.ts";
 import { calm, endEffects } from "./motion.ts";
 import { named, now, ownInputs, stepOf } from "./runner.ts";
-import { createStore, type Change, type Disk } from "./store.ts";
+import { createStore, forget as drop, type Change, type Disk } from "./store.ts";
 import { createSteps } from "./steps.ts";
 import { createTerminal } from "./terminal.ts";
 
@@ -23,9 +24,9 @@ function disk(): Disk | null {
   }
 }
 
-export interface Early { click?: string; line?: string } // what the visitor did before the app was here
+export const forget = (lesson: Lesson): void => drop(lesson, disk());
 
-export async function start(root: HTMLElement, lesson: Lesson, _early: Early = {}): Promise<void> {
+export async function start(root: HTMLElement, lesson: Lesson, early: () => Early): Promise<void> {
   let extras: Extras | null = null, late: typeof import("./more.ts") | null = null, attach = (): void => {};
   const more = () => import("./more.ts").then((m) => { late = m; attach(); return m; }); // each try, also a later one
   const store = await createStore(lesson, disk(), more), { play } = store;
@@ -132,6 +133,7 @@ export async function start(root: HTMLElement, lesson: Lesson, _early: Early = {
     touch(el);
   });
 
+  const { click, lines } = early(), same = play.step === 0 && !store.rows.length; // same: the visitor saw this step already
   draw(null);
   root.dataset.ready = "";
   terminal.focus();
@@ -143,4 +145,8 @@ export async function start(root: HTMLElement, lesson: Lesson, _early: Early = {
   };
   attach();
   store.load().catch(() => {}); // the store asks again when it needs it
+
+  if (same) for (const line of lines) await terminal.perform(line, true);
+  else if (lines.length) terminal.fill(lines.at(-1)!); // it was typed for another step, so the learner decides
+  if (click?.isConnected) click.click(); // gone when the step is another one now, or already done
 }

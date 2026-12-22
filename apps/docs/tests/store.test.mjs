@@ -33,7 +33,7 @@ test("a failed download changes nothing and says so, and the next try works", as
   const before = JSON.stringify(now(s.play).v);
   const r = await s.run("git log");
   assert.equal(r.code, 1);
-  assert.deepEqual(lines(s), ["git log", "The rest of the simulator did not load. Check your connection and try again."]);
+  assert.deepEqual(lines(s), ["git log", "The rest of the simulator did not load. Check your internet connection. Then try again, or reload the page. Your progress is saved."]);
   assert.equal(JSON.stringify(now(s.play).v), before);
   assert.deepEqual(s.play.ran, []);
   assert.equal((await s.run("git log")).code, 128);

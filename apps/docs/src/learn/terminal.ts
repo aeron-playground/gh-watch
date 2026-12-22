@@ -9,7 +9,7 @@ import { suggest, tab } from "./suggest.ts";
 export interface Terminal {
   draw(n: Now): void;
   fill(text: string): void; // puts a line in the input for the learner to finish
-  perform(line: string): Promise<Result>; // types the line in front of the learner, then runs it
+  perform(line: string, fast?: boolean): Promise<Result>; // types the line in front of the learner, then runs it. fast: only runs it
   focus(): void;
 }
 export interface TerminalOptions {
@@ -55,9 +55,9 @@ export function createTerminal(root: HTMLElement, store: Store, o: TerminalOptio
     draft = "";
     return job;
   }
-  function perform(line: string): Promise<Result> {
+  function perform(line: string, fast = false): Promise<Result> {
     hurry?.();
-    if (o.calm() || input.value) { // never type over the learner's own words
+    if (fast || o.calm() || input.value) { // never type over the learner's own words
       const job = store.run(line);
       at = store.history.length;
       return job;
@@ -118,7 +118,7 @@ export function createTerminal(root: HTMLElement, store: Store, o: TerminalOptio
   // A letter typed anywhere goes to the input.
   addEventListener("keydown", (e) => {
     const t = e.target as Element;
-    if (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey || t.closest("input, textarea, [role=menu], [role=dialog]") || (e.key === " " && t.closest("button, a, [tabindex]"))) return;
+    if (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey || t.closest("input, textarea, [role=menu], dialog") || (e.key === " " && t.closest("button, a, [tabindex]"))) return;
     input.focus({ preventScroll: true });
   });
 
@@ -127,7 +127,7 @@ export function createTerminal(root: HTMLElement, store: Store, o: TerminalOptio
       const now = new Set(store.rows);
       let added = false;
       for (const [row, el] of lines) if (!now.has(row)) { el.remove(); lines.delete(row); }
-      if (!lines.size) out.textContent = "";
+      if (!lines.size && store.rows.length) out.textContent = ""; // the first note of the page
       for (const row of store.rows) {
         if (lines.has(row)) continue;
         out.insertAdjacentHTML("beforeend", rowHTML(row));

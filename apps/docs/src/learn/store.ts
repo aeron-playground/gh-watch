@@ -29,7 +29,7 @@ export interface Store {
 
 const KEY = "gh-watch:learn";
 const MAX_ROWS = 200, MAX_UNDO = 100, MAX_HISTORY = 100;
-const OFFLINE = "The rest of the simulator did not load. Check your connection and try again.";
+const OFFLINE = "The rest of the simulator did not load. Check your internet connection. Then try again, or reload the page. Your progress is saved.";
 const note = (text: string): Line => ({ kind: "note", spans: [{ text }] });
 
 interface Saved {
@@ -56,12 +56,18 @@ function writeAll(disk: Disk | null, lessons: Record<string, unknown>): void {
   } catch { /* blocked or full: the lesson goes on without saving */ }
 }
 
+// Drops what is saved of one lesson.
+export function forget(lesson: Lesson, disk: Disk | null): void {
+  const { [lesson.id]: _, ...rest } = readAll(disk);
+  writeAll(disk, rest);
+}
+
 const isRow = (r: unknown): boolean => isObject(r) && typeof r.kind === "string" && Array.isArray(r.spans) && r.spans.every((s) => isObject(s) && typeof s.text === "string");
 
 // The saved play, or null when any part of it does not hold up.
 function revive(lesson: Lesson, s: Saved): Play | null {
   try {
-    if (![s.world, s.start, s.won ?? ""].every((x) => typeof x === "string") || !Array.isArray(s.ran)) return null;
+    if (![s.world, s.start, s.won ?? ""].every((x) => typeof x === "string") || !Array.isArray(s.ran) || !s.ran.every((r) => isObject(r) && typeof r.code === "number")) return null;
     if (!s.rows.every(isRow) || !s.history.every((h) => typeof h === "string")) return null;
     const p = play(lesson);
     p.world.objects = s.objects;

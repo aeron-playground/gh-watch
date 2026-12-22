@@ -21,10 +21,10 @@ export function createCoach(root: HTMLElement, store: Store): Coach {
       });
       const text = `Step ${play.step + 1}: ${stepOf(play).title}.${play.won === null ? "" : " Done."}`;
       if (text !== spoken) said.textContent = spoken = text;
-      const html = coachCard(play);
-      if (html === shown) return false;
+      next.innerHTML = coachCard(play);
+      if (next.innerHTML === shown) return false; // compared as the browser writes it, so the first card can stay
       const lost = body.contains(document.activeElement);
-      body.innerHTML = shown = html;
+      body.innerHTML = shown = next.innerHTML;
       const up = (el: Element, delay: number) => animate(el, [{ opacity: 0, translate: "0 10px" }, { opacity: 1, translate: "0 0" }], { duration: 380, delay, fill: "backwards" });
       if (play.step !== at) [...body.children].forEach((el, i) => up(el, i * 40)); // a new step comes in line by line
       else if (play.won !== null && !won) {
