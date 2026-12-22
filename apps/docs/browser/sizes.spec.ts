@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { CONFLICTS } from "../src/learn/lessons/conflicts.ts";
 import { FIRST } from "../src/learn/lessons/first-contribution.ts";
-import { next, open, showMe, walker, won } from "./page.ts";
+import { next, open, ready, showMe, type, walker, won } from "./page.ts";
 
 // What does not fit, in pixels: the board, a graph, the coach and the page. below: hidden end of the terminal's output.
 const tooBig = (page: Page) => page.evaluate(() => {
@@ -36,6 +36,60 @@ test("in a low window you see at once where to type", async ({ page }) => { // a
   await page.setViewportSize({ width: 1280, height: 600 });
   await open(page);
   await expect(page.locator("form.line")).toBeInViewport({ ratio: 1 });
+});
+
+// What a person on a small screen would miss: a page that is too wide, an input that is off the screen, or a newest line that cannot be read.
+const missed = (page: Page) => page.evaluate(() => {
+  const all: string[] = [], input = document.querySelector("#in")!.getBoundingClientRect(), log = document.querySelector(".log")!, l = log.getBoundingClientRect(), text = document.createRange();
+  text.selectNodeContents(log.lastElementChild!);
+  const last = [...text.getClientRects()].at(-1); // the text's own last line, without the empty space around it
+  if (document.documentElement.scrollWidth > innerWidth) all.push(`the page is ${document.documentElement.scrollWidth} px wide`);
+  if (input.top < 0 || input.bottom > innerHeight || input.width < 80) all.push("the input");
+  if (last && l.height && Math.min(last.bottom, l.bottom) - Math.max(last.top, l.top) < last.height - 1) all.push("the newest line");
+  return all;
+});
+
+test.describe("on a small screen", () => {
+  test.use({ hasTouch: true });
+  for (const [width, height] of [[320, 568], [360, 640], [390, 664], [412, 839], [768, 1024], [844, 390]]) {
+    for (const lesson of [FIRST, CONFLICTS]) test(`every step of ${lesson.id} works at ${width}x${height}`, async ({ page }) => {
+      test.slow();
+      const { STEPS, onStep, open } = walker(lesson), bad: string[] = [];
+      await page.setViewportSize({ width, height });
+      const errors = await open(page);
+      const look = async (when: string) => { for (const what of await missed(page)) bad.push(`${when}: ${what}`); };
+      for (let i = 0; i < STEPS.length; i++) {
+        await onStep(page, i);
+        await look(STEPS[i].id);
+        await page.locator('[data-a="show"]').tap();
+        await expect(won(page)).toBeVisible();
+        await look(`${STEPS[i].id}, won`);
+        if (i < STEPS.length - 1) await page.locator('[data-a="next"]').tap();
+      }
+      expect(bad).toEqual([]);
+      expect(errors).toEqual([]);
+    });
+
+    test(`every scene of the playground works at ${width}x${height}`, async ({ page }) => {
+      const errors: string[] = [], bad: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.setViewportSize({ width, height });
+      await page.goto("/gh-watch/learn/playground/");
+      await ready(page);
+      const scenes = page.locator("[data-scene]:visible"), count = await scenes.count();
+      expect(count).toBe(6);
+      for (let i = 0; i < count; i++) {
+        await scenes.nth(i).tap();
+        await expect(scenes.nth(i)).toHaveAttribute("aria-pressed", "true");
+        for (const line of ["", "git status", "git log --oneline --graph --all"]) {
+          if (line) await type(page, line);
+          for (const what of await missed(page)) bad.push(`${await scenes.nth(i).textContent()}, ${line}: ${what}`);
+        }
+      }
+      expect(bad).toEqual([]);
+      expect(errors).toEqual([]);
+    });
+  }
 });
 
 test.describe("on a phone", () => {
