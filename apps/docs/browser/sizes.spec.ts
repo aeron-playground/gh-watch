@@ -1,10 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { STEPS, next, onStep, open, showMe, won } from "./page.ts";
 
-// What does not fit: how many pixels the board, a graph, the coach and the page are too big.
+// What does not fit, in pixels: the board, a graph, the coach and the page. below: hidden end of the terminal's output.
 const tooBig = (page: Page) => page.evaluate(() => {
   const over = (sel: string) => Math.max(0, ...[...document.querySelectorAll(sel)].map((el) => el.scrollHeight - el.clientHeight));
-  return { board: over(".board"), graph: over(".gscroll"), side: over(".side"), coach: over(".coach"), page: document.documentElement.scrollWidth - innerWidth };
+  const below = () => { const log = document.querySelector(".log")!, px = log.scrollHeight - log.clientHeight - log.scrollTop; return px > 2 ? Math.round(px) : 0; };
+  return { board: over(".board"), graph: over(".gscroll"), side: over(".side"), coach: over(".coach"), page: document.documentElement.scrollWidth - innerWidth, below: below() };
 });
 
 for (const [width, height] of [[1532, 748], [1280, 720], [1904, 1000]]) {

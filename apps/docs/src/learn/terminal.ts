@@ -139,7 +139,6 @@ export function createTerminal(root: HTMLElement, store: Store, o: TerminalOptio
   return {
     draw(n) {
       const now = new Set(store.rows);
-      let added = false;
       for (const [row, el] of lines) if (!now.has(row)) { el.remove(); lines.delete(row); }
       if (!lines.size && store.rows.length) out.textContent = ""; // the first note of the page
       for (const row of store.rows) {
@@ -147,9 +146,7 @@ export function createTerminal(root: HTMLElement, store: Store, o: TerminalOptio
         out.insertAdjacentHTML("beforeend", rowHTML(row));
         lines.set(row, out.lastElementChild!);
         if (root.dataset.ready !== undefined) animate(out.lastElementChild!, [{ opacity: 0 }, { opacity: 1 }], { duration: 180 });
-        added = true;
       }
-      if (added) out.scrollTop = out.scrollHeight;
       label.textContent = `${promptOf(n.w, n.v)} $`;
       const { play } = store, last = play.step === play.lesson.steps.length - 1;
       input.placeholder = play.won !== null && !last ? "press Enter to go on" : o.command() ? "type the command here" : "type a command";
@@ -157,6 +154,7 @@ export function createTerminal(root: HTMLElement, store: Store, o: TerminalOptio
         if (el.innerHTML !== html) el.innerHTML = html;
         el.hidden = !html;
       }
+      out.scrollTop = out.scrollHeight; // last, because the lines above change its room
       hint();
     },
     fill(text) {
