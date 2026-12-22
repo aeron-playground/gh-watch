@@ -31,6 +31,7 @@ export async function start(root: HTMLElement, lesson: Lesson, early: () => Earl
   const more = () => import("./more.ts").then((m) => { late = m; attach(); return m; }); // each try, also a later one
   const store = await createStore(lesson, disk(), more), { play } = store;
   let turn = 0; // goes up when the learner does something else, so a running Show me stops
+  let showing = 0; // the turn of the Show me that runs
   let wonAt = 0, nudged = -1;
 
   const last = () => play.step === play.lesson.steps.length - 1;
@@ -50,7 +51,7 @@ export async function start(root: HTMLElement, lesson: Lesson, early: () => Earl
   const undo = root.querySelector<HTMLButtonElement>('[data-a="undo"]')!, ask = root.querySelector<HTMLDialogElement>(".ask")!;
   ask.addEventListener("close", () => {
     if (ask.returnValue !== "yes") return;
-    turn++;
+    stop();
     store.startOver();
     terminal.focus();
   });
@@ -82,20 +83,27 @@ export async function start(root: HTMLElement, lesson: Lesson, early: () => Earl
     }
   });
 
-  function next(): void {
+  // The learner goes somewhere else: a line that is still being typed for them must not run there.
+  function stop(): void {
     turn++;
+    terminal.hurry(true);
+  }
+  function next(): void {
+    stop();
     void store.next();
   }
 
   // Does the step for the learner: fixes the typo first, then types the command.
   async function showMe(): Promise<void> {
-    const mine = ++turn, inputs = ownInputs(play);
+    if (showing && showing === turn) return terminal.hurry(); // pressed again: only type faster
+    const mine = showing = ++turn, inputs = ownInputs(play);
     for (const [i, input] of inputs.entries()) {
       if (i && !calm()) await sleep(450);
       if (turn !== mine) return;
       if (typeof input === "string") await terminal.perform(input);
       else store.act(input);
     }
+    showing = 0;
     if (turn === mine && play.won === null) store.say(NOT_HERE);
   }
 
@@ -117,9 +125,9 @@ export async function start(root: HTMLElement, lesson: Lesson, early: () => Earl
     show: () => void showMe(),
     next,
     copy: (el) => void copy(el),
-    restart() { turn++; store.restart(); },
+    restart() { stop(); store.restart(); },
     over() { ask.returnValue = ""; ask.showModal(); },
-    undo() { turn++; store.undo(); terminal.focus(); },
+    undo() { stop(); store.undo(); terminal.focus(); },
     fix() { turn++; const input = ownInputs(play)[0]; if (input && typeof input !== "string") store.act(input); },
   };
   root.addEventListener("click", (e) => {
@@ -127,7 +135,7 @@ export async function start(root: HTMLElement, lesson: Lesson, early: () => Earl
     if (!el) return;
     const { a, ch, cmd, run: way, file } = el.dataset;
     if (a) acts[a]?.(el);
-    else if (ch) { turn++; void store.goChapter(Number(ch)); }
+    else if (ch) { stop(); void store.goChapter(Number(ch)); }
     else if (file) files.open(file);
     else if (cmd) terminal.fill(cmd);
     else if (way) run(way);

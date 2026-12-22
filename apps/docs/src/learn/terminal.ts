@@ -10,6 +10,7 @@ export interface Terminal {
   draw(n: Now): void;
   fill(text: string): void; // puts a line in the input for the learner to finish
   perform(line: string, fast?: boolean): Promise<Result>; // types the line in front of the learner, then runs it. fast: only runs it
+  hurry(drop?: boolean): void; // ends a line that is being typed: runs it now, or drops it
   focus(): void;
 }
 export interface TerminalOptions {
@@ -31,7 +32,7 @@ export function createTerminal(root: HTMLElement, store: Store, o: TerminalOptio
   const lines = new Map<Row, Element>();
   const fine = matchMedia("(pointer: fine)");
   let at = store.history.length, draft = ""; // where the arrows are in the history, and what was typed before
-  let hurry: (() => void) | null = null; // ends the typing of a command at once
+  let hurry: ((drop?: boolean) => void) | null = null; // while a line is being typed
 
   const suggestion = (): string => suggest(input.value, o.command(), store.history);
   function hint(): void {
@@ -65,10 +66,12 @@ export function createTerminal(root: HTMLElement, store: Store, o: TerminalOptio
     return new Promise((done) => {
       let n = 0, timer = 0;
       const pace = line.length > 40 ? 8 : 18;
-      hurry = () => {
+      hurry = (drop) => {
         clearTimeout(timer);
         hurry = null;
-        done(run(line));
+        if (!drop) return done(run(line));
+        set("");
+        done({ lines: [], events: [], code: 1 });
       };
       const type = () => {
         input.value = line.slice(0, ++n);
@@ -153,6 +156,7 @@ export function createTerminal(root: HTMLElement, store: Store, o: TerminalOptio
       input.setSelectionRange(at, at);
     },
     perform,
+    hurry: (drop) => hurry?.(drop),
     focus() { if (fine.matches) input.focus({ preventScroll: true }); }, // on a phone this would open the keyboard
   };
 }
