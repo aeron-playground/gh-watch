@@ -59,9 +59,9 @@ export async function start(root: HTMLElement, lesson: Lesson, early: () => Earl
   function draw(c: Change | null): void {
     const n = now(play);
     board.draw(n, c);
-    const lost = files.draw(n);
-    terminal.draw(n);
-    if (coach.draw() || lost) terminal.focus();
+    const lost = files.draw(n), gone = coach.draw();
+    terminal.draw(n); // after the card, which can take some of its room
+    if (gone || lost) terminal.focus();
     steps.refresh();
     undo.disabled = !store.canUndo();
   }
