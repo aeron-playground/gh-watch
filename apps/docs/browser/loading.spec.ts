@@ -67,6 +67,17 @@ test.describe("before the app is here", () => {
   });
 });
 
+test("Enter before any script is here keeps what you typed", async ({ page }) => {
+  const go = await hold(page, /\.js$/);
+  await page.goto(URL, { waitUntil: "commit" });
+  await page.fill("#in", FORK);
+  await page.press("#in", "Enter");
+  go();
+  await ready(page);
+  expect(page.url()).not.toContain("?");
+  await expect(page.locator("#in")).toHaveValue(FORK);
+});
+
 test("when the app does not load, the page says so, and Reload brings it", async ({ page }) => {
   await page.route(APP, (route) => route.abort());
   await page.goto(URL);
