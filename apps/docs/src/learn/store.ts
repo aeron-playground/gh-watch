@@ -38,7 +38,8 @@ const KEY = "gh-watch:learn";
 const MAX_ROWS = 200, MAX_UNDO = 100, MAX_HISTORY = 100;
 const OFFLINE = "The rest of the simulator did not load. Check your internet connection. Then try again, or reload the page. Your progress is saved.";
 const NOT_SAVED = "Your browser could not save your progress. Keep this page open, because a reload goes back to an earlier step.";
-const note = (text: string): Line => ({ kind: "note", spans: [{ text }] });
+// Words in backticks become a command that the visitor can press.
+const note = (text: string): Line => ({ kind: "note", spans: text.split("`").map((text, i) => (i % 2 ? { text, tone: "cmd" } : { text })) });
 
 export interface Saved {
   version: number; engine: number; step: number; world: string; objects: World["objects"];

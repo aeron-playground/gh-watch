@@ -5,6 +5,6 @@ import { FIRST } from "../../learn/lessons/first-contribution.ts";
 <Lesson lesson={FIRST} description="Go from a fork to a merged pull request in 21 small steps. Type commands or drag commits, and see what each one does.">
   <script>
     import { boot } from "../../learn/boot.ts";
-    boot(() => import("../../learn/lessons/first-contribution.ts").then((m) => m.FIRST));
+    boot(() => import("../../learn/lessons/first-contribution.ts").then((m) => ({ lesson: m.FIRST })));
   </script>
 </Lesson>

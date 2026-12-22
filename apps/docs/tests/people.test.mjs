@@ -38,6 +38,7 @@ test("in any world a button either works or says what to do first", () => {
         seen[what][d.action ? 0 : 1]++;
         if (!d.action) { assert.match(d.why, /^[A-Z#].*[.?]$/, at); continue; }
         assert.match(d.name, /^(Jonas|Mira)'s /, at);
+        assert.match(d.say, /^(Jonas|Mira) .*[.?!`]$/, at);
         const res = act(JSON.parse(JSON.stringify(w)), d.action);
         assert.equal(res.code, 0, `${at}: ${text(res)}`);
         works.push(d.action);
@@ -107,6 +108,21 @@ test("all three ways to merge work, and a merged pull request takes nothing more
     assert.equal(w.github.prs[0].merged.how, how);
     for (const d of MIRA) assert.equal(ask(w, d).why, "Your pull request is merged. Open a new one first.", `${how}, then ${d}`);
   }
+});
+
+test("the terminal says what they did, and what you can do now", () => {
+  const w = world(), said = (what) => press(w, what).say;
+  assert.equal(said("push"), "Jonas pushed a commit to the original project. `git fetch upstream` gets it.");
+  assert.equal(press(createWorld(LUMEN), "push").say, "Jonas pushed a commit to the original project.");
+  for (const i of ["git switch -c quick", ...mine(w), "git push -u origin quick", "gh pr create --fill"]) run(w, i);
+  assert.equal(said("comment"), "Mira wrote: Nice work! I will read it today.");
+  assert.equal(said("ask"), "Mira asks for a change: Can you add a line to the docs about this?");
+  assert.equal(said("squash"), "Mira merged your pull request. All its commits are one new commit on main now.");
+  const v = withPr();
+  assert.equal(press(v, "same-line").say, "Jonas changed README.md at the same place as you. Fetch it, then merge or rebase, and you get a conflict to solve.");
+  assert.equal(press(v, "close").say, "Mira closed your pull request.");
+  assert.equal(press(withPr(), "merge").say, "Mira merged your pull request. Your commits are on main now, with one extra commit that joins them.");
+  assert.equal(press(withPr(), "rebase").say, "Mira merged your pull request. Your commits are on main now, as new copies.");
 });
 
 test("Mira says what to do when there is no pull request, or one with a conflict", () => {

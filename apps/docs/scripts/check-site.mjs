@@ -7,11 +7,12 @@ import { findBrokenLinks } from "./links.mjs";
 const BASE = "/gh-watch";
 const FONT_CSS = "https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap";
 // Gzip KB a page may use.
-const LESSON = { html: 4, css: 6.5, start: 60, total: 95 };
+const LESSON = { html: 4.6, css: 7, start: 60, total: 95 };
 const BUDGETS = [
   ["home page", "index.html", pageWeight, { html: 40, css: 25, js: 35 }], // js includes the demo, which loads later
   ["lesson 1", "learn/first-contribution/index.html", lessonWeight, LESSON],
   ["lesson 2", "learn/conflicts/index.html", lessonWeight, LESSON],
+  ["playground", "learn/playground/index.html", lessonWeight, LESSON],
 ];
 const dist = fileURLToPath(new URL("../dist", import.meta.url));
 

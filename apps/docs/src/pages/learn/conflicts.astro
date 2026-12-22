@@ -5,6 +5,6 @@ import { CONFLICTS } from "../../learn/lessons/conflicts.ts";
 <Lesson lesson={CONFLICTS} description="A teammate changed the same line as you. Read the markers, choose the words, and finish the rebase or the merge.">
   <script>
     import { boot } from "../../learn/boot.ts";
-    boot(() => import("../../learn/lessons/conflicts.ts").then((m) => m.CONFLICTS));
+    boot(() => import("../../learn/lessons/conflicts.ts").then((m) => ({ lesson: m.CONFLICTS })));
   </script>
 </Lesson>

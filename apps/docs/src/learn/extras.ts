@@ -1,4 +1,4 @@
-// The parts of the page that can come a moment later: dragging, menus, tooltips, shows and the arrow.
+// The parts of the page that can come a moment later: dragging, menus, tooltips, arrow keys, shows and the arrow.
 import type { Action, Result } from "@gh-watch/git-sim/start";
 import { createArrow } from "./arrow.ts";
 import type { Board } from "./board.ts";
@@ -12,6 +12,7 @@ import type { Now, Step } from "./lesson.ts";
 import { createMenu } from "./menu.ts";
 import { dropCommand } from "./moves.ts";
 import { named } from "./runner.ts";
+import { createSteps } from "./steps.ts";
 import type { Change } from "./store.ts";
 import { createTips } from "./tips.ts";
 
@@ -39,7 +40,7 @@ export function createExtras(root: HTMLElement, page: Page): Extras {
     const d = page.asked()?.drag, { branch } = page.now();
     return d ? { what: named(d.what, branch), onto: named(d.onto, branch) } : null;
   }
-  const effects = createEffects(root, page.board), tips = createTips(root);
+  const effects = createEffects(root, page.board), tips = createTips(root), steps = createSteps(root);
   const menu = createMenu(root, { choices: (what) => menuFor(page.now(), what, page.asked()), pick: (c) => (c.fill ? page.fill : page.run)(c.command) });
   const arrow = createArrow(root, () => {
     const want = root.matches(".dragging") ? null : wanted();
@@ -58,6 +59,7 @@ export function createExtras(root: HTMLElement, page: Page): Extras {
   });
   const edit = createEdit(root, { save: (path, text) => page.act({ type: "edit", path, text }), saved: page.focus });
   arrow.soon();
+  steps.refresh();
   return {
     before(c) {
       drag.cancel();
@@ -65,7 +67,7 @@ export function createExtras(root: HTMLElement, page: Page): Extras {
       tips.hide();
       arrow.hide();
       const show = effects.before(c);
-      return () => { show(); arrow.soon(); };
+      return () => { steps.refresh(); show(); arrow.soon(); };
     },
     touch(el) {
       const { keep, drag: thing, edit: path } = el.dataset;

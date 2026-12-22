@@ -40,9 +40,12 @@ test("a saved scene opens before the second download is here", async () => {
 
 test("each scene is what its name says", async () => {
   await more();
-  assert.deepEqual(SCENES.map((s) => [s.scene, s.title]), [["empty", "Nothing yet"], ["cloned", "Just cloned"], ["branch", "A branch with work"], ["behind", "Behind the original"], ["pr", "An open pull request"], ["conflict", "In a conflict"]]);
+  assert.deepEqual(SCENES.map((s) => [s.scene, s.title]), [["empty", "Nothing yet"], ["cloned", "Just cloned"], ["branch", "A branch"], ["behind", "Behind"], ["pr", "An open PR"], ["conflict", "A conflict"]]);
   const of = (id) => now(play(scene(id))), main = (n) => at(original(n), "main");
-  for (const s of SCENES) assert.equal(s.id, "playground");
+  for (const s of SCENES) {
+    assert.equal(s.id, "playground");
+    assert.match(s.steps[0].text, /^[A-Z].*\.$/, s.scene); // its tooltip
+  }
   assert.equal(laptop(of("empty")), undefined);
   assert.equal(of("empty").v.repos.length, 1);
   assert.equal(laptop(of("cloned")).head.branch, "main");
@@ -128,7 +131,7 @@ test("Undo takes back 100 commands, every change of scene, and other people by n
   for (let i = 0; i < 100; i++) await s.run(`git branch b${i}`);
   const hundred = seen(s);
   await enter(s, scene("branch"));
-  assert.equal(notes(s).at(-1), "A new start: A branch with work. Undo takes you back.");
+  assert.equal(notes(s).at(-1), "A new start: A branch. Undo takes you back.");
   const second = seen(s);
   s.act({ type: "push", by: "jonas", repo: "lumen-dev/lumen", branch: "main", message: "News", files: { "a.md": "a\n" } }, "Jonas's push");
   await enter(s, scene("empty"));

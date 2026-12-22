@@ -13,21 +13,21 @@ const others = (by: string, message: string, path: string, text: string): Action
 const WORK: Input[] = [`git switch -c ${BRANCH}`, readme(FASTER), 'git commit -am "Say how fast it starts"', readme(EASIER), 'git commit -am "Say that you need no account"'];
 const SENT: Input[] = [...WORK, `git push -u origin ${BRANCH}`];
 
-const scene = (id: string, title: string, setup?: Input[], scenario: Scenario = LUMEN_CLONED): Lesson => ({
+const scene = (id: string, title: string, text: string, setup?: Input[], scenario: Scenario = LUMEN_CLONED): Lesson => ({
   id: "playground", version: 1, title, chapters: ["Playground"], scene: id, scenario, setup,
-  steps: [{ id: "play", chapter: 0, title: "Try anything", text: "", needs: [], goal: () => false, after: "" }],
+  steps: [{ id: "play", chapter: 0, title: "Try anything", text, needs: [], goal: () => false, after: "" }],
 });
 
-export const CLONED = scene("cloned", "Just cloned", []);
+export const CLONED = scene("cloned", "Just cloned", "You have a fork and a clone, and no work yet.", []);
 export const SCENES = [
-  scene("empty", "Nothing yet", [], LUMEN),
+  scene("empty", "Nothing yet", "No fork and no clone. You begin at the very start.", [], LUMEN),
   CLONED,
-  scene("branch", "A branch with work", WORK),
-  scene("behind", "Behind the original", [...SENT, others("jonas", "Add a tip about ports", "docs/ports.md", "Use port 3000 when 8080 is taken.\n"), others("mira", "Thank our helpers", "THANKS.md", "Thank you for every fix.\n")]),
-  scene("pr", "An open pull request", [...SENT, "gh pr create --fill"]),
-  scene("conflict", "In a conflict", [...WORK, others("jonas", "Say it starts at once", "README.md", FIXED.replace(FAST, "It starts at once.")), "git fetch upstream", "git merge upstream/main"]),
+  scene("branch", "A branch", "You have two commits on a branch of your own.", WORK),
+  scene("behind", "Behind", "Two people pushed to the original after you began.", [...SENT, others("jonas", "Add a tip about ports", "docs/ports.md", "Use port 3000 when 8080 is taken.\n"), others("mira", "Thank our helpers", "THANKS.md", "Thank you for every fix.\n")]),
+  scene("pr", "An open PR", "Your two commits are in an open pull request.", [...SENT, "gh pr create --fill"]),
+  scene("conflict", "A conflict", "Your merge has stopped, because Jonas changed the same line.", [...WORK, others("jonas", "Say it starts at once", "README.md", FIXED.replace(FAST, "It starts at once.")), "git fetch upstream", "git merge upstream/main"]),
 ];
-export const YOURS = scene("yours", "Your lesson"); // a copy of a lesson's world, so no setup can make it again
+export const YOURS = scene("yours", "Your lesson", "A copy of the lesson you came from. The lesson itself stays as it is."); // a copy of a lesson's world, so no setup can make it again
 
 export interface SavedWorld { world: string; objects: World["objects"] }
 const saved = (id: string, disk: Disk | null): Partial<Saved> | null => {

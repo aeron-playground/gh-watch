@@ -3,13 +3,18 @@ import { ORIGINAL, act, blobText, diffLines, filesAt, headId, laptopOf, mergeBas
 import type { Now } from "./lesson.ts";
 
 export type Deed = "push" | "same-line" | "comment" | "ask" | "merge" | "squash" | "rebase" | "close";
-export type Answer = { action: Action; name: string; why?: undefined } | { action?: undefined; why: string }; // why: what to do first
+// name: what Undo calls it. say: what the terminal says about it. why: what to do first.
+export type Answer = { action: Action; name: string; say: string; why?: undefined } | { action?: undefined; why: string };
 
 const FIRST = "Change a line and commit it first. Then Jonas can change the same line.";
 const TORN = "Your pull request has a conflict. Bring main into your branch, solve it, and push. Then Mira can merge it.";
 const COMMENTS = ["Nice work! I will read it today.", "Thanks! Did you try it on your own laptop?", "This looks good to me so far."];
 const ASKS = ["Can you add a line to the docs about this?", "Please make the commit message a bit clearer.", "One more thing: can you keep the lines short?"];
-const MERGES = { merge: "Mira's merge", squash: "Mira's squash merge", rebase: "Mira's rebase merge" };
+const MERGES = {
+  merge: ["Mira's merge", "Your commits are on main now, with one extra commit that joins them."],
+  squash: ["Mira's squash merge", "All its commits are one new commit on main now."],
+  rebase: ["Mira's rebase merge", "Your commits are on main now, as new copies."],
+};
 
 const mainOf = (w: World): string => w.repos[ORIGINAL].refs["refs/heads/main"];
 const jonas = (message: string, path: string, text: string): Action => ({ type: "push", by: "jonas", repo: ORIGINAL, branch: "main", message, files: { [path]: text } });
@@ -40,7 +45,7 @@ function sameLine(w: World): Answer {
       if (same >= 0 || lines[at]?.includes("Jonas")) lines[at] = reword(lines[at], prose);
       else lines.splice(at, 0, prose ? "Jonas added this line." : "// Jonas added this line");
       const action = jonas(`Change a line of ${path}`, path, lines.join("\n") + "\n"), next = after(w, action);
-      if (typeof next !== "string" && wouldConflict(next, head, mainOf(next))) return { action, name: `Jonas's change of ${path}` };
+      if (typeof next !== "string" && wouldConflict(next, head, mainOf(next))) return { action, name: `Jonas's change of ${path}`, say: `Jonas changed ${path} at the same place as you. Fetch it, then merge or rebase, and you get a conflict to solve.` };
     }
   }
   return { why: FIRST };
@@ -51,20 +56,22 @@ function push(w: World): Answer {
   const taken = { ...filesAt(w.objects, mainOf(w)), ...laptopOf(w)?.work?.files };
   let k = 1;
   while (Object.hasOwn(taken, `docs/tip-${k}.md`)) k++;
-  return { action: jonas(`Add tip ${k}`, `docs/tip-${k}.md`, `Tip ${k}, by Jonas.\n`), name: "Jonas's push" };
+  const say = "Jonas pushed a commit to the original project." + (laptopOf(w) ? " `git fetch upstream` gets it." : "");
+  return { action: jonas(`Add tip ${k}`, `docs/tip-${k}.md`, `Tip ${k}, by Jonas.\n`), name: "Jonas's push", say };
 }
 
 function mira(w: World, what: Exclude<Deed, "push" | "same-line">): Answer {
   const { prs } = w.github, pr = prs.findLast((p) => p.state === "open"), by = w.maintainer;
   if (!pr) return { why: prs.length ? `Your pull request is ${prs.at(-1)!.state}. Open a new one first.` : "Open a pull request first." };
   const number = pr.number;
-  if (what === "close") return { action: { type: "close-pr", pr: number, by }, name: "Mira's close of your pull request" };
+  if (what === "close") return { action: { type: "close-pr", pr: number, by }, name: "Mira's close of your pull request", say: "Mira closed your pull request." };
   if (what === "comment" || what === "ask") {
-    const state = what === "ask" ? "changes" : "comment", texts = what === "ask" ? ASKS : COMMENTS;
-    const said = pr.reviews.filter((r) => r.state === state).length;
-    return { action: { type: "review", pr: number, by, state, text: texts[said % texts.length] }, name: what === "ask" ? "Mira's request for a change" : "Mira's comment" };
+    const asks = what === "ask", state = asks ? "changes" : "comment", texts = asks ? ASKS : COMMENTS;
+    const text = texts[pr.reviews.filter((r) => r.state === state).length % texts.length];
+    return { action: { type: "review", pr: number, by, state, text }, name: asks ? "Mira's request for a change" : "Mira's comment", say: `Mira ${asks ? "asks for a change" : "wrote"}: ${text}` };
   }
-  return { action: { type: "merge-pr", pr: number, by, how: what }, name: MERGES[what] };
+  const [name, then] = MERGES[what];
+  return { action: { type: "merge-pr", pr: number, by, how: what }, name, say: `Mira merged your pull request. ${then}` };
 }
 
 // What a button does now, or what has to come first.

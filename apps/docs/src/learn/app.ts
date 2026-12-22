@@ -4,11 +4,10 @@ import { createBoard } from "./board.ts";
 import { createCoach } from "./coach.ts";
 import type { Extras } from "./extras.ts";
 import { createFiles } from "./files.ts";
-import type { Lesson } from "./lesson.ts";
+import type { Course, Lesson } from "./lesson.ts";
 import { calm, endEffects } from "./motion.ts";
 import { named, now, ownInputs, stepOf } from "./runner.ts";
 import { createStore, forget as drop, type Change, type Disk } from "./store.ts";
-import { createSteps } from "./steps.ts";
 import { createTerminal } from "./terminal.ts";
 
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -26,10 +25,10 @@ function disk(): Disk {
 
 export const forget = (lesson: Lesson): void => drop(lesson, disk());
 
-export async function start(root: HTMLElement, lesson: Lesson, early: () => Early): Promise<void> {
+export async function start(root: HTMLElement, course: Course, early: () => Early): Promise<void> {
   let extras: Extras | null = null, late: typeof import("./more.ts") | null = null, attach = (): void => {};
   const more = () => import("./more.ts").then((m) => { late = m; attach(); return m; }); // each try, also a later one
-  const store = await createStore(lesson, disk(), more), { play } = store;
+  const store = await (course.open ? course.open(disk(), more) : createStore(course.lesson, disk(), more)), { play } = store;
   let turn = 0; // goes up when the learner does something else, so a running Show me stops
   let showing = 0; // the turn of the Show me that runs
   let wonAt = 0, nudged = -1;
@@ -45,12 +44,12 @@ export async function start(root: HTMLElement, lesson: Lesson, early: () => Earl
     calm,
     typed: (line) => extras?.typed(line),
   });
-  const coach = createCoach(root, store), board = createBoard(root, store), files = createFiles(root, store);
+  const coach = (course.coach ?? createCoach)(root, store), board = createBoard(root, store), files = createFiles(root, store);
   const asked = () => (play.won === null ? stepOf(play) : null); // the step, while it still wants something
   const run = (line: string) => { turn++; void terminal.perform(line); };
-  const steps = createSteps(root);
-  const undo = root.querySelector<HTMLButtonElement>('[data-a="undo"]')!, ask = root.querySelector<HTMLDialogElement>(".ask")!;
-  ask.addEventListener("close", () => {
+  const undo = root.querySelector<HTMLButtonElement>('[data-a="undo"]')!, other = root.querySelector<HTMLAnchorElement>(".modes a")!;
+  const ask = root.querySelector<HTMLDialogElement>(".ask");
+  ask?.addEventListener("close", () => {
     if (ask.returnValue !== "yes") return;
     stop();
     store.startOver();
@@ -63,8 +62,8 @@ export async function start(root: HTMLElement, lesson: Lesson, early: () => Earl
     const lost = files.draw(n), gone = coach.draw();
     terminal.draw(n); // after the card, which can take some of its room
     if (gone || lost) terminal.focus();
-    steps.refresh();
     undo.disabled = !store.canUndo();
+    other.target = store.saved() ? "" : "_blank"; // leaving this page would lose the work
   }
 
   let was = play.won !== null;
@@ -127,15 +126,16 @@ export async function start(root: HTMLElement, lesson: Lesson, early: () => Earl
     next,
     copy: (el) => void copy(el),
     restart() { stop(); store.restart(); },
-    over() { ask.returnValue = ""; ask.showModal(); },
+    over() { ask!.returnValue = ""; ask!.showModal(); },
     undo() { stop(); store.undo(); terminal.focus(); },
     fix() { turn++; const input = ownInputs(play)[0]; if (input && typeof input !== "string") store.act(input); },
+    ...course.acts?.(store, stop),
   };
   root.addEventListener("click", (e) => {
     const el = (e.target as Element).closest<HTMLElement>("[data-a], [data-ch], [data-cmd], [data-run], [data-file], [data-keep], [data-edit], [data-drag], [data-tip]");
     if (!el) return;
     const { a, ch, cmd, run: way, file } = el.dataset;
-    if (a) acts[a]?.(el);
+    if (a) { acts[a]?.(el); if (course.acts) terminal.focus(); } // in the playground, a command can follow at once
     else if (ch) { stop(); void store.goChapter(Number(ch)); }
     else if (file) files.open(file);
     else if (cmd) terminal.fill(cmd);

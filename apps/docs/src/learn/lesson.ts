@@ -1,5 +1,7 @@
 // What a lesson is: plain data. The runner walks through it, and the page draws it.
 import type { Action, Event, Scenario, View, World } from "@gh-watch/git-sim/start";
+import type { Coach } from "./coach.ts";
+import type { Disk, More, Store } from "./store.ts";
 
 export type Input = string | Action; // a command line, or something that is not a command, like a file edit
 export interface Ran { line: string; code: number; events: Event[] } // line is empty for an action
@@ -23,6 +25,14 @@ export interface Step {
   after: string | ((n: Now) => string);
   refused?: true; // the step's command is meant to fail
   stops?: true; // the step's command is meant to stop at a conflict
+}
+
+// What a page brings with it. Only the playground has more than a lesson.
+export interface Course {
+  lesson: Lesson;
+  open?(disk: Disk, more: () => Promise<More>): Promise<Store>;
+  coach?(root: HTMLElement, store: Store): Coach;
+  acts?(store: Store, stop: () => void): Record<string, (el: HTMLElement) => void>; // stop: ends what is still being typed
 }
 
 export interface Lesson {

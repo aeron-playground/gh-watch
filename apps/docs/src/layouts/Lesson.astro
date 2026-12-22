@@ -1,5 +1,5 @@
 ---
-// A lesson page. Step 1 and the first board are drawn here, so they show before any script runs.
+// A lesson page, or the playground. The card and the first board are drawn here, so they show before any script runs.
 import Logo from "../components/Logo.astro";
 import Meta from "../components/Meta.astro";
 import type { Lesson } from "../learn/lesson.ts";
@@ -12,22 +12,23 @@ import "../styles/learn.css";
 
 interface Props { lesson: Lesson; description: string }
 const { lesson, description } = Astro.props;
-const start = play(lesson), { w, v } = now(start);
+const start = play(lesson), { w, v } = now(start), free = lesson.scene !== undefined;
+const title = free ? "Git playground: try any command" : `${lesson.title}: learn git by doing it`;
 ---
 <!doctype html>
 <html lang="en">
-  <head><Meta title={`${lesson.title}: learn git by doing it | gh-watch`} {description} /></head>
+  <head><Meta title={`${title} | gh-watch`} {description} /></head>
   <body id="learn" data-lesson={lesson.id}>
-    <noscript><p class="nojs">This lesson needs JavaScript. Please turn it on and reload the page.</p></noscript>
+    <noscript><p class="nojs">This page needs JavaScript. Please turn it on and reload the page.</p></noscript>
     <header>
       <div>
         <a class="home" href={page("")} aria-label="gh-watch home"><Logo badge="dot" /></a>
         <a class="crumb" href={page("learn/")}>Learn git</a>
       </div>
-      <div class="modes">
-        <button type="button" class="on" aria-pressed="true">Guided lesson</button>
-        <button type="button" disabled>Playground <span class="soon">soon</span></button>
-      </div>
+      <nav class="modes" aria-label="Lesson or playground">
+        {free ? <><a href={page("learn/")}>Guided lesson</a><span aria-current="page">Playground</span></>
+          : <><span aria-current="page">Guided lesson</span><a href={page(`learn/playground/?from=${lesson.id}`)}>Playground</a></>}
+      </nav>
       <div class="end">
         <p class="honest">A git simulator that runs in your browser, checked against real git</p>
         <button type="button" class="over" data-a="over">Start over</button>
@@ -35,9 +36,10 @@ const start = play(lesson), { w, v } = now(start);
     </header>
     <main>
       <div class="left">
-        <section class="coach" aria-label="The lesson">
-          <div class="prog" set:html={progressHTML(start)} />
-          <div class="cbody" set:html={coachCard(start)} />
+        <section class="coach" aria-label={free ? "The playground" : "The lesson"}>
+          {!free && <div class="prog" set:html={progressHTML(start)} />}
+          {!free && <div class="cbody" set:html={coachCard(start)} />}
+          <slot name="card" />
           <p class="said" aria-live="polite"></p>
         </section>
         <section class="term" aria-label="Terminal">
@@ -54,14 +56,14 @@ const start = play(lesson), { w, v } = now(start);
       </div>
       <div class="board" role="group" aria-label="The three places: the original project, your fork, your laptop" set:html={firstBoard(now(start))} />
     </main>
-    <dialog class="ask" aria-labelledby="ask">
+    {!free && <dialog class="ask" aria-labelledby="ask">
       <h2 id="ask">Start this lesson again?</h2>
       <p>You go back to step 1. Your work in this simulator is gone then, and Undo cannot bring it back.</p>
       <form method="dialog">
         <button value="no" autofocus>No, keep my work</button>
         <button value="yes">Yes, start over</button>
       </form>
-    </dialog>
+    </dialog>}
     <slot />
   </body>
 </html>

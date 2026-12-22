@@ -4,8 +4,12 @@ import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { element, read, visibleText } from "./dist.mjs";
 import { pageWeight, scriptsOf } from "../scripts/budget.mjs";
+import { CONFLICTS } from "../src/learn/lessons/conflicts.ts";
+import { FIRST } from "../src/learn/lessons/first-contribution.ts";
+import { SCENES } from "../src/learn/scenes.ts";
 
-const PAGE = "learn/first-contribution/index.html";
+const LESSONS = [FIRST, CONFLICTS].map((l) => l.id);
+const PAGE = "learn/first-contribution/index.html", play = read("learn/playground/index.html");
 const html = read(PAGE), text = visibleText(html);
 const HONEST = "a git simulator that runs in your browser, checked against real git";
 
@@ -32,8 +36,13 @@ test("it tells a visitor without scripts what to do", () => {
   assert.match(element(html, "noscript"), /needs JavaScript/);
 });
 
-test("the playground is not here yet, and says so", () => {
-  assert.match(html, /<button[^>]*disabled[^>]*>Playground\s*<span[^>]*>soon<\/span>/);
+test("each lesson has a switch to the playground, and back", () => {
+  for (const id of LESSONS) {
+    const nav = element(read(`learn/${id}/index.html`), "nav");
+    assert.match(nav, /<span aria-current="page">Guided lesson<\/span>/);
+    assert.ok(nav.includes(`href="/gh-watch/learn/playground/?from=${id}"`), id);
+  }
+  assert.match(element(play, "nav"), /<a href="\/gh-watch\/learn\/">Guided lesson<\/a>\s*<span aria-current="page">Playground<\/span>/);
 });
 
 test("the head has a title, a description and the page's own address", () => {
@@ -77,4 +86,41 @@ test("a lesson's page never loads the other lesson", () => {
   const one = code(PAGE), two = code("learn/conflicts/index.html");
   assert.deepEqual([one.includes("You found a typo in"), one.includes("Jonas was faster")], [true, false]);
   assert.deepEqual([two.includes("You found a typo in"), two.includes("Jonas was faster")], [false, true]);
+});
+
+/* The playground */
+
+const card = visibleText(play);
+
+test("the playground's card is on the page without a script", () => {
+  assert.equal([...play.matchAll(/<h1\b/g)].length, 1);
+  assert.equal(visibleText(element(play, "h1")), "Try anything");
+  for (const s of SCENES) assert.ok(play.includes(`data-scene="${s.scene}"`) && card.includes(s.title), s.scene);
+  for (const d of ["push", "same-line", "comment", "ask", "merge", "squash", "rebase", "close"]) assert.ok(play.includes(`data-deed="${d}"`), d);
+  assert.match(play, /<button[^>]*data-scene="yours"[^>]*hidden/); // only for a visitor who comes from a lesson
+});
+
+test("the playground says what it is, and has nothing of a lesson", () => {
+  assert.ok(card.toLowerCase().includes(HONEST));
+  assert.doesNotMatch(card.toLowerCase().replaceAll(HONEST, ""), /real git/);
+  assert.doesNotMatch(play, /data-a="show"|data-ch=|<dialog|Step 1/);
+  assert.match(element(play, "noscript"), /needs JavaScript/);
+  assert.match(play, /<title>Git playground[^<]*<\/title>/);
+  assert.match(play, /<meta name="description" content="[^"]{50,160}"/);
+  assert.ok(play.includes('rel="canonical" href="https://aeron-playground.github.io/gh-watch/learn/playground/"'));
+});
+
+test("no lesson page loads the playground, and the playground loads no lesson", () => {
+  const root = fileURLToPath(new URL("../dist", import.meta.url)), files = (id) => scriptsOf(root, `learn/${id}/index.html`);
+  const own = files("playground").filter((f) => !files(LESSONS[0]).includes(f));
+  assert.ok(own.some((f) => f.includes("playground.")), String(own));
+  for (const id of LESSONS) {
+    assert.ok(!files(id).some((f) => f.includes("playground")), id);
+    assert.ok(!files("playground").some((f) => f.includes(id)), id);
+  }
+});
+
+test("the playground knows every lesson that leads to it", () => {
+  const code = scriptsOf(fileURLToPath(new URL("../dist", import.meta.url)), "learn/playground/index.html").map((f) => read(f)).join("");
+  for (const id of LESSONS) assert.ok(code.includes(`"${id}"`) || code.includes("`" + id + "`"), id);
 });
