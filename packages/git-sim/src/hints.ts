@@ -15,6 +15,7 @@ const CONFLICTS = "Fix the conflicts first. `git status` lists the files left.";
 const busy = (k: string) => `A ${k} is still going. \`git ${k} --continue\` finishes it, \`git ${k} --abort\` stops it.`;
 const idle = (k: string) => `No ${k} is going on, so there is nothing to finish or stop.`;
 const NO_NAME = "Git cannot find that name. `git branch -a` lists the branches, `git log --oneline` the commits.";
+const NO_BRANCH = "No branch has that name. `git branch` lists yours.";
 const NO_FILE = "No file has that name. `git status` lists the files that changed.";
 const ONE = "Those options do not go together. Use one at a time.";
 const STUCK = "A file is in the way, and git will not lose it. `git status` shows what is there.";
@@ -53,7 +54,7 @@ const pickWord = (a: At): string => {
 };
 const pick = (say: (k: string) => string) => (a: At) => say(pickWord(a));
 const finish = (op: string, then: string) => (a: At) => `Fix ${a.file}, then \`git add ${a.file}\` and \`git ${then}\`. \`git ${op} --abort\` undoes it all.`;
-const pushTo = (a: At) => `\`git push -u origin ${a.br}\` sends it and remembers where it goes.`;
+const pushTo = (a: At) => `Your branch follows nothing yet. \`git push -u origin ${a.br}\` sends it and remembers where it goes.`;
 const pullWith = (flag: string) => (a: At) => `\`git pull ${flag}${a.args.length ? " " + a.args.join(" ") : ""}\``;
 
 // Built on first use: a table made when the file loads would end up in the page's start code.
@@ -95,7 +96,7 @@ const table = (): Record<ErrCode, Hint> => ({
   "remote.no-rights": ownCopy,
   "remote.not-a-repo": "No remote has that name. `git remote -v` lists yours.",
   "remote.not-found": "No project on GitHub has that address. `git remote -v` shows the addresses you added.",
-  "gh.detached": "`git branch` lists your branches. Switch to the one you pushed.",
+  "gh.detached": "You are on no branch. Switch to the one you pushed, like `git switch fix-typo`.",
   "gh.need-method": (a) => `Say how to merge, like \`gh pr merge ${a.args.find((x) => /^\d+$/.test(x)) ?? 1} --merge\`. Or use --squash or --rebase.`,
   "gh.need-title": "Let gh take them from your commits: `gh pr create --fill`.",
   "gh.not-fork": "Sync your fork, not the original: `gh repo sync you/lumen`.",
@@ -104,7 +105,7 @@ const table = (): Record<ErrCode, Hint> => ({
   "gh.pr-not-open": "That pull request is finished. `gh pr list` shows the open ones.",
   "gh.no-branch": "Its branch was deleted, so there is nothing to check out. `gh pr list` shows the open ones.",
   "gh.no-commits": "Your branch has nothing new yet. Commit and push a change, then try again.",
-  "gh.no-pr": "`gh pr list` shows the open pull requests. Open one with `gh pr create --fill`.",
+  "gh.no-pr": "There is no such pull request. `gh pr list` shows the open ones, `gh pr create --fill` opens one.",
   "gh.no-repo": noGitHub,
   "gh.not-pushed": (a) => `Push your branch first: \`git push -u origin ${a.br}\`.`,
   "gh.on-base": "Make a branch for your change first, like `git switch -c fix-typo`.",
@@ -146,11 +147,11 @@ const table = (): Record<ErrCode, Hint> => ({
   "branch.bad-name": BRANCH_NAME,
   "branch.bad-upstream": "Follow a remote label, like `git branch -u origin/main`.",
   "branch.detached": "You are on no branch. `git switch -c my-work` makes one here.",
-  "branch.missing": "`git branch` lists the branches you have.",
+  "branch.missing": NO_BRANCH,
   "branch.no-upstream": "That branch follows nothing. `git branch -u origin/main` makes it follow origin/main.",
   "branch.exists": (a) => `That name is taken. Switch to it with \`git switch ${a.said.match(/'([^']+)'/)?.[1] ?? "main"}\`, or pick another name.`,
-  "branch.not-found": "`git branch` lists your branches. Check the spelling.",
-  "branch.no-such-branch": "`git branch` lists your branches. Check the spelling.",
+  "branch.not-found": NO_BRANCH,
+  "branch.no-such-branch": NO_BRANCH,
   "branch.current": (a) => `You cannot delete the branch you are on. Switch away first, like \`git switch ${a.br === "main" ? "-c other" : "main"}\`.`,
   "branch.in-use": (a) => `That is the branch you are on. Switch away first, like \`git switch ${a.br === "main" ? "-c other" : "main"}\`.`,
   "branch.not-merged": (a) => { const b = a.said.match(/'([^']+)'/)?.[1] ?? a.br; return `Its commits are on no other branch. \`git branch -D ${b}\` deletes it anyway, and they are lost.`; },
@@ -226,7 +227,7 @@ const table = (): Record<ErrCode, Hint> => ({
   "stash.conflict": (a) => `Fix ${a.file}, then \`git add ${a.file}\`. The stash is kept until you \`git stash drop\` it.`,
   "stash.blocked": "Your changes are in the way. Commit them first.",
   "stash.none": "You have no stash. `git stash` puts your changes away first.",
-  "stash.bad-ref": "`git stash list` shows the stashes you have.",
+  "stash.bad-ref": "No stash has that name. `git stash list` shows yours.",
 });
 let HINTS: Record<ErrCode, Hint> | undefined;
 

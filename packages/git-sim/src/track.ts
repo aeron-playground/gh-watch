@@ -39,7 +39,9 @@ export function follow(ctx: Ctx, branch: string, full: string): void {
   ctx.out(`branch '${branch}' set up to track '${shortLabel(full)}'.`);
 }
 
-const commits = (n: number) => `${n} commit${n === 1 ? "" : "s"}`;
+// "1 commit", "2 commits"
+export const count = (n: number, one: string): string => `${n} ${one}${n === 1 ? "" : "s"}`;
+const commits = (n: number) => count(n, "commit");
 
 // What status and switch say about the branch and the label it follows. Empty when it follows none.
 export function trackingLines(ctx: Ctx, branch: string, advice: boolean): string[] {

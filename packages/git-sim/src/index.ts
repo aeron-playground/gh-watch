@@ -13,7 +13,6 @@ export type { PushAction } from "./actions.ts";
 export { GH } from "./gh/index.ts";
 export { patchKey } from "./git/pick.ts";
 export type { Action, Ctx, Env, Event, Line, Parsed, Part, Result, Span, Tone, TopHandler } from "./cli.ts";
-export { ERR } from "./errors.ts";
 export type { ErrCode } from "./errors.ts";
 export { headBranch, headId, labelId, short } from "./refs.ts";
 export { aheadBehind, shortLabel, trackOf } from "./track.ts";

@@ -1,89 +1,163 @@
-import { exec, parseLine, type Event, type Result } from "./cli.ts";
+import { exec, parseLine, type Event, type Line, type Result } from "./cli.ts";
+import { complete } from "./complete.ts";
+import { hintFor } from "./hints.ts";
+import { blobText, filesAt } from "./objects.ts";
 import { laptopOf, slugOf } from "./places.ts";
-import { headBranch, short } from "./refs.ts";
+import { headBranch, headId, short } from "./refs.ts";
+import { between, isAncestor } from "./revs.ts";
 import { SHELL_COMMANDS } from "./shell.ts";
-import { LAPTOP, snapshot, type World } from "./world.ts";
+import { count as n, shortLabel, trackOf } from "./track.ts";
+import { own } from "./trees.ts";
+import { HOME, LAPTOP, snapshot, type World } from "./world.ts";
 
-const n = (k: number, one: string) => `${k} ${one}${k === 1 ? "" : "s"}`;
-const shortRef = (r: string) => r.replace(/^refs\/(heads|remotes)\//, "");
-const REASON = { "non-fast-forward": "your branch does not hold what is there now", "fetch-first": "it has commits you have not fetched yet",
-  stale: "it changed since you last fetched", "no-rights": "you cannot push to someone else's project" } as const;
+const REASON = { "non-fast-forward": "your branch lacks what is there", "fetch-first": "it has commits you did not fetch",
+  stale: "it changed since your last fetch", "no-rights": "the project is someone else's" };
+const SHOWS = /^(ls|cat|pwd|help|echo|git (status|log|diff|show|reflog|stash list|(branch|remote)( -[arv].*)?$)|gh (auth|pr (list|view|status)))/;
+const STAY = " Your files stay as they are.";
+const OP = { abort: "Gives up", done: "Finishes", start: "Starts", quit: "Forgets" };
+const only = (a: object = {}, b: object = {}) => Object.keys(a).find((k) => !Object.hasOwn(b, k)); // the first name that only a has
+const paths = (r: Result, t: "files" | "staged" | "unstaged" | "conflict"): string[] => r.events.flatMap((e) => (e.type === t ? (e as { paths: string[] }).paths : []));
+const all = (r: Result) => <T extends Event["type"]>(t: T) => r.events.filter((e): e is Extract<Event, { type: T }> => e.type === t);
 
-// The sentence for what the line did on the copy: the first rule that matches wins.
-function sentence(w: World, words: string[], r: Result): string {
-  const ev = <T extends Event["type"]>(t: T) => r.events.filter((e): e is Extract<Event, { type: T }> => e.type === t);
-  const touched = (t: string) => r.events.find((e): e is Extract<Event, { paths: string[] }> => e.type === t); // files, staged, unstaged, conflict
-  const laptop = laptopOf(w), branch = laptop ? headBranch(laptop) : null;
-  const rejected = ev("rejected")[0];
-  if (rejected) return `GitHub would refuse this push: ${REASON[rejected.reason]}.`;
-  const conflict = touched("conflict");
-  if (conflict) return `Stops at a conflict in ${conflict.paths.join(", ")}.`;
-  if (r.code !== 0) {
-    const lines = r.lines.slice(r.at?.line ?? 0).map((l) => ({ kind: l.kind, text: l.spans.map((s) => s.text).join("") })); // the failing part's lines
-    if (r.err?.startsWith("sim.")) return lines.find((l) => l.kind === "note")?.text ?? "The simulator cannot run this.";
-    const first = (lines.find((l) => l.kind === "err") ?? lines[0])?.text.replace(/^(fatal|error): /, "") ?? "";
-    const who = r.err?.startsWith("gh.") ? "gh" : r.err?.startsWith("shell.") ? "The shell" : "Git";
-    return `${who} would stop here: ${first.charAt(0).toUpperCase()}${first.slice(1)}${/[.!?]$/.test(first) ? "" : "."}`;
-  }
-  const place = ev("place")[0];
-  if (place) return place.how === "fork" ? `Makes your fork ${place.repo} on GitHub.` : `Copies ${slugOf(laptop?.remotes?.origin ?? "") ?? "the project"} to your laptop in the folder lumen.`;
-  const pr = ev("pr")[0], it = pr && w.github.prs.find((p) => p.number === pr.number);
-  if (pr && it && pr.change === "opened") return `Opens pull request #${pr.number} from ${it.head.repo.split("/")[0]}:${it.head.branch} into ${it.base.branch}.`;
-  if (pr && pr.change === "merged") return `Merges pull request #${pr.number}.`;
-  if (pr && pr.change === "closed") return `Closes pull request #${pr.number}.`;
-  const copy = ev("copy")[0];
-  if (copy && laptop) { // onto: the label at the new commits' base, other than the branch being moved
-    const base = w.objects[copy.pairs[0][1]];
-    const at = base && base.type === "commit" ? base.parents[0] : undefined;
-    const label = Object.keys(laptop.refs).find((k) => laptop.refs[k] === at && k !== laptop.head && !k.endsWith("/HEAD"));
-    return `Copies your ${n(copy.pairs.length, "commit")} onto ${label ? shortRef(label) : branch ?? "HEAD"}.`;
-  }
-  const sent = ev("transfer");
-  if (sent.length) {
-    const t = sent[0], k = sent.filter((x) => x.to === t.to).reduce((s, x) => s + x.ids.length, 0);
-    if (t.to === LAPTOP) return `Brings ${n(k, "new commit")} from ${t.from}.`;
-    return t.from === LAPTOP ? `Sends ${n(k, "commit")} to ${t.to}.` : `Copies ${n(k, "commit")} from ${t.from} to ${t.to} on GitHub.`;
-  }
-  const merge = ev("merge")[0], arg = words.slice(2).find((x) => !x.startsWith("-"));
-  if (merge && merge.fast) return `Moves ${branch ?? "HEAD"} forward to ${arg ?? short(w.objects, merge.id)}.`;
-  if (merge) return `Joins ${arg ?? short(w.objects, merge.id)} into ${branch ?? "HEAD"} with a merge commit.`;
-  if (ev("commit").some((e) => e.repo === LAPTOP)) return `Makes a new commit on ${branch ?? "a detached HEAD"}.`;
-  const head = ev("head").find((e) => e.repo === LAPTOP);
-  if (head) return `Switches to ${head.to.startsWith("refs/heads/") ? shortRef(head.to) : `commit ${short(w.objects, head.to)}`}.`;
-  for (const e of ev("ref")) {
-    if (!e.name.startsWith("refs/heads/")) continue; // labels move on a fetch, which has its own sentence
-    const where = e.repo === LAPTOP ? "" : ` on ${e.repo}`;
-    if (!e.to) return `Deletes the branch ${shortRef(e.name)}${where}.`;
-    if (!e.from) return `Makes the branch ${shortRef(e.name)}${where}.`;
-    if (e.repo === LAPTOP) return `Moves ${shortRef(e.name)} to commit ${short(w.objects, e.to)}.`;
-  }
-  if ((words[1] === "fetch" || words[1] === "pull") && laptop) {
-    const remote = words.slice(2).find((x) => !x.startsWith("-")) ?? (branch && laptop.track && Object.hasOwn(laptop.track, branch) ? laptop.track[branch].remote : null) ?? "origin";
-    const slug = laptop.remotes && Object.hasOwn(laptop.remotes, remote) ? slugOf(laptop.remotes[remote]) : null;
-    if (slug && !touched("files")) return `Brings nothing new from ${slug}.`;
-  }
-  const staged = touched("staged"), unstaged = touched("unstaged");
-  if (staged) return `Stages ${n(staged.paths.length, "file")}.`;
-  if (unstaged) return `Unstages ${n(unstaged.paths.length, "file")}.`;
-  const files = touched("files");
-  if (files) return `Changes ${n(files.paths.length, "file")} in your folder.`;
-  const cwd = ev("cwd")[0];
-  if (cwd) return `Moves into ${cwd.to.split("/").pop()}.`;
-  return "Changes nothing. It only shows information.";
+// All that a command can change, as text. The names are in order, because a command may write the same index in another order.
+function text(w: World): string {
+  const s: World = JSON.parse(snapshot(w)), work = laptopOf(s)?.work;
+  s.clock = 0; // the clock and the reflog move without being an effect
+  if (work) work.reflog = [];
+  return JSON.stringify(s, (_, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v));
 }
 
-// What a line would do here, in one sentence, without doing it. Null for a line that is not a command yet.
+// What a command changed, from the world before it and the world after it.
+function did(was: World, w: World, words: string[], r: Result): string {
+  const ev = all(r), sub = words[1], a = laptopOf(was), b = laptopOf(w);
+  const place = ev("place")[0];
+  if (place) return place.how === "fork" ? `Makes your fork ${place.repo} on GitHub.` : `Copies ${slugOf(b?.remotes?.origin ?? "") ?? "the project"} to your laptop in the folder lumen.`;
+  const pr = ev("pr")[0], it = pr && w.github.prs.find((p) => p.number === pr.number);
+  if (it && pr.change === "opened") return `Opens pull request #${pr.number} from ${it.head.repo.split("/")[0]}:${it.head.branch} into ${it.base.branch}.`;
+  if (pr && pr.change === "merged") return `Merges pull request #${pr.number}.`;
+  if (pr && pr.change === "closed") return `Closes pull request #${pr.number}.`;
+  const over = ev("ref").find((e) => e.repo !== LAPTOP && e.from && e.to && !isAncestor(w.objects, e.from, e.to));
+  if (over) return `Replaces ${shortLabel(over.name)} on ${over.repo} with ${words[0] === "git" ? "your" : "the original's"} version.`;
+  const sent = ev("transfer"), t = sent[0], k = sent.reduce((s, x) => s + x.ids.length, 0);
+  if (t && t.to !== LAPTOP) return t.from === LAPTOP ? `Sends ${n(k, "commit")} to ${t.to}.` : `Copies ${n(k, "commit")} from ${t.from} to ${t.to} on GitHub.`;
+  const brings = t ? `Brings ${n(k, "new commit")}` : "", from = brings && `${brings} from ${[...new Set(sent.map((x) => x.from))].join(" and ")}.`;
+  const cwd = ev("cwd")[0];
+  if (cwd) return `Moves to ${cwd.to === HOME ? "your home folder" : `the folder ${cwd.to.split("/").pop()}`}.`;
+  if (!a?.work || !b?.work) return from;
+
+  const branch = headBranch(b), here = branch ?? "HEAD", changed = paths(r, "files"), head = filesAt(w.objects, headId(a));
+  const work = a.work, now = b.work.files;
+  // The name at a commit, other than the branch that moves.
+  const nameOf = (id: string) => { const l = Object.keys(b.refs).find((x) => b.refs[x] === id && x !== b.head && !x.endsWith("/HEAD")); return l ? shortLabel(l) : `commit ${short(w.objects, id)}`; };
+  // Files that lose words no commit has.
+  const lost = /^(reset|restore|checkout)$/.test(sub) ? changed.filter((p) => { const id = own(head, p), had = own(work.files, p); return had !== undefined && (!id || blobText(w.objects, id) !== had); }) : [];
+
+  const main = (): string => {
+    if (words[2] === "--abort") return `Gives up the ${sub}. Everything goes back to how it was before.`;
+    if (words[2] === "--skip") return "Leaves this commit out and goes on.";
+    const stash = ev("stash")[0];
+    if (stash) return stash.dir === "save" ? "Puts your changes aside in the stash." : "Brings your changes back from the stash.";
+    if (work.stash.length > b.work!.stash.length) return "Throws away one set of saved changes.";
+    const copy = ev("copy")[0];
+    if (copy && sub === "commit" && words.includes("--amend")) return `Replaces the last commit on ${here} with a new one.`;
+    if (copy && /^(rebase|pull)$/.test(sub)) {
+      const base = w.objects[copy.pairs[0][1]];
+      return `Copies your ${n(copy.pairs.length, "commit")} onto ${nameOf(base.type === "commit" ? base.parents[0] : "")}.`;
+    }
+    if (copy) return `Copies ${n(copy.pairs.length, "commit")} onto ${here}.`;
+    const merge = ev("merge")[0];
+    if (merge) {
+      const other = (sub === "merge" && words.slice(2).find((x) => b.refs[`refs/heads/${x}`] || b.refs[`refs/remotes/${x}`])) || nameOf(merge.id);
+      return merge.fast ? `Moves ${here} forward to ${other}.` : `Joins ${other} into ${here} with a merge commit.`;
+    }
+    const made = ev("commit").filter((e) => e.repo === LAPTOP).length;
+    if (made) return `Makes ${made > 1 ? n(made, "new commit") : "a new commit"} on ${branch ?? "a detached HEAD"}.`;
+    const oldRemote = only(a.remotes, b.remotes), newRemote = only(b.remotes, a.remotes);
+    if (oldRemote) return newRemote ? `Renames the remote ${oldRemote} to ${newRemote}.` : `Forgets the remote ${oldRemote} and its labels.`;
+    if (newRemote) return `Saves this address under the name ${newRemote}.`;
+    const refs = ev("ref").filter((e) => e.name.startsWith("refs/heads/")), gone = refs.find((e) => !e.to), fresh = refs.find((e) => !e.from);
+    if (gone && refs[1] && gone.repo === LAPTOP) return `Renames the branch ${shortLabel(gone.name)} to ${shortLabel(refs.find((e) => e.to)!.name)}.`;
+    const to = ev("head").find((e) => e.repo === LAPTOP)?.to;
+    if (to) return to === fresh?.name ? `Makes the branch ${shortLabel(to)} and switches to it.` : `Switches to ${to.startsWith("refs/") ? shortLabel(to) : `commit ${short(w.objects, to)}`}.`;
+    const ref = refs[0];
+    if (ref) {
+      const name = shortLabel(ref.name) + (ref.repo === LAPTOP ? "" : ` on ${ref.repo}`), off = ref.to && ref.from && between(w.objects, ref.to, ref.from).length;
+      if (sub === "reset" && off && isAncestor(w.objects, ref.to!, ref.from!)) return `Takes ${n(off, "commit")} off ${name}.${lost.length ? "" : changed.length ? " Your files go back too." : STAY}`;
+      return !ref.to ? `Deletes the branch ${name}.` : ref.from ? `Moves ${name} to commit ${short(w.objects, ref.to)}.` : `Makes the branch ${name}.`;
+    }
+    for (const x of Object.keys({ ...a.track, ...b.track })) {
+      const l = trackOf(b, x)?.label;
+      if (l !== trackOf(a, x)?.label) return `Makes ${x} follow ${l ? shortLabel(l) : "nothing"}.`;
+    }
+    const op = ev("op").at(-1), kind = op?.kind ?? (!work.op && b.work!.op?.kind);
+    if (kind) return `${OP[op?.state ?? "start"]} the ${kind}.${op?.state === "quit" ? STAY : ""}`;
+    const label = ev("ref")[0];
+    if (label) return brings ? "" : `${label.to ? "Moves" : "Removes"} your label ${shortLabel(label.name)}.`;
+    if (lost.length) return "";
+    const solved = Object.keys(work.index).filter((p) => { const e = own(b.work!.index, p); return !work.index[p].id && (!e || e.id); }).length;
+    if (solved) return `Marks ${n(solved, "file")} as solved.`;
+    const staged = paths(r, "staged").length, unstaged = paths(r, "unstaged").length;
+    if (staged) return `Stages ${n(staged, "file")}.`;
+    if (unstaged) return `Unstages ${n(unstaged, "file")}.`;
+    if (changed.length) {
+      const verb = changed.every((p) => own(now, p) === undefined) ? "Deletes" : changed.some((p) => own(work.files, p) !== undefined) ? "Changes" : words[0] === "git" ? "Brings back" : "Makes";
+      return `${verb} ${n(changed.length, "file")} in your folder.`;
+    }
+    const dir = b.work!.dirs.find((d) => !work.dirs.includes(d));
+    if (words[0] === "rm") return `Deletes the folder ${words.at(-1)}.`;
+    return dir ? `Makes the folder ${dir}.` : r.code ? "" : "Changes what git remembers here."; // a stop inside a stopped command only moves git's own list
+  };
+  const then = main(); // the row on the page is short, so the news that matters most comes first
+  return [lost.length ? `Throws away your changes in ${n(lost.length, "file")}.` : "", then && brings ? `${brings}.` : from, then].filter(Boolean).join(" ");
+}
+
+const first = (l: Line): string => { const t = l.spans.map((s) => s.text).join(""); return /^.*?[.?](?= |$)/.exec(t)?.[0] ?? t; }; // the first sentence of a line
+// Why a command stops. The hint says it in plainer words than git's own.
+function why(w: World, line: string, r: Result): string {
+  const rejected = all(r)("rejected")[0], conflict = paths(r, "conflict");
+  if (rejected) return `GitHub would refuse this push: ${REASON[rejected.reason]}.`;
+  if (conflict.length) return `Stops at a conflict in ${conflict.join(", ")}.`;
+  if (r.err!.startsWith("sim.")) return first(r.lines[0]);
+  const who = r.err!.startsWith("gh.") ? "gh" : r.err!.startsWith("shell.") ? "The shell" : "Git";
+  return `${who} would stop: ${first(hintFor(w, line, r)!)}`;
+}
+
+// The sentence for a command that worked and changed nothing.
+function nothing(w: World, words: string[]): string {
+  if (words[0] === "clear") return "Clears the screen.";
+  if (words[0] !== "git" || !/^(fetch|pull)$/.test(words[1])) return SHOWS.test(words.join(" ")) ? "Changes nothing. It only shows information." : "Changes nothing here.";
+  const laptop = laptopOf(w)!, branch = headBranch(laptop);
+  const remote = words.slice(2).find((x) => !x.startsWith("-")) ?? (branch && trackOf(laptop, branch)?.remote) ?? "origin";
+  const slug = !words.includes("--all") && slugOf(own(laptop.remotes ?? {}, remote) ?? "");
+  return `Brings nothing new${slug ? ` from ${slug}` : ""}.`;
+}
+
+// What a line would do here, in plain words, without doing it. Null for a line that is not a command yet.
 export function describe(w: World, line: string): string | null {
   const parsed = parseLine(line);
-  if ("err" in parsed || !parsed.parts.length) return null;
-  for (const { words } of parsed.parts) {
-    const p = words[0];
-    if (!(p === "git" || p === "gh" || Object.hasOwn(SHELL_COMMANDS, p))) return null;
-    if ((p === "git" || p === "gh") && words.length === 1) return null;
-  }
+  if ("err" in parsed || !parsed.parts.length || parsed.parts.length > 9) return null; // each part is run, so a line of hundreds would be slow
+  const { parts, ends } = parsed;
+  if (parts.some(({ words: [p, sub] }) => (p === "git" || p === "gh" ? !sub : !Object.hasOwn(SHELL_COMMANDS, p)))) return null;
   // Shares the store: objects never change once written, so new ones go in the copy's own object.
   const copy: World = { ...JSON.parse(snapshot(w)), objects: { ...w.objects } };
-  const r = exec(copy, line);
-  const words = parsed.parts.find((p) => p.words[0] === "git" || p.words[0] === "gh")?.words ?? parsed.parts[0].words;
-  return sentence(copy, words, r);
+  const said = new Set<string>();
+  let ok = true;
+  for (let i = 0; i < parts.length; i++) {
+    if (i && parts[i - 1].then === "&&" && !ok) continue;
+    const { words } = parts[i], was: World = i ? { ...JSON.parse(snapshot(copy)), objects: copy.objects } : w;
+    if (i) copy.clock -= 60; // the clock moves once for the whole line
+    const part = line.slice(i ? ends[i - 1] : 0, ends[i]).replace(/^[\s;&]+/, ""), r = exec(copy, part);
+    ok = r.code === 0;
+    if (!ok && i === parts.length - 1) { // a half-typed word would fail, and that is no news
+      const { start, options } = complete(copy, line);
+      if (/unknown(-command)?$/.test(r.err!) || (options.length && !options.includes(line.slice(start)))) return null;
+    }
+    if (r.err?.startsWith("sim.")) return why(copy, part, r); // a limit undoes the whole line
+    // An event is a change, apart from these two. Comparing everything is slow, so it is only for the rest.
+    const same = r.events.every((e) => e.type === "rejected" || e.type === "clear") && text(was) === text(copy);
+    if (!same && !r.events.some((e) => e.type === "conflict")) said.add(did(was, copy, words, r));
+    if (!ok) said.add(why(copy, part, r)); else if (same) said.add(nothing(copy, words));
+  }
+  const news = [...said].filter((s) => !s.startsWith("Changes nothing"));
+  return news.length ? news.join(" ") : [...said][0];
 }
