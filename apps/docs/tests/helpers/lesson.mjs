@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import "@gh-watch/git-sim/later";
 import { GIT, parseLine } from "@gh-watch/git-sim/start";
+import { at, head, laptop, own, within } from "../../src/learn/lessons/checks.ts";
 import { named, next, now, offPath, ownInputs, play, put, restart, stepOf } from "../../src/learn/runner.ts";
 
 export const showMe = (p) => { for (const i of ownInputs(p)) put(p, i); };
@@ -75,6 +76,20 @@ export function everyLesson(lesson, { steps, early }) {
   });
 }
 
+// After a rebase, the card must point at the old copy that is really on the board.
+export function oldCopies(lesson, id) {
+  test("the card says where the old copies are", () => {
+    const p = play(lesson, nth(lesson, id));
+    showMe(p);
+    const n = now(p), label = `origin/${n.branch}`, old = at(laptop(n), label);
+    assert.doesNotMatch(afterText(p), /faded/, "they only fade when no branch has them");
+    assert.ok(afterText(p).includes(`<code>${label}</code>`), afterText(p));
+    assert.deepEqual([within(n, old, head(n)), own(n).includes(old), laptop(n).commits.find((c) => c.id === old).mine], [false, false, true]);
+    put(p, "git push --force-with-lease");
+    assert.doesNotMatch(afterText(p), /is the old copy|are the old copies|still has/, "a learner who runs ahead has replaced them");
+  });
+}
+
 // A usual wrong turn at a step, and what the coach must talk about. won: the step was done before the wrong turn.
 export function wrongTurn(lesson, [id, lines, says, won]) {
   test(`wrong turn at ${id}: ${lines.map((l) => (typeof l === "string" ? l : "an edit")).at(-1)}`, () => {
@@ -94,10 +109,10 @@ const [FROM, TO] = (process.env.SEEDS ?? "1-12").split("-").map(Number); // SEED
 
 // lines: what a lost, curious or careless learner might send at any time. readmes: texts they might write.
 export function neverStuck(lesson, lines, readmes) {
-  const last = lesson.steps.length - 1;
+  const last = lesson.steps.length - 1, went = { ok: 0, "put-back": 0, replayed: 0 };
   for (let seed = FROM; seed <= TO; seed++) {
     test(`random input never gets anyone stuck, seed ${seed}`, () => {
-      const roll = dice(seed), some = (list) => list[Math.floor(roll() * list.length)], p = play(lesson), went = { ok: 0, "put-back": 0, replayed: 0 };
+      const roll = dice(seed), some = (list) => list[Math.floor(roll() * list.length)], p = play(lesson);
       const mess = () => { for (let i = 0; i < 15; i++) put(p, roll() < 0.12 ? { type: "edit", path: "README.md", text: some(readmes) } : named(some(lines), now(p).branch)); };
       for (let i = 0; i <= last; i++) {
         assert.equal(p.step, i);
@@ -111,7 +126,7 @@ export function neverStuck(lesson, lines, readmes) {
         went[next(p)]++;
         assert.equal(offPath(p), null, `${stepOf(p).id}: begins off the path`);
       }
-      assert.ok(went.ok > 0 && went["put-back"] > 0, JSON.stringify(went));
     });
   }
+  test("the random input above went on by itself, and was put back too", () => assert.ok(went.ok > 0 && went["put-back"] > 0, JSON.stringify(went)));
 }

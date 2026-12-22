@@ -178,7 +178,7 @@ export const FIRST: Lesson = {
       parts: [["git rebase", "copy my commits onto a new place"], ["upstream/main", "the newest version of the original"]],
       drag: { say: "Or drag your <b>{branch}</b> label onto <b>upstream/main</b>.", what: CURRENT, onto: "label:upstream/main" },
       needs: [...KEEPING_UP, NEWS, TIDY], goal: ON_TOP.ok,
-      after: "Look at the ids under your commits: they are new. Git did not move your commits. It made <b>new copies</b> on top. The faded ones are the old copies, and your fork still has those.",
+      after: (n) => `Look at the ids under your commits: they are new. Git did not move your commits. It made <b>new copies</b> on top.${synced(n) ? "" : " Your fork still has the old ones, at the green label <code>origin/{branch}</code>."}`,
     },
     {
       id: "rejected", chapter: 4, title: "Push… and get rejected", refused: true,

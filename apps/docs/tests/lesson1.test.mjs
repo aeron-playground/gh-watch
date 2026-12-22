@@ -2,10 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { FIRST } from "../src/learn/lessons/first-contribution.ts";
 import { named, next, now, ownInputs, play, put, stepOf } from "../src/learn/runner.ts";
-import { afterText, everyLesson, neverStuck, nth as find, showMe, wrongTurn } from "./helpers/lesson.mjs";
+import { afterText, everyLesson, neverStuck, nth as find, oldCopies, showMe, wrongTurn } from "./helpers/lesson.mjs";
 
 const nth = (id) => find(FIRST, id);
 everyLesson(FIRST, { steps: 21, early: 5 });
+oldCopies(FIRST, "rebase");
 
 test("a learner's branch name works to the end", () => {
   const p = play(FIRST);
