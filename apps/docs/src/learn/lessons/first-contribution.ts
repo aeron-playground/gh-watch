@@ -1,52 +1,31 @@
 // Lesson 1, "Your first contribution": from a fork to a merged pull request.
 import type { Action } from "@gh-watch/git-sim/start";
 import type { Check, Lesson, Need, Now } from "../lesson.ts";
-import { at, committed, didRun, fork, head, inside, joined, laptop, myPr, original, originIsFork, own, safeToDelete, stateOf, tidy, untouched, upstreamIs, wasRefused, within, working } from "./checks.ts";
+import { at, committed, didRun, fork, head, inside, joined, laptop, myPr, originIsFork, own, safeToDelete, stateOf, upstreamIs, wasRefused, within, working } from "./checks.ts";
 import { LUMEN, ROUTER, SETUP } from "./lumen.ts";
+import { forkTip, need, newest, onMain, synced, tracked, ATTACHED, BRANCH, CALM, CLONED, FOLLOWS, INSIDE, MAIN_CLEAN, NEWS, NOT_MERGED, OTHERS, PR_OPEN, STILL, TIDY, UPSTREAM } from "./needs.ts";
 
 const README = "README.md", TITLES = ["# Lumne", "# Lumen"], LINES = ["Lumen is teh small web server.", "Lumen is the small web server."];
 const line = (text: string | undefined, i: number): string => text?.split("\n")[i] ?? "";
 const typoFixed = (text: string | undefined): boolean => line(text, 1) === LINES[1];
 const titleFixed = (text: string | undefined): boolean => line(text, 0) === TITLES[1];
-const newest = (n: Now): string => at(original(n), "main")!;
-const onMain: Check = (n) => laptop(n)?.head.branch === "main";
-const forkTip = (n: Now): string | undefined => at(fork(n), n.branch);
-const synced: Check = (n) => forkTip(n) === head(n);
-const tracked: Check = (n) => laptop(n)?.labels.find((l) => l.name === n.branch)?.track?.upstream === `origin/${n.branch}`;
 
 // What must stay true. The coach says the sentence when it does not.
-const need = (ok: Check, say: Need["say"]): Need => ({ ok, say });
 const NOT_ORIGINAL = need((n) => !laptop(n) || originIsFork(n), "You cloned the original project, not your fork. You cannot push to the original, so this lesson works with your own copy.");
-const CLONED = need((n) => !!laptop(n) && originIsFork(n), "Your laptop does not know your fork as <code>origin</code> any more. The next steps need that name.");
-const INSIDE = need(inside, "You left the project folder. Type <code>cd lumen</code> to go back in.");
 const UPSTREAM_OK = need((n) => upstreamIs(n) !== "wrong", "The name <code>upstream</code> points at another project. It must be the address of <b>lumen-dev/lumen</b>.");
-const UPSTREAM = need((n) => upstreamIs(n) === "right", "Your laptop does not know the original as <code>upstream</code> any more. The next steps need that name.");
-const CALM = need((n) => !laptop(n)?.op, "Git is in the middle of something. The yellow bar shows how to finish it or how to go back.");
-const hasOwn: Check = (n) => !!laptop(n)?.labels.some((l) => l.kind === "local" && l.name === n.branch); // your branch is there
-const ATTACHED = need((n) => !!laptop(n)?.head.branch, (n) => `You are standing on a commit, not on a branch. Type <code>git switch ${hasOwn(n) ? "{branch}" : "main"}</code> to go back, or restart this step.`);
-const MAIN_CLEAN = need((n) => within(n, at(laptop(n), "main"), newest(n)) && within(n, at(fork(n), "main"), newest(n)), "One of your <code>main</code> branches has changed. In this lesson, <code>main</code> only follows the original project.");
-const OTHERS = need((n) => ["src/server.js", "src/router.js", "docs/setup.md"].every((p) => untouched(n, p)), "You changed another file too. This lesson only changes <code>README.md</code>.");
-const BRANCH = need((n) => !onMain(n) && laptop(n)?.head.branch === n.branch, (n) => (hasOwn(n) ? "You are not on your own branch now. Type <code>git switch {branch}</code> to go back to it."
-  : "Your own branch is gone. Press <b>Restart this step</b> to get it back."));
 const README_OK = need((n) => TITLES.includes(line(working(n, README), 0)) && LINES.includes(line(working(n, README), 1)), "The first lines of <code>README.md</code> are not what this step needs.");
 const TITLE_LATER = need((n) => !titleFixed(working(n, README)), "You fixed the title of <code>README.md</code> early. It gets its own step later.");
 const TYPO_FIXED = need((n) => typoFixed(working(n, README)), "The typo is back in <code>README.md</code>. This step needs the fixed file.");
 const FIX_SAVED = need((n) => stateOf(n, README) === "  " && typoFixed(committed(n, README)) && own(n).length > 0, "Your fix to <code>README.md</code> is no longer saved in a commit on this branch.");
 const REMEMBERED = need((n) => !synced(n) || tracked(n), "The push worked, but git does not remember this place yet. Push once more, this time with <code>-u</code>.");
-const FOLLOWS = need((n) => !!forkTip(n) && tracked(n), "Your branch does not follow the branch on your fork any more.");
-const NOT_MERGED = need((n) => !n.v.prs.some((p) => p.state === "merged"), "Your change is merged already. In this lesson, a maintainer does that at the end.");
-const PR_OPEN = need((n) => myPr(n)?.state === "open", "Your pull request is closed now. The next steps need it open.");
 const SAME_STORY = need((n) => within(n, forkTip(n), head(n)), "Your branch no longer has the commits that are on your fork. Here we add a new commit on top of them.");
 const TWO_SAVED = need((n) => stateOf(n, README) === "  " && titleFixed(committed(n, README)) && typoFixed(committed(n, README)) && own(n).length > 1, "Your two fixes to <code>README.md</code> are no longer saved as two commits on this branch.");
-const STILL = need(synced, "This step only downloads. Your own branch should not move yet.");
-const NEWS = need((n) => at(laptop(n), "upstream/main") === newest(n), "Your laptop does not have the newest version of the project. Type <code>git fetch upstream</code>.");
 const NO_MERGE = need((n) => !joined(n), "You used a merge, and now there is an extra commit that joins two lines. That works too, but here we practice a rebase.");
 const ON_TOP = need((n) => within(n, newest(n), head(n)), "Your work is no longer on top of the newest version of the project.");
 const PR_MERGED = need((n) => myPr(n)?.state === "merged", "This step is about your merged pull request, and now another one is in its place.");
 const BRANCH_DONE = need((n) => safeToDelete(n, n.branch), "Your branch <code>{branch}</code> has a commit that is not part of the project. This lesson needs the branch as it was merged.");
 const ON_MAIN = need(onMain, "This step works on <code>main</code>. Type <code>git switch main</code> to go there.");
 const MAIN_NEW = need((n) => at(laptop(n), "main") === newest(n), "The <code>main</code> on your laptop is not the newest one any more.");
-const TIDY = need(tidy, "You have a change that is not in a commit. A rebase needs a clean folder first.");
 const SAVED = need((n) => stateOf(n, README) === "  ", "<code>README.md</code> has a change that is not in a commit.");
 
 const PROJECT = [CLONED, INSIDE, UPSTREAM, CALM, ATTACHED, MAIN_CLEAN, OTHERS]; // from the branch step on
