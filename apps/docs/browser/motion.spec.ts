@@ -35,11 +35,17 @@ test("Enter twice runs a command once, and does not skip what happened", async (
   await onStep(page, 0);
 });
 
+// Presses Show me, and another button as soon as the first letter is there. In the page, so it is never too late.
+const whileTyping = (page: Page, press: string) => page.evaluate(async (press) => {
+  const button = (sel: string) => document.querySelector<HTMLElement>(sel)!, input = document.querySelector<HTMLInputElement>("#in")!;
+  button('[data-a="show"]').click();
+  while (!input.value) await new Promise(requestAnimationFrame);
+  button(press).click();
+}, press);
+
 test("typing while Show me types keeps your text, and the command still runs once", async ({ page }) => {
   await open(page);
   await page.click('[data-a="show"]');
-  await page.locator("#in").focus();
-  await expect(page.locator("#in")).not.toHaveValue("");
   await page.keyboard.type("ls");
   await expect(won(page)).toBeVisible();
   await expect(page.locator("#in")).toHaveValue("ls");
@@ -53,9 +59,7 @@ test("pressing Show me twice runs the step once", async ({ page }) => {
   await page.waitForTimeout(900);
   await expect(out(page).locator(".cmdline")).toHaveCount(1);
   await next(page);
-  await page.click('[data-a="show"]');
-  await page.waitForTimeout(150);
-  await page.click('[data-a="show"]');
+  await whileTyping(page, '[data-a="show"]');
   await expect(won(page)).toBeVisible();
   await page.waitForTimeout(900);
   await expect(out(page).locator(".cmdline")).toHaveCount(2);
@@ -73,15 +77,10 @@ test("a double click on Next goes on by one step, and does not press anything th
   await expect(out(page).locator(".cmdline")).toHaveCount(4);
 });
 
-for (const [name, press] of Object.entries({
-  "a chapter button": (page: Page) => page.click('[data-ch="2"]'),
-  "Restart this step": (page: Page) => page.click('.cbody [data-a="restart"]'),
-})) {
+for (const [name, press] of [["a chapter button", '[data-ch="2"]'], ["Restart this step", '.cbody [data-a="restart"]']]) {
   test(`${name} stops a Show me that still types`, async ({ page }) => {
     await open(page);
-    await page.click('[data-a="show"]');
-    await expect(page.locator("#in")).not.toHaveValue("");
-    await press(page);
+    await whileTyping(page, press);
     await page.waitForTimeout(1200);
     await expect(out(page).locator(".cmdline")).toHaveCount(0);
     await expect(page.locator("#in")).toHaveValue("");
