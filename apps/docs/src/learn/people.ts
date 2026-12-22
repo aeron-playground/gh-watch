@@ -8,6 +8,7 @@ export type Answer = { action: Action; name: string; say: string; why?: undefine
 
 const FIRST = "Change a line and commit it first. Then Jonas can change the same line.";
 const TORN = "Your pull request has a conflict. Bring main into your branch, solve it, and push. Then Mira can merge it.";
+const ALONE = "One of your commits does not fit on main by itself. Merge or Squash works here.";
 const COMMENTS = ["Nice work! I will read it today.", "Thanks! Did you try it on your own laptop?", "This looks good to me so far."];
 const ASKS = ["Can you add a line to the docs about this?", "Please make the commit message a bit clearer.", "One more thing: can you keep the lines short?"];
 const MERGES = {
@@ -75,10 +76,12 @@ function mira(w: World, what: Exclude<Deed, "push" | "same-line">): Answer {
 }
 
 // What a button does now, or what has to come first.
-export function deed({ w }: Now, what: Deed): Answer {
+export function deed(n: Now, what: Deed): Answer {
+  const { w } = n;
   const answer = what === "push" ? push(w) : what === "same-line" ? sameLine(w) : mira(w, what);
   const next = answer.action && after(w, answer.action);
-  return typeof next === "string" ? { why: Object.hasOwn(MERGES, what) ? TORN : next } : answer; // a merge fails only for a conflict
+  if (typeof next !== "string") return answer;
+  return { why: what === "rebase" && ready(n, what) ? ALONE : Object.hasOwn(MERGES, what) ? TORN : next }; // a merge fails only for a conflict
 }
 
 // Whether a button looks open. A rebase tries every commit, so before a press it looks like a merge.

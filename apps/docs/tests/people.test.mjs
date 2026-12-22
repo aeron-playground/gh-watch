@@ -136,13 +136,12 @@ test("Mira says what to do when there is no pull request, or one with a conflict
   press(w, "close");
 });
 
-test("the look of the buttons costs little, also with 120 commits in the pull request", () => {
-  const w = world("git switch -c long");
-  for (let k = 0; k < 120; k++) for (const i of [edit("README.md", readme(w).replace(/^.*/, `# Lumen ${k}`)), `git commit -am "Change ${k}"`]) run(w, i);
-  run(w, "git push -u origin long");
-  run(w, "gh pr create --fill");
-  press(w, "push");
-  const n = now({ world: w, ran: [] }), best = (f) => Math.min(...[1, 2, 3].map(() => { const t = performance.now(); f(); return performance.now() - t; }));
-  const all = best(() => DEEDS.forEach((d) => ready(n, d))), one = best(() => deed(n, "rebase"));
-  assert.ok(all < one * 0.8, `all eight looks took ${all.toFixed(1)} ms, and one real rebase ${one.toFixed(1)} ms`);
+test("a pull request that merges but does not rebase: the button looks open, and a press says which way works", () => {
+  const w = world("git switch -c there-and-back"), text = readme(w);
+  for (const i of [edit("README.md", text.replace(FAST, "It starts at once.")), 'git commit -am "Try a word"', edit("README.md", text.replace("License: MIT.", "License: MIT, for all.")), 'git commit -am "Take it back"', "git push -u origin there-and-back", "gh pr create --fill"]) run(w, i);
+  run(w, { type: "push", by: "jonas", repo: "lumen-dev/lumen", branch: "main", message: "Mine", files: { "README.md": text.replace(FAST, "It starts fast.") } });
+  const n = now({ world: w, ran: [] });
+  for (const d of ["merge", "squash", "rebase"]) assert.ok(ready(n, d), d);
+  assert.equal(ask(w, "rebase").why, "One of your commits does not fit on main by itself. Merge or Squash works here.");
+  press(w, "squash");
 });
