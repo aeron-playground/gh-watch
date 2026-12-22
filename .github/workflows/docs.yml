@@ -6,6 +6,7 @@ on:
     paths:
       - "apps/docs/**"
       - "packages/core/**"
+      - "packages/git-sim/**"
       - "apps/omarchy/i18n/en.json"
       - "apps/*/package.json"
       - "apps/*/CHANGELOG.md"

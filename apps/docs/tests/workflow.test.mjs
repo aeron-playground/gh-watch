@@ -18,8 +18,8 @@ test("it deploys only from main, or by hand", () => {
 });
 
 test("it runs when anything the site is built from changes", () => {
-  const paths = ["apps/docs/**", "packages/core/**", "apps/omarchy/i18n/en.json", "apps/*/package.json",
-    "apps/*/CHANGELOG.md", "pnpm-lock.yaml", "pnpm-workspace.yaml", ".github/workflows/docs.yml"];
+  const paths = ["apps/docs/**", "packages/core/**", "packages/git-sim/**", "apps/omarchy/i18n/en.json",
+    "apps/*/package.json", "apps/*/CHANGELOG.md", "pnpm-lock.yaml", "pnpm-workspace.yaml", ".github/workflows/docs.yml"];
   for (const p of paths) assert.ok(workflow().includes(`- "${p}"`), p);
 });
 

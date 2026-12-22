@@ -225,6 +225,9 @@ importers:
       '@gh-watch/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@gh-watch/git-sim':
+        specifier: workspace:*
+        version: link:../../packages/git-sim
       '@types/node':
         specifier: 26.6.12
         version: 26.6.12
