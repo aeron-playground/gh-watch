@@ -189,3 +189,15 @@ test("a screen reader hears that you left the path, and that you are back", asyn
   await type(page, "cd lumen");
   await expect(said).toHaveText(/^Step 4: [^.]+\.$/);
 });
+
+test("the page says that it is a simulator, at every width", async ({ page }) => {
+  await open(page);
+  await type(page, "ls"); // the first note is gone after this
+  for (const width of [1532, 1100, 800, 390]) {
+    await page.setViewportSize({ width, height: 748 });
+    const name = page.locator(".th b");
+    await expect(name).toHaveText("Git simulator");
+    await expect(name).toBeVisible();
+    expect((await page.locator(".th").boundingBox())!.height).toBeLessThan(45); // one line
+  }
+});
