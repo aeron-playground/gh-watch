@@ -37,7 +37,7 @@ test("the card says how to be the maintainer in the terminal, and it works", asy
   await open(page);
   await ownPr(page);
   await chip(page, "Merge").hover();
-  await expect(page.locator("#tt")).toContainText("gh pr merge 1 --merge does the same here.");
+  await expect(page.locator("#tt")).toContainText("gh pr merge with its number and --merge does the same.");
   await type(page, "gh pr merge 1 --merge");
   await expect(page.locator("#original .pr .st")).toHaveText("Merged");
 });
@@ -180,6 +180,10 @@ test("Undo and Start over: nothing is ever lost without a way back", async ({ pa
   await undo.click();
   await expect(out(page)).toContainText("Undo: took back Jonas's push");
   await expect(commits(page, "original")).toHaveCount(3);
+  await type(page, "clear");
+  await chip(page, "A branch").click();
+  await undo.click();
+  await expect(head).toContainText("mine");
 });
 
 test("mistakes bring no words about Show me, because there is none", async ({ page }) => {
@@ -220,16 +224,46 @@ test("the whole playground works with the keyboard", async ({ page }) => {
   await tabTo(page, '[data-scene="branch"]');
   await page.keyboard.press("Enter");
   await expect(chosen(page)).toHaveText("A branch");
-  await expect(page.locator("#in")).toBeFocused(); // so the next thing can be a command
+  await expect(chip(page, "A branch")).toBeFocused(); // the next button is one Tab away
   await tabTo(page, '[data-deed="same-line"]');
   await page.keyboard.press("Space");
   await expect(out(page)).toContainText("Jonas changed README.md");
-  await expect(page.locator("#in")).toBeFocused();
+  await expect(chip(page, "Change your line")).toBeFocused();
+  await tabTo(page, "#in");
   await page.keyboard.type("git fetch upstream");
   await page.keyboard.press("Enter");
   await expect(page.locator("#laptop .tag.r-upstream")).toBeVisible();
   await expect(thing(page, "ref:laptop:better-readme")).toBeVisible();
 });
+
+test("after a press with the mouse, a command can follow at once", async ({ page }) => {
+  await open(page);
+  for (const name of ["A branch", "Push a commit"]) {
+    await chip(page, name).click();
+    await expect(page.locator("#in")).toBeFocused();
+  }
+});
+
+for (const [width, height] of [[1532, 748], [1280, 720], [390, 844]]) {
+  test(`the commit that just came is always in the picture at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await open(page);
+    const inside = (place: string) => page.evaluate((place) => {
+      const box = document.querySelector(`#${place} .gscroll`)!.getBoundingClientRect(), dots = [...document.querySelectorAll(`#${place} .commit:not(.next)`)].map((el) => el.getBoundingClientRect());
+      const last = dots.reduce((a, b) => (b.left > a.left ? b : a));
+      return last.left >= box.left - 1 && last.right <= box.right + 1;
+    }, place);
+    for (let k = 0; k < 15; k++) await chip(page, "Push a commit").click();
+    await expect(commits(page, "original")).toHaveCount(18);
+    await expect.poll(() => inside("original")).toBe(true);
+    await type(page, "git status"); // nothing moved, so back to the commit you stand on
+    await expect.poll(() => inside("laptop")).toBe(true);
+    for (const line of ["git fetch upstream", "git merge upstream/main", "git push"]) {
+      await type(page, line);
+      await expect.poll(() => inside(line === "git push" ? "fork" : "laptop"), line).toBe(true);
+    }
+  });
+}
 
 for (const [width, height] of [[1532, 748], [1280, 720], [1904, 1000]]) {
   test(`every scene fits at ${width}x${height}`, async ({ page }) => {
