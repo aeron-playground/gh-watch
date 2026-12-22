@@ -138,7 +138,7 @@ export async function start(root: HTMLElement, lesson: Lesson, early: () => Earl
     else if (ch) { stop(); void store.goChapter(Number(ch)); }
     else if (file) files.open(file);
     else if (cmd) terminal.fill(cmd);
-    else if (way) run(way);
+    else if (way) { terminal.focus(); run(way); } // the button goes away with its bar
     else touch(el);
   });
   root.addEventListener("keydown", (e) => { // the blocks of the places are not real buttons

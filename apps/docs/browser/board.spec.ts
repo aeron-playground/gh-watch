@@ -61,6 +61,7 @@ test("a rebase that stops shows the file, the banner, and a button that takes it
   await expect(tab(page, "README.md")).toContainText("conflict");
   await expect(doc(page)).toContainText("<<<<<<<");
   await banner.getByText("git rebase --abort").click();
+  await expect(page.locator("#in")).toBeFocused(); // the button is gone, so the terminal takes over
   await expect(banner).toBeHidden();
   await expect(page.locator(".line label")).toHaveText("~/lumen (other) $");
 });
