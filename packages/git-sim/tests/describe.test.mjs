@@ -120,11 +120,12 @@ test("describe names the way out of a stopped command", () => {
     [merged, "git merge --quit", "Forgets the merge. Your files stay as they are.", SEED],
     [based, "git rebase --quit", "Forgets the rebase. Your files stay as they are.", SEED],
     [picked, "git cherry-pick --quit", "Forgets the cherry-pick. Your files stay as they are.", SEED],
-    [merged, "git merge --abort", "Gives up the merge. Everything goes back to how it was before.", SEED],
-    [based, "git rebase --abort", "Gives up the rebase. Everything goes back to how it was before.", SEED],
+    [merged, "git merge --abort", "Gives up the merge. Your branch goes back to how it was.", SEED],
+    [based, "git rebase --abort", "Gives up the rebase. Your branch goes back to how it was.", SEED],
     [based, "git rebase --skip", "Leaves this commit out and goes on.", SEED],
     [merged, "git add README.md", "Marks 1 file as solved.", SEED],
     [merged, "git reset", "Forgets the merge. Your files stay as they are.", SEED],
+    [[typo, c("Fix a typo"), port, c("Change the port"), "git switch -c old HEAD~2", clash[1], c("Another way"), "git cherry-pick main~1 main"], "git reset", "Forgets the commit that stopped. The cherry-pick still waits.", SEED],
     [merged, "git reset --hard", "Throws away your changes in 1 file. Gives up the merge.", SEED],
     [[...merged, "git add ."], 'git commit -m "Join"', "Joins fix into main with a merge commit.", SEED],
     [[...picked, "git add ."], "git cherry-pick --continue", "Copies 1 commit onto main.", SEED],
@@ -153,6 +154,20 @@ test("describe names branches and commits the way the learner typed them", () =>
   [[typo, c("Fix a typo"), port], "git commit -a --amend --no-edit", "Replaces the last commit on main with a new one."],
   [[note], "git pull upstream main", "Brings 1 new commit. Moves main forward to upstream/main."],
   [[typo, c("Fix a typo"), port, c("Change the port")], "git revert HEAD HEAD~1", "Makes 2 new commits on main."],
+]));
+
+test("describe says the main thing a command does, and names what else it moves", () => says([
+  ...["git reset HEAD~1", "git reset --soft HEAD~1"].map((line) => [[typo, c("Fix a typo"), "git switch --detach"], line, "Takes 1 commit off HEAD. Your files stay as they are."]),
+  [[typo, c("Fix a typo"), "git switch --detach"], "git reset --hard HEAD~1", "Takes 1 commit off HEAD. Your files go back too."],
+  [[typo, c("Fix a typo"), "git switch --detach HEAD~1"], "git reset --hard main", "Moves HEAD to commit <id>."],
+  [[...LEFT, "git switch fix"], "git checkout main -- README.md", "Changes 1 file in your folder. Stages 1 file."],
+  [LEFT, "git merge --squash fix", "Changes 1 file in your folder. Stages 1 file."],
+  [[...clash, "git merge fix", { type: "edit", path: "README.md", text: world(clash).repos.laptop.work.files["README.md"] }], "git checkout fix -- README.md", "Changes 1 file in your folder. Marks 1 file as solved."],
+  [[typo, "git stash", typo, c("Fix a typo")], "git stash apply", "Changes nothing. It only shows information."],
+  [[...LEFT, "git switch fix", "git push -u origin fix"], "git push origin --delete fix", "Deletes the branch fix on you/lumen."],
+  [[...LEFT, "git switch fix", "git push -u origin fix", "gh pr create --fill"], "git push origin --delete fix", "Deletes the branch fix on you/lumen. That closes pull request #1."],
+  [[...LEFT, "git switch fix", "git push -u origin fix", "gh pr create --fill"], "gh pr close 1", "Closes pull request #1."],
+  [["git remote remove upstream", "git remote add upstream https://github.com/lumen-dev/lumen.git"], "git fetch upstream", "Makes your label upstream/main."],
 ]));
 
 test("describe says in plain words why a command stops", () => says([
@@ -192,7 +207,7 @@ const TRIES = (b) => ["mkdir web", "rm notes.txt", "rm -r app", "touch notes.txt
   "git remote add mira https://github.com/mira/lumen.git", "git remote remove upstream", "git remote rename origin mine", "git branch -u upstream/main", "git branch --unset-upstream", "git branch -m renamed", "git branch b1",
   `git push -u origin ${b}`, `git push origin ${b}`, "git push --force", "git push --force-with-lease", `git push origin --delete ${b}`, "git stash", "git stash pop", "git stash apply", "git stash drop",
   ...["merge", "rebase", "cherry-pick", "revert"].flatMap((k) => ["--quit", "--abort", "--continue"].map((o) => `git ${k} ${o}`)), "git rebase --skip", "git cherry-pick --skip",
-  "git reset", "git reset --hard", "git reset --soft HEAD~1", "git reset HEAD~1", "git reset --hard HEAD~1", "git restore .", "git restore --staged .", "git restore --source HEAD~1 notes.txt", "git checkout -- .", "git switch main", "git switch -", "git switch -c topic", "git switch --detach",
+  "git reset", "git reset --hard", "git reset --soft HEAD~1", "git reset HEAD~1", "git reset --hard HEAD~1", "git restore .", "git restore --staged .", "git restore --source HEAD~1 notes.txt", "git checkout -- .", "git checkout main -- .", "git checkout HEAD~1 -- notes.txt", "git switch main", "git switch -", "git switch -c topic", "git switch --detach",
   "git add .", 'git commit -m "x"', 'git commit -am "x"', "git commit --amend --no-edit", 'git commit --allow-empty -m "e"', "git revert HEAD", "git revert HEAD~1 HEAD~2", "git cherry-pick upstream/main",
   "git merge upstream/main", "git merge --squash upstream/main", "git merge --no-ff upstream/main", "git rebase upstream/main", "git fetch", "git fetch --prune", "git fetch --all", "git pull", "git pull upstream main", "git pull --rebase upstream main",
   "gh repo sync you/lumen", "gh pr create --fill", "gh pr merge 1 --merge", "gh pr close 1", 'git add . && git commit -m "x"', 'git commit -am "x" && git push', "git fetch upstream && git rebase upstream/main", "git status; mkdir web"];
@@ -227,6 +242,11 @@ test("describe tells the truth in random states", () => {
         if (res.code !== 0 && !res.err.startsWith("sim.")) assert.match(says, /would stop: |would refuse|Stops at a conflict/, at);
         if (changed && res.code !== 0 && !/Stops at a conflict/.test(says) && noOp(copy) !== noOp(w)) { part++; assert.doesNotMatch(says, /^\S+( shell)? would /, at); }
         assert.doesNotMatch(says, /would stop: (git|gh|ls|help) /, at); // a reason, not advice
+        assert.equal(says, says.trim(), at);
+        if (/^git reset/.test(line)) assert.doesNotMatch(says, /Switches to/, at);
+        if (/^git checkout .*-- |--squash/.test(line) && res.code === 0 && JSON.stringify(now.work.files) !== JSON.stringify(laptop.work.files)) assert.match(says, /in your folder|Throws away/, at);
+        for (const [, verb, label] of says.matchAll(/(Makes|Moves|Removes) your label (\S+)\./g)) assert.deepEqual([!!laptop.refs[`refs/remotes/${label}`], !!now.refs[`refs/remotes/${label}`]], [verb !== "Makes", verb !== "Removes"], at);
+        if (/goes back to how it was/.test(says)) assert.equal(headId(now), laptop.work.op.orig ?? laptop.work.op.seq?.orig ?? headId(laptop), at); // one pick alone never moved the branch
         assert.doesNotMatch(says, /undefined|null|\[object|:\.|\.\.|Changes what git/, at);
         const to = /[Ss]witches to (?!commit)(\S+)\./.exec(says)?.[1];
         if (to && to !== "it") assert.equal(now.head, `refs/heads/${to}`, at);

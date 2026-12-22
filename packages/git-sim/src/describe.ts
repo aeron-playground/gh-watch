@@ -33,7 +33,10 @@ function did(was: World, w: World, words: string[], r: Result): string {
   if (place) return place.how === "fork" ? `Makes your fork ${place.repo} on GitHub.` : `Copies ${slugOf(b!.remotes!.origin)} to your laptop in the folder lumen.`;
   const pr = ev("pr")[0], it = pr && w.github.prs.find((p) => p.number === pr.number);
   if (it && pr.change === "opened") return `Opens pull request #${pr.number} from ${it.head.repo.split("/")[0]}:${it.head.branch} into ${it.base.branch}.`;
-  if (it && /^(merg|clos)ed$/.test(pr.change)) return `${pr.change === "merged" ? "Merges" : "Closes"} pull request #${pr.number}.`;
+  if (it && /^(merg|clos)ed$/.test(pr.change)) {
+    const does = `${pr.change === "merged" ? "Merges" : "Closes"} pull request #${pr.number}.`;
+    return sub === "pr" ? does : `${did(was, w, words, { ...r, events: r.events.filter((e) => e !== pr) })} That ${does.toLowerCase()}`; // a push can do it too
+  }
   const over = ev("ref").find((e) => e.repo !== LAPTOP && e.from && e.to && !isAncestor(w.objects, e.from, e.to));
   if (over) return `Replaces ${shortLabel(over.name)} on ${over.repo} with ${words[0] === "git" ? "your" : "the original's"} version.`;
   const sent = ev("transfer"), t = sent[0], k = sent.reduce((s, x) => s + x.ids.length, 0);
@@ -51,7 +54,7 @@ function did(was: World, w: World, words: string[], r: Result): string {
   const lost = /^(reset|restore|checkout)$/.test(sub) ? changed.filter((p) => { const id = own(head, p), had = own(work.files, p); return had !== undefined && (!id || blobText(w.objects, id) !== had); }) : [];
 
   const main = (): string => {
-    if (words[2] === "--abort") return `Gives up the ${sub}. Everything goes back to how it was before.`;
+    if (words[2] === "--abort") return `Gives up the ${sub}.${r.lines.length ? "" : " Your branch goes back to how it was."}`; // it prints only when you moved the branch yourself
     if (words[2] === "--skip") return "Leaves this commit out and goes on.";
     const stash = ev("stash")[0];
     if (stash) return stash.dir === "save" ? "Puts your changes aside in the stash." : "Brings your changes back from the stash.";
@@ -76,8 +79,8 @@ function did(was: World, w: World, words: string[], r: Result): string {
     const refs = ev("ref").filter((e) => e.name.startsWith("refs/heads/")), gone = refs.find((e) => !e.to), fresh = refs.find((e) => !e.from);
     if (gone && refs[1] && gone.repo === LAPTOP) return `Renames the branch ${shortLabel(gone.name)} to ${shortLabel(refs.find((e) => e.to)!.name)}.`;
     const to = ev("head").find((e) => e.repo === LAPTOP)?.to;
-    if (to) return to === fresh?.name ? `Makes the branch ${shortLabel(to)} and switches to it.` : `Switches to ${to.startsWith("refs/") ? shortLabel(to) : `commit ${short(w.objects, to)}`}.`;
-    const ref = refs[0];
+    if (to && sub !== "reset") return to === fresh?.name ? `Makes the branch ${shortLabel(to)} and switches to it.` : `Switches to ${to.startsWith("refs/") ? shortLabel(to) : `commit ${short(w.objects, to)}`}.`;
+    const ref = refs[0] ?? (to && { repo: LAPTOP, name: here, from: headId(a), to }); // a reset on no branch moves HEAD itself
     if (ref) {
       const name = shortLabel(ref.name) + (ref.repo === LAPTOP ? "" : ` on ${ref.repo}`), off = ref.to && ref.from && between(w.objects, ref.to, ref.from).length;
       if (sub === "reset" && off && isAncestor(w.objects, ref.to!, ref.from!)) return `Takes ${n(off, "commit")} off ${name}.${lost.length ? "" : changed.length ? " Your files go back too." : STAY}`;
@@ -90,20 +93,18 @@ function did(was: World, w: World, words: string[], r: Result): string {
     const op = ev("op").at(-1), kind = op?.kind ?? (!work.op && b.work!.op?.kind);
     if (kind) return `${OP[op?.state ?? "start"]} the ${kind}.${op?.state === "quit" ? STAY : ""}`;
     const label = ev("ref")[0];
-    if (label) return brings ? "" : `${label.to ? "Moves" : "Removes"} your label ${shortLabel(label.name)}.`;
+    if (label) return brings ? "" : `${!label.to ? "Removes" : label.from ? "Moves" : "Makes"} your label ${shortLabel(label.name)}.`;
     if (lost.length) return "";
     const solved = Object.keys(work.index).filter((p) => { const e = own(b.work!.index, p); return !work.index[p].id && (!e || e.id); }).length;
-    if (solved) return `Marks ${n(solved, "file")} as solved.`;
     const staged = paths(r, "staged").length, unstaged = paths(r, "unstaged").length;
-    if (staged) return `Stages ${n(staged, "file")}.`;
-    if (unstaged) return `Unstages ${n(unstaged, "file")}.`;
-    if (changed.length) {
-      const verb = changed.every((p) => own(now, p) === undefined) ? "Deletes" : changed.some((p) => own(work.files, p) !== undefined) ? "Changes" : words[0] === "git" ? "Brings back" : "Makes";
-      return `${verb} ${n(changed.length, "file")} in your folder.`;
-    }
+    const verb = changed.every((p) => own(now, p) === undefined) ? "Deletes" : changed.some((p) => own(work.files, p) !== undefined) ? "Changes" : words[0] === "git" ? "Brings back" : "Makes";
+    const list = solved ? `Marks ${n(solved, "file")} as solved.` : staged ? `Stages ${n(staged, "file")}.` : unstaged ? `Unstages ${n(unstaged, "file")}.` : "";
+    if (changed.length) return `${verb} ${n(changed.length, "file")} in your folder. ${list}`.trim();
+    if (list) return list;
     const dir = b.work!.dirs.find((d) => !work.dirs.includes(d));
     if (words[0] === "rm") return `Deletes the folder ${words.at(-1)}.`;
-    return dir ? `Makes the folder ${dir}.` : r.code ? "" : "Changes what git remembers here."; // a stop inside a stopped command only moves git's own list
+    if (dir) return `Makes the folder ${dir}.`;
+    return r.code || !b.work!.op ? "" : `Forgets the commit that stopped. The ${b.work!.op.kind} still waits.`; // a stop inside a stopped command only moves git's own list
   };
   const then = main(); // the row on the page is short, so the news that matters most comes first
   return [lost.length ? `Throws away your changes in ${n(lost.length, "file")}.` : "", then && brings ? `${brings}.` : from, then].filter(Boolean).join(" ");
@@ -151,11 +152,11 @@ export function describe(w: World, line: string): string | null {
       if (/unknown(-command)?$/.test(r.err!) || (options.length && !options.includes(line.slice(start)))) return null;
     }
     if (r.err?.startsWith("sim.")) return why(copy, part, r); // a limit undoes the whole line
-    // An event is a change, apart from these two. Comparing everything is slow, so it is only for the rest.
-    const same = r.events.every((e) => e.type === "rejected" || e.type === "clear") && text(was) === text(copy);
+    // An event is a change, apart from these. Comparing everything is slow, so it is only for the rest.
+    const same = r.events.every((e) => /^(rejected|clear|stash)$/.test(e.type)) && text(was) === text(copy);
     if (!same && !r.events.some((e) => e.type === "conflict")) said.add(did(was, copy, words, r));
     if (!ok) said.add(why(copy, part, r)); else if (same) said.add(nothing(copy, words, r));
   }
-  const news = [...said].filter((s) => !s.startsWith("Changes nothing"));
+  const news = [...said].filter((s) => s && !s.startsWith("Changes nothing"));
   return news.length ? news.join(" ") : [...said][0];
 }
