@@ -2,10 +2,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { conflictBlocks, pickSide } from "@gh-watch/git-sim/start";
 import { CONFLICTS } from "../src/learn/lessons/conflicts.ts";
+import { committed, head, joined, laptop, own, stateOf, tidy, within, working } from "../src/learn/lessons/checks.ts";
+import { newest } from "../src/learn/lessons/needs.ts";
 import { keepAction } from "../src/learn/conflict.ts";
-import { named, next, now, offPath, ownInputs, play, put, stepOf } from "../src/learn/runner.ts";
+import { named, next, now, offPath, ownInputs, play, put, restart, stepOf } from "../src/learn/runner.ts";
 import { prCard } from "../src/learn/html.ts";
-import { afterText, everyLesson, neverStuck, nth as find, showMe, wrongTurn } from "./helpers/lesson.mjs";
+import { afterText, everyLesson, neverStuck, nth as find, oldCopies, showMe, wrongTurn } from "./helpers/lesson.mjs";
 import { visibleText } from "./dist.mjs";
 
 const README = "README.md", nth = (id) => find(CONFLICTS, id);
@@ -90,6 +92,7 @@ test("git itself refuses to leave a conflict by switching", () => {
   }
 });
 
+const MINE_FAST = "It starts in half a second, I timed it.";
 const TORN = ["git add README.md", "git rebase --continue"], fixed = write((t) => pickSide(t, "theirs"));
 for (const turn of [
   ["open", ["git switch main"], /git switch quick-start|switch/],
@@ -134,10 +137,102 @@ test("every text fills in the branch's name", () => {
   }
 });
 
+oldCopies(CONFLICTS, "continue");
+
+const without = (...marks) => write((t) => t.split("\n").filter((l) => !marks.some((m) => l.startsWith(m))).join("\n"));
+test("a file that was added with its markers and then fixed must be added again", () => {
+  for (const [id, words] of [["choose", MINE_FAST], ["write", "npm installs it, in one tiny line."]]) {
+    const p = play(CONFLICTS, nth(id));
+    put(p, "git add README.md");
+    assert.match(offPath(p) ?? "", /^$/, "the card still asks for the words");
+    put(p, write((t) => { const [{ from, to }] = conflictBlocks(t), lines = t.split("\n"); lines.splice(from, to - from + 1, words); return lines.join("\n"); })(now(p)));
+    assert.equal(stateOf(now(p), README), "MM");
+    assert.equal(next(p), "ok");
+    assert.deepEqual([p.won, p.already], [null, false], "git still has the copy with the markers");
+    put(p, "git add README.md");
+    assert.notEqual(p.won, null);
+    for (let i = p.step; i < 15; i++) { assert.equal(next(p), "ok"); if (p.won === null) showMe(p); if (stepOf(p).chapter === 2 || id === "write") assert.ok(working(now(p), README).includes(words), stepOf(p).id); }
+  }
+});
+
+test("words that change after git add are added again by Show me", () => {
+  for (const id of ["continue", "save"]) {
+    const p = play(CONFLICTS, nth(id) - 1);
+    showMe(p);
+    put(p, write((t) => `${t}One more line.\n`)(now(p)));
+    assert.equal(next(p), "ok", id);
+    showMe(p);
+    assert.notEqual(p.won, null, id);
+    assert.match(committed(now(p), README), /One more line/);
+  }
+});
+
+test("a marker line that stays behind is named", () => {
+  for (const id of ["choose", "write"]) for (const gone of [["<<<<<<<", "======="], ["<<<<<<<", ">>>>>>>"], ["=======", ">>>>>>>"], ["======="], [">>>>>>>"], ["<<<<<<<"]]) {
+    const p = play(CONFLICTS, nth(id));
+    put(p, without(...gone)(now(p)));
+    assert.equal(p.won, null);
+    assert.match(offPath(p) ?? "", /marker line is still in <code>README\.md<\/code>.*<b>Edit<\/b>/, `${id} without ${gone}`);
+    put(p, without("<<<<<<<", "=======", ">>>>>>>")(now(p)));
+    assert.notEqual(p.won, null, `${id}: ${offPath(p)}`);
+  }
+});
+
+const GONE = /^Your own commit is gone/, REBASED = /^You used a rebase again/, LEFT = /^The merge is stopped, but your folder has changes .*git reset --hard/;
+for (const turn of [
+  ["merge", ["git switch main", "git pull upstream main"], /^You are not on your own branch now/],
+  ["merge", ["git checkout upstream/main"], /^You are standing on a commit/],
+  ["merge", ["git reset --hard upstream/main"], GONE],
+  ["merge", ["git rebase upstream/main", "git rebase --skip"], GONE],
+  ["merge", ["git rebase upstream/main"], REBASED],
+  ["merge", ["rm README.md"], /^<code>README\.md<\/code> is gone/],
+  ["merge", ["git reset --soft HEAD~1"], GONE],
+  ["merge", ["echo more >> README.md"], /not in a commit.*merge/],
+  ["once-more", ["git switch main", "git pull upstream main"], /^You are not on your own branch now/],
+  ["once-more", ["git reset --hard upstream/main"], GONE],
+  ["abort", ["git reset --hard HEAD~1"], GONE],
+  ["abort", ["git reset"], LEFT],
+  ["write", ["git reset --hard HEAD~1"], GONE],
+  ["write", ["git reset"], LEFT],
+  ["write", ["rm README.md"], /^<code>README\.md<\/code> is gone/],
+  ["write", ["git merge --abort"], /everything is back/],
+  ["add-2", ["git reset --hard HEAD~1"], GONE],
+  ["add-2", ["rm README.md"], /^<code>README\.md<\/code> is gone/],
+  ["save", ["git reset"], LEFT],
+  ["choose", ["rm README.md"], /^<code>README\.md<\/code> is gone/],
+]) wrongTurn(CONFLICTS, turn);
+
 // What a lost, curious or careless learner might send at any time.
 const ANY = ["git status", "git diff", "git log --oneline", "git add README.md", "git add .", "git rebase --continue", "git rebase --abort", "git rebase --skip", "git merge --abort", "git merge --continue",
   "git commit --no-edit", 'git commit -am "Something"', 'git commit --amend -m "Other"', "git rebase upstream/main", "git merge upstream/main", "git merge -X ours upstream/main", "git fetch upstream", "git pull", "git pull --rebase", "git pull upstream main",
-  "git push", "git push --force-with-lease", "git push --force", "git checkout --ours README.md", "git checkout --theirs README.md", "git restore README.md", "git restore --staged README.md", "git reset --hard", "git reset --hard HEAD~1", "git reset HEAD~1",
+  "git push", "git push --force-with-lease", "git push --force", "git checkout --ours README.md", "git checkout --theirs README.md", "git restore README.md", "git restore --staged README.md", "git reset", "git reset --hard", "git reset --hard HEAD~1", "git reset HEAD~1", "git reset --soft HEAD~1", "git reset --hard upstream/main", "git checkout upstream/main",
   "git reset --hard origin/{branch}", "git switch main", "git switch {branch}", "git switch -c other", "git switch --detach", "git branch -D {branch}", "git stash", "git stash pop", "git cherry-pick upstream/main", "git revert --no-edit HEAD",
   "gh pr close 1", "gh pr create --fill", "rm README.md", "cd ~", "cd lumen", "echo more >> README.md", "touch notes.txt", "git remote remove upstream", "git push origin --delete {branch}", "nonsense"];
+const TURNS = ANY.filter((l) => /git (reset|switch|merge|rebase|commit|stash|pull|add|revert|cherry)|^rm|^echo/.test(l) || l === "git checkout upstream/main");
+
+// What must be so when the card says a sentence.
+const kind = (n) => laptop(n)?.op?.kind, onTop = (n) => within(n, newest(n), head(n)), onOwn = (n) => laptop(n)?.head.branch === n.branch && n.branch !== "main";
+const TRUE = [
+  [/used a rebase again/, (n) => kind(n) === "rebase" || (onOwn(n) && onTop(n) && own(n).length > 0 && !joined(n))],
+  [/used a merge/, (n) => kind(n) === "merge" || joined(n)],
+  [/everything is back to how it was/, (n) => !kind(n) && tidy(n) && onOwn(n) && own(n).length > 0 && !onTop(n)],
+  [/own commit is gone/, (n) => own(n).length === 0],
+  [/not on your own branch/, (n) => !onOwn(n)],
+  [/standing on a commit/, (n) => !laptop(n).head.branch],
+  [/not in a commit|changes that are not/, (n) => !tidy(n)],
+  [/README\.md<\/code> is gone/, (n) => working(n, README) === undefined],
+  [/marker lines? (again|is still)|has marker lines/, (n) => /^(<{7}|={7}|>{7})/m.test(working(n, README))],
+  [/saved in a commit now/, (n) => /^(<{7}|={7}|>{7})/m.test(committed(n, README))],
+  [/middle of something/, (n) => !!kind(n)],
+  [/finished the merge already/, (n) => joined(n)],
+];
+for (const [i, s] of CONFLICTS.steps.entries()) test(`what the card says at ${s.id} is so, after any two commands`, () => {
+  const begin = play(CONFLICTS, i), check = (p, lines) => { const say = offPath(p); if (say) for (const [words, so] of TRUE) if (words.test(say)) assert.ok(so(now(p)), `${lines.join(" && ")}: ${say}`); };
+  for (const a of TURNS) for (const b of [null, ...TURNS]) {
+    restart(begin);
+    for (const l of [a, b]) if (l) put(begin, named(l, "quick-start"));
+    check(begin, [a, b]);
+  }
+});
+
 neverStuck(CONFLICTS, ANY, ["# Lumen\n", "<<<<<<< HEAD\na\n=======\nb\n>>>>>>> x\n", "=======\n", "", null]);

@@ -16,7 +16,7 @@ const jonas = (message: string, text: string): Action => ({ type: "push", by: "j
 const doing = (n: Now): string | undefined => laptop(n)?.op?.kind;
 const has = (text: string | undefined, ...lines: string[]): boolean => lines.every((l) => text?.split("\n").includes(l));
 const marked = (text: string | undefined): boolean => /^(<{7}|={7}|>{7})( |$)/m.test(text ?? "");
-const asks: Check = (n) => /U|AA/.test(stateOf(n, README)); // git waits for an answer about the file
+const taken: Check = (n) => /^[^U?] $/.test(stateOf(n, README)); // git has the file as it is in the folder now
 const answered: Check = (n) => working(n, README) !== undefined && !marked(working(n, README));
 const onTop: Check = (n) => within(n, newest(n), head(n));
 
@@ -25,20 +25,26 @@ const NOT_MERGED = need((n) => myPr(n)?.state !== "merged", "Your pull request i
 const WORDS = need((n) => has(committed(n, README), MINE.fast, MINE.install), "The two lines you changed in <code>README.md</code> are not in your last commit any more. This lesson needs them.");
 const NPM = need((n) => has(working(n, README), MINE.install), "Your line about npm is gone from <code>README.md</code>. The next chapter needs it, so only change the line with the conflict.");
 const NO_MERGE = need((n) => doing(n) !== "merge" && !joined(n), "You used a merge. That works too, and it comes in the last chapter. Here we practice a rebase.");
-const REBASING = need((n) => doing(n) === "rebase" || onTop(n), "The rebase is stopped, and everything is back to how it was. Type <code>git rebase upstream/main</code> to begin it again.");
+const stopped = (what: string) => (n: Now): string => `The ${what} is stopped, ` + (tidy(n) ? `and everything is back to how it was. Type <code>git ${what} upstream/main</code> to begin it again.`
+  : "but your folder has changes that are not in a commit. Type <code>git reset --hard</code> to throw them away.");
+const REBASING = need((n) => doing(n) === "rebase" || onTop(n), stopped("rebase"));
 const KEPT = need((n) => doing(n) === "rebase" || own(n).length > 0, "Your own commit is gone from this branch. <code>--skip</code> or a reset does that. <b>Restart this step</b> brings it back.");
 const NOT_SAVED = need((n) => !marked(committed(n, README)), "The marker lines are saved in a commit now. Git does not check that. Press <b>Restart this step</b> to try again.");
+const HERE = need((n) => working(n, README) !== undefined, "<code>README.md</code> is gone from your folder. Press <b>Restart this step</b> to get it back.");
+const WHOLE = need((n) => !marked(working(n, README)) || conflictBlocks(working(n, README)!).length > 0, "A marker line is still in <code>README.md</code>, without the others. Press <b>Edit</b> and take it out.");
 const ANSWERED = need(answered, "<code>README.md</code> has marker lines again. Take them out with a button or with <b>Edit</b>.");
 const NO_REBASE = need((n) => doing(n) !== "rebase" && (joined(n) || !onTop(n)), "You used a rebase again. That works too, but here we practice a merge.");
 const NOT_YET = need((n) => doing(n) === "merge" || !joined(n), "You finished the merge already. That is fine, but this step shows how to stop one.");
-const MERGING = need((n) => doing(n) === "merge" || joined(n), "The merge is stopped, and everything is back to how it was. Type <code>git merge upstream/main</code> to begin it again.");
+const MERGING = need((n) => doing(n) === "merge" || joined(n), stopped("merge"));
+const SWEPT = need((n) => MERGING.ok(n) || tidy(n), stopped("merge"));
+const CLEAN = need((n) => doing(n) === "merge" || tidy(n), "You have a change that is not in a commit. Git can refuse to merge then. Save it in a commit first, or undo it.");
 const JOINED = need((n) => joined(n) && onTop(n), "The merge commit is gone from your branch. This step needs it.");
 
 const PROJECT = [CLONED, INSIDE, UPSTREAM, MAIN_CLEAN, OTHERS, NOT_MERGED];
 const CALM_BRANCH = [...PROJECT, CALM, ATTACHED, BRANCH, FOLLOWS];
 const SHARED = [...CALM_BRANCH, PR_OPEN];
-const IN_REBASE = [...PROJECT, NO_MERGE, unless("rebase", ATTACHED), unless("rebase", BRANCH), PR_OPEN, NEWS, REBASING, KEPT, NOT_SAVED, NPM];
-const IN_MERGE = [...PROJECT, NO_REBASE, ATTACHED, BRANCH, FOLLOWS, PR_OPEN, NEWS, NOT_SAVED];
+const IN_REBASE = [...PROJECT, NO_MERGE, unless("rebase", ATTACHED), unless("rebase", BRANCH), PR_OPEN, NEWS, KEPT, REBASING, NOT_SAVED, HERE, NPM];
+const IN_MERGE = [...PROJECT, unless("rebase", ATTACHED), unless("rebase", BRANCH), KEPT, NO_REBASE, FOLLOWS, PR_OPEN, NEWS, NOT_SAVED, HERE];
 
 const CURRENT = "ref:laptop:{branch}";
 const NEWS_DRAG = { say: "Or drag the blue <b>lumen-dev/lumen</b> block down to your laptop.", what: "repo:original", onto: "place:laptop" };
@@ -52,6 +58,7 @@ const answer = (n: Now, change: (text: string) => string): Action[] => {
   const text = working(n, README) ?? "";
   return conflictBlocks(text).length ? [{ type: "edit", path: README, text: change(text) }] : [];
 };
+const addAgain = (n: Now): string[] => (taken(n) ? [] : ["git add README.md"]); // for words that changed after git add
 
 export const CONFLICTS: Lesson = {
   id: "conflicts",
@@ -107,14 +114,14 @@ export const CONFLICTS: Lesson = {
       id: "choose", chapter: 2, title: "Choose the words",
       text: "Look at <code>README.md</code>. Git wrote both answers into it, between three marker lines. The top one is from Jonas. The bottom one is yours, because a rebase puts your commit on top of his. Press a button to keep one, or both.",
       fix: (n) => answer(n, (text) => pickSide(text, "theirs")),
-      needs: IN_REBASE, goal: answered,
+      needs: [...IN_REBASE, WHOLE], goal: answered,
       after: "The marker lines are gone, and the file reads like a normal file again. You decide what is right. Git never does.",
     },
     {
       id: "add", chapter: 2, title: "Tell git it is fixed",
       text: "Git does not read your words. It waits until you say that the file is fixed. You say it with <code>git add</code>.",
       command: "git add README.md", parts: ADD, drag: ADD_DRAG,
-      needs: [...IN_REBASE, ANSWERED], goal: (n) => !asks(n),
+      needs: [...IN_REBASE, ANSWERED], goal: taken,
       after: "The file is not in conflict any more. Git has no open questions now.",
     },
     {
@@ -122,9 +129,9 @@ export const CONFLICTS: Lesson = {
       text: "The rebase is still waiting. Tell it to go on. It saves your commit in its new place.",
       command: "git rebase --continue",
       parts: [["git rebase", "the rebase that stopped"], ["--continue", "go on, my files are fixed"]],
-      drag: { say: "Or drag the staged file onto the dashed circle.", what: `staged:${README}`, onto: "next" },
+      drag: { say: "Or drag the staged file onto the dashed circle.", what: `staged:${README}`, onto: "next" }, fix: addAgain,
       needs: [...IN_REBASE, ANSWERED], goal: (n) => !doing(n) && onTop(n) && own(n).length > 0,
-      after: "Your commit sits on top of the one from Jonas now, with a new id. The faded dot is the old copy. On your own computer, git first shows your message in an editor. Save it and close it.",
+      after: (n) => `Your commit sits on top of the one from Jonas now, with a new id. ${synced(n) ? "" : "Your fork still has the old copy. It is the dot with the green label <code>origin/{branch}</code>. "}On your own computer, git first shows your message in an editor. Save it and close it.`,
     },
     {
       id: "force", chapter: 2, title: "Update your pull request",
@@ -132,7 +139,7 @@ export const CONFLICTS: Lesson = {
       command: "git push --force-with-lease",
       parts: [["git push", "send my commits to GitHub"], ["--force-with-lease", "replace what is there, but only if nobody else changed it"]],
       drag: { say: "Or drag the <b>{branch}</b> label up to your fork.", what: CURRENT, onto: "place:fork" },
-      needs: [...SHARED, NO_MERGE, NEWS, REBASING, KEPT, NOT_SAVED, NPM], goal: synced,
+      needs: [...SHARED, NO_MERGE, NEWS, KEPT, REBASING, NOT_SAVED, NPM], goal: synced,
       after: "Look at your PR: the <b>Conflicts</b> mark is gone. Mira can merge it now.",
     },
     {
@@ -149,7 +156,7 @@ export const CONFLICTS: Lesson = {
       command: "git merge upstream/main",
       parts: [["git merge", "bring another line of work into my branch"], ["upstream/main", "the newest version of the original"]],
       drag: MERGE_DRAG,
-      needs: [...IN_MERGE, unless("merge", TIDY), NPM], goal: (n) => doing(n) === "merge" || joined(n),
+      needs: [...IN_MERGE, CLEAN, NPM], goal: (n) => doing(n) === "merge" || joined(n),
       after: "The same markers, but the sides have changed places. In a merge your words are at the <b>top</b>. You stand on your own branch, and the work of Jonas comes in.",
     },
     {
@@ -157,7 +164,7 @@ export const CONFLICTS: Lesson = {
       text: "Maybe this is a bad moment. You can always walk away from a conflict. <code>--abort</code> puts everything back to how it was.",
       command: "git merge --abort",
       parts: [["git merge", "the merge that stopped"], ["--abort", "forget it, and put everything back"]],
-      needs: [...IN_MERGE, NOT_YET], goal: (n) => !doing(n) && synced(n) && tidy(n),
+      needs: [...IN_MERGE, NOT_YET, SWEPT], goal: (n) => !doing(n) && synced(n) && tidy(n),
       after: "The markers are gone, and your commit is untouched. <code>git rebase --abort</code> does the same for a rebase. So you can always try, and go back.",
     },
     {
@@ -166,21 +173,21 @@ export const CONFLICTS: Lesson = {
       command: "git merge upstream/main",
       parts: [["git merge", "bring another line of work into my branch"], ["upstream/main", "the newest version of the original"]],
       drag: MERGE_DRAG,
-      needs: [...IN_MERGE, unless("merge", TIDY), NPM], goal: (n) => doing(n) === "merge" || joined(n),
+      needs: [...IN_MERGE, CLEAN, NPM], goal: (n) => doing(n) === "merge" || joined(n),
       after: "The same question is back. Now answer it with your own words.",
     },
     {
       id: "write", chapter: 3, title: "Write it yourself",
       text: `You say that it uses npm. Jonas says that the command is short. Both are right. Press <b>Edit</b> above the file. Take out the three marker lines, and write one line that says both, like: <b>${ANSWER}</b>`,
       fix: (n) => answer(n, (text) => pickSide(text, "ours").replace(MINE.install, ANSWER)),
-      needs: [...IN_MERGE, MERGING], goal: answered,
+      needs: [...IN_MERGE, MERGING, WHOLE], goal: answered,
       after: "The best answer is often a new line that neither of you wrote. Just leave no marker lines behind, because git does not check that.",
     },
     {
       id: "add-2", chapter: 3, title: "Tell git it is fixed",
       text: "You know this one. Say that the file is ready.",
       command: "git add README.md", parts: ADD, drag: ADD_DRAG,
-      needs: [...IN_MERGE, MERGING, ANSWERED], goal: (n) => !asks(n),
+      needs: [...IN_MERGE, MERGING, ANSWERED], goal: taken,
       after: "No open questions. The merge can be saved now.",
     },
     {
@@ -188,7 +195,7 @@ export const CONFLICTS: Lesson = {
       text: "A merge ends with a commit. Git has a message ready for it, so take that one.",
       command: "git commit --no-edit",
       parts: [["git commit", "save the staged changes in the history"], ["--no-edit", "take the message that git has ready"]],
-      drag: { say: "Or drag the staged file onto the dashed circle.", what: `staged:${README}`, onto: "next" },
+      drag: { say: "Or drag the staged file onto the dashed circle.", what: `staged:${README}`, onto: "next" }, fix: addAgain,
       needs: [...IN_MERGE, MERGING, ANSWERED], goal: (n) => !doing(n) && joined(n) && onTop(n),
       after: "Two lines meet in the new dot: one from you, and one from Jonas. Your own commit still has the same id, because nothing was copied.",
     },
