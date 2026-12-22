@@ -2,9 +2,11 @@
 import { createArrow } from "./arrow.ts";
 import type { Board } from "./board.ts";
 import { menuFor } from "./choices.ts";
+import { keepAction } from "./conflict.ts";
 import { createDrag, spotOf } from "./drag.ts";
 import { createEffects } from "./effects.ts";
 import type { Now, Step } from "./lesson.ts";
+import type { Action } from "@gh-watch/git-sim/start";
 import { createMenu } from "./menu.ts";
 import { dropCommand } from "./moves.ts";
 import { named } from "./runner.ts";
@@ -13,7 +15,7 @@ import { createTips } from "./tips.ts";
 
 export interface Extras {
   before(c: Change): () => void; // closes what is open, looks at the old picture, and gives back the show for the new one
-  touch(el: HTMLElement): void; // a press on something of the board: its menu, or else its tooltip
+  touch(el: HTMLElement): void; // a press on something of the board: what it does, its menu, or else its tooltip
   finale(): void;
 }
 interface Page {
@@ -21,6 +23,8 @@ interface Page {
   now(): Now;
   asked(): Step | null; // the step, while it still wants something
   run(line: string): void;
+  act(a: Action): void;
+  file(): string; // the open file
   fill(line: string): void;
 }
 
@@ -57,7 +61,11 @@ export function createExtras(root: HTMLElement, page: Page): Extras {
       const show = effects.before(c);
       return () => { show(); arrow.soon(); };
     },
-    touch(el) { if (!el.dataset.drag || !menu.open(el)) tips.show(el); },
+    touch(el) {
+      const { keep, drag: thing } = el.dataset;
+      if (keep) page.act(keepAction(page.now(), page.file(), keep));
+      else if (!thing || !menu.open(el)) tips.show(el);
+    },
     finale: effects.finale,
   };
 }

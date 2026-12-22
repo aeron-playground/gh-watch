@@ -46,13 +46,13 @@ function commitMenu(n: Now, r: RepoView, id: string): (Choice | false)[] {
 
 function fileMenu(n: Now, r: RepoView, kind: string, path: string): (Choice | false)[] {
   const f = r.files.find((x) => x.path === path);
-  if (!f || !(kind === "staged" ? isStaged(r, f) : waits(r, f))) return [];
+  if (!f || !(kind === "staged" ? isStaged(f) : waits(f))) return [];
   if (kind === "staged") return [
     { say: "Save it as a commit", command: MESSAGE, fill: true },
     { say: "See what changed", command: `git diff --staged ${path}` },
     { say: "Take it out of Staged", command: `git restore --staged ${path}` },
   ];
-  const torn = inConflict(r, f), known = f.x !== "?";
+  const torn = inConflict(f), known = f.x !== "?";
   return [
     !hasMarks(n, path) && { say: "Put it in Staged", command: `git add ${path}` },
     known && { say: "See what changed", command: `git diff ${path}` },

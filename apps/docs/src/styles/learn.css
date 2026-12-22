@@ -204,9 +204,25 @@ h2 { margin: 14px 0 6px; color: var(--muted); font-size: 13px; font-weight: 600;
 .tabs .staged { background: #ffe3cc; color: #8a3c00; }
 .tabs .conflict, .tabs .deleted { background: var(--rose); color: #9c1f18; }
 .file { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.doc { flex: 1 0 58px; max-height: 102px; padding: 9px 11px; border-radius: 12px; background: var(--bg); font: 12px/1.75 var(--mono); overflow: auto; overflow-wrap: anywhere; scrollbar-width: thin; }
+.doc { --pad: 9px; flex: 1 0 58px; max-height: 102px; padding: var(--pad) 11px; border-radius: 12px; background: var(--bg); font: 12px/1.75 var(--mono); overflow: auto; overflow-wrap: anywhere; scrollbar-width: thin; }
 .doc .fresh { margin: 0 -5px; padding: 0 5px; border-radius: 5px; background: #dff3e2; color: #17642a; }
 .doc button { padding: 0 2px; border: 0; border-radius: 4px; background: #fbdcd6; color: #b3261e; font: inherit; text-decoration: underline wavy var(--red) 1px; text-underline-offset: 3px; }
+.side:has(.clash) { max-height: 232px; } /* a conflict takes the free room */
+.side .doc:has(.clash) { flex-basis: 108px; max-height: 176px; scroll-padding-block: 24px; }
+.clash { position: relative; margin: 0 -5px; border-radius: 8px; overflow: clip; }
+.half { padding: 0 5px; transition: opacity 0.15s; }
+.half small { color: var(--muted); font: italic 12px var(--font-sans); }
+.half.top { background: #dcebff; }
+.half.bottom { background: #ffe9d6; }
+.mark { position: sticky; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 1px 3px 1px 5px; background: #e9e9e3; color: var(--muted); }
+.mark.top { top: calc(-1 * var(--pad)); background: #bcd8ff; color: #173f86; }
+.mark.both { position: static; }
+.mark.bottom { bottom: calc(-1 * var(--pad)); background: #ffcfa6; color: #7a3300; }
+.mark span { flex: 0 1 auto; min-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mark small { flex: none; font: 500 11.5px var(--font-sans); }
+.doc .mark button { flex: none; margin-left: auto; padding: 1px 9px; border-radius: 99px; background: #fff; color: var(--ink); font: 600 11.5px/1.5 var(--font-sans); text-decoration: none; }
+.doc .mark button:hover { background: var(--ink); color: #fff; }
+.clash:has(.k-top:is(:hover, :focus-visible)) .half.bottom, .clash:has(.k-bottom:is(:hover, :focus-visible)) .half.top { opacity: 0.35; }
 .zone { min-width: 0; max-height: 132px; padding: 8px; border-radius: 12px; background: var(--bg); overflow: auto; scrollbar-width: none; }
 .zone.staged { border: 1.5px dashed #cbc7b6; background: none; }
 .zone small { display: block; margin-bottom: 6px; color: var(--muted); font-size: 11.5px; font-weight: 500; }
@@ -256,6 +272,7 @@ h2 { margin: 14px 0 6px; color: var(--muted); font-size: 13px; font-weight: 600;
 .fly.chipped { display: grid; place-items: center; border-radius: 8px; box-shadow: none; color: #1b0f09; font: 600 11.5px var(--mono); }
 .ripple { border: 2.5px solid var(--c); }
 .bit { z-index: 80; border-radius: 2px; background: var(--c); }
+.shut { position: fixed; z-index: 40; border-radius: 8px; background: var(--c); transform-origin: top; pointer-events: none; }
 .flash { position: absolute; inset: 0; z-index: 4; background: var(--c); pointer-events: none; }
 .arrow { position: fixed; inset: 0; z-index: 30; width: 100vw; height: 100vh; pointer-events: none; animation: breathe 0.9s ease-in-out 6 alternate; }
 .arrow path { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -285,7 +302,7 @@ h2 { margin: 14px 0 6px; color: var(--muted); font-size: 13px; font-weight: 600;
   .pr { padding: 6px 12px; }
   .tabs { margin-bottom: 4px; }
   .laptop .side { max-height: 130px; }
-  .doc { flex-basis: 50px; max-height: 89px; padding: 6px 10px; line-height: 1.6; }
+  .doc { flex-basis: 50px; max-height: 89px; --pad: 6px; line-height: 1.6; }
   .zone { min-height: 50px; max-height: 116px; padding: 6px 8px; }
   .zone small { margin-bottom: 4px; }
   .who { padding: 8px 12px 8px 10px; }

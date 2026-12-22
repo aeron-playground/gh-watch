@@ -73,6 +73,12 @@ export function createEffects(root: HTMLElement, board: Board): Effects {
     };
   }
 
+  // The conflicts in the open file, and the part of each one that is in view.
+  const clashes = () => all("#laptop .clash").map((el) => {
+    const r = el.getBoundingClientRect(), doc = el.closest(".doc")!.getBoundingClientRect(), top = Math.max(r.top, doc.top);
+    return { text: el.textContent, box: { left: r.left, top, width: r.width, height: Math.max(0, Math.min(r.bottom, doc.bottom) - top) } };
+  });
+
   // A push that is refused: the commits fly up, hit the other place and fall back.
   function rejected(v: View, to: Place): () => void {
     const there = new Set(v.repos.find((r) => r.place === to)?.commits.map((c) => c.id)), lane = root.querySelector(`#${to}`)!;
@@ -102,7 +108,7 @@ export function createEffects(root: HTMLElement, board: Board): Effects {
     };
   }
 
-  function show(e: Event, c: Change, old: { file: ReturnType<typeof chips>; staged: ReturnType<typeof chips>; head?: DOMRect }): () => void {
+  function show(e: Event, c: Change, old: { file: ReturnType<typeof chips>; staged: ReturnType<typeof chips>; head?: DOMRect; torn: ReturnType<typeof clashes> }): () => void {
     const v = c.after, card = () => root.querySelector<HTMLElement>("#original .pr");
     switch (e.type) {
       case "commit": return committed(e.id, placeOf(v, e.repo) ?? "laptop", old.staged);
@@ -130,7 +136,11 @@ export function createEffects(root: HTMLElement, board: Board): Effects {
         const all = e.paths.map((p) => glide(root.querySelector(nameOf(`file:${p}`)), old.staged.get(p)?.box));
         return () => all.forEach((go) => go());
       }
-      case "files": return () => { for (const line of all("#laptop .doc .fresh").slice(0, 20)) animate(line, [{ opacity: 0.2 }, { opacity: 1 }], { duration: 500 }); };
+      case "files": {
+        const left = all("#laptop .clash"), solved = left.length < old.torn.length ? old.torn.find((x, i) => x.text !== left[i]?.textContent) : undefined;
+        if (solved) return () => { const el = extra("shut", solved.box, "#ffcfa6"); animate(el, [{ scale: "1 1", opacity: 0.9 }, { scale: "1 0", opacity: 0.4 }], { duration: 300 }, () => el.remove()); };
+        return () => { for (const line of all("#laptop .doc .fresh").slice(0, 20)) animate(line, [{ opacity: 0.2 }, { opacity: 1 }], { duration: 500 }); };
+      }
       case "conflict": return () => flash("laptop", "var(--red)");
       case "merge": {
         const dot = board.dot("laptop", v.repos.find((r) => r.place === "laptop")?.head.id ?? ""), box = dot && boxOf(dot);
@@ -153,7 +163,7 @@ export function createEffects(root: HTMLElement, board: Board): Effects {
     before(c) {
       const events = c.result?.events ?? [];
       if (calm() || c.how !== "run" || !events.length) return () => {};
-      const old = { file: chips("file"), staged: chips("staged"), head: root.querySelector("#laptop .tag.head i, #laptop .tag.det")?.getBoundingClientRect() };
+      const old = { file: chips("file"), staged: chips("staged"), head: root.querySelector("#laptop .tag.head i, #laptop .tag.det")?.getBoundingClientRect(), torn: clashes() };
       // First every show looks at the new picture, then all of them begin. So the page is measured once.
       return () => { for (const go of events.map((e) => show(e, c, old))) go(); };
     },

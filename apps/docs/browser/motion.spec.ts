@@ -157,6 +157,16 @@ test("a refused push shakes the fork, and the commits fall back", async ({ page 
   await expect(page.locator(".fly")).toHaveCount(0);
 });
 
+test("a solved conflict closes, and nothing stays behind", async ({ page }) => {
+  await open(page);
+  await goTo(page, "branch");
+  for (const line of ["git switch -c theirs", "echo theirs > docs/setup.md", 'git commit -am "Theirs"', "git switch -c mine main", "echo mine > docs/setup.md", 'git commit -am "Mine"', "git merge theirs"]) await type(page, line);
+  await page.locator('#laptop [data-keep="0:mine"]').click();
+  await expect(page.locator(".shut")).toBeAttached();
+  await expect(page.locator("#laptop .doc")).toHaveText("mine"); // the result is there at once
+  await expect(page.locator(".shut")).toHaveCount(0);
+});
+
 test("an arrow shows where to drag, and goes away when you start", async ({ page }) => {
   await open(page);
   const arrow = page.locator(".arrow");

@@ -76,12 +76,12 @@ function pickLine(n: Now, r: RepoView, id: string, onto: string): string | null 
 function fileLine(n: Now, r: RepoView, kind: string, path: string, onto: string, step: Step | null): string | null {
   const f = r.files.find((x) => x.path === path);
   if (!f) return null;
-  if (kind === "file") return onto === "staged" && waits(r, f) && !hasMarks(n, path) ? `git add ${path}` : null;
-  if (!isStaged(r, f)) return null;
+  if (kind === "file") return onto === "staged" && waits(f) && !hasMarks(n, path) ? `git add ${path}` : null;
+  if (!isStaged(f)) return null;
   if (onto === "changed") return `git restore --staged ${path}`;
   if (onto !== "next") return null;
   if (r.op) return r.op.paths.length ? null : finishLine(r.op.kind);
-  const asked = /^git commit .*-a?m (".+")$/.exec(step?.command ?? "")?.[1], all = r.files.filter((x) => isStaged(r, x)).length;
+  const asked = /^git commit .*-a?m (".+")$/.exec(step?.command ?? "")?.[1], all = r.files.filter((x) => isStaged(x)).length;
   const word = f.x === "A" ? "Add" : f.x === "D" ? "Remove" : "Update";
   const text = all > 1 ? `Update ${all} files` : `${word} ${path.slice(path.lastIndexOf("/") + 1)}`;
   return `git commit -m ${asked ?? `"${text}"`}`;

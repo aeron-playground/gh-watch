@@ -112,7 +112,7 @@ export function prCard(n: Now): string {
 type FileState = RepoView["files"][number];
 
 export function badge(r: RepoView, f: FileState): string {
-  if (inConflict(r, f)) return "conflict";
+  if (inConflict(f)) return "conflict";
   if (f.x === "D" || f.y === "D") return "deleted";
   if (f.x === "?" || f.x === "A") return "new";
   return f.y !== " " ? "changed" : f.x !== " " ? "staged" : "";
@@ -139,7 +139,8 @@ function docHTML(n: Now, r: RepoView, path: string, fix?: Step["edit"]): string 
   }).join("");
 }
 
-export function filesPanel(n: Now, open: string, fix?: Step["edit"]): string {
+// conflict: draws a file with conflicts, once that part of the page is here.
+export function filesPanel(n: Now, open: string, fix?: Step["edit"], conflict?: (n: Now, text: string) => string | null): string {
   const r = n.v.repos.find((x) => x.place === "laptop"), files = n.w.repos.laptop?.work?.files;
   if (!r || !files) return "";
   const path = Object.hasOwn(files, open) ? open : Object.hasOwn(files, "README.md") ? "README.md" : (Object.keys(files).sort()[0] ?? "");
@@ -148,10 +149,10 @@ export function filesPanel(n: Now, open: string, fix?: Step["edit"]): string {
     return `<button type="button" data-file="${esc(f.path)}" aria-pressed="${f.path === path}" data-tip="${esc(f.path)}"${Object.hasOwn(files, f.path) ? "" : " disabled"}>` +
       `<span>${esc(f.path.slice(cut))}</span>${state ? ` <i class="${state}">${state}</i>` : ""}</button>`;
   };
-  const chip = (kind: string) => (f: FileState) => `<button type="button" class="chip${kind === "staged" ? " st" : ""}${inConflict(r, f) ? " torn" : ""}" data-drag="${kind}:${esc(f.path)}" data-tip="${esc(f.path)}">${esc(f.path.slice(f.path.lastIndexOf("/") + 1))}</button>`;
-  return `<div class="files"><div class="file"><div class="tabs">${r.files.map(tab).join("")}</div><div class="doc" tabindex="0" aria-label="${esc(path)}">${docHTML(n, r, path, fix)}</div></div>` +
-    `<div class="zone" data-drop="changed"><small>Changed</small>${r.files.filter((f) => waits(r, f)).map(chip("file")).join("")}</div>` +
-    `<div class="zone staged" data-drop="staged"><small>Staged</small>${r.files.filter((f) => isStaged(r, f)).map(chip("staged")).join("")}</div></div>`;
+  const chip = (kind: string) => (f: FileState) => `<button type="button" class="chip${kind === "staged" ? " st" : ""}${inConflict(f) ? " torn" : ""}" data-drag="${kind}:${esc(f.path)}" data-tip="${esc(f.path)}">${esc(f.path.slice(f.path.lastIndexOf("/") + 1))}</button>`;
+  return `<div class="files"><div class="file"><div class="tabs">${r.files.map(tab).join("")}</div><div class="doc" tabindex="0" aria-label="${esc(path)}">${conflict?.(n, files[path] ?? "") ?? docHTML(n, r, path, fix)}</div></div>` +
+    `<div class="zone" data-drop="changed"><small>Changed</small>${r.files.filter((f) => waits(f)).map(chip("file")).join("")}</div>` +
+    `<div class="zone staged" data-drop="staged"><small>Staged</small>${r.files.filter((f) => isStaged(f)).map(chip("staged")).join("")}</div></div>`;
 }
 
 /* The status line and the banner */
@@ -165,7 +166,7 @@ export function statusLine(v: View): string {
   const link = branch === undefined ? "" : !t ? ", not linked to a branch on GitHub" : t.gone ? ", its branch on GitHub is gone"
     : `, ${t.ahead && t.behind ? `${t.ahead} ahead of and ${t.behind} behind` : t.ahead ? `${t.ahead} ahead of` : t.behind ? `${t.behind} behind` : "up to date with"} ${up}`;
   const count = (test: (f: FileState) => boolean, word: string) => { const n = r.files.filter(test).length; return n ? [`${plural(n, "file")} ${word}`] : []; };
-  const files = [...count((f) => inConflict(r, f), "in conflict"), ...count((f) => isStaged(r, f), "staged"), ...count((f) => waits(r, f) && !inConflict(r, f), "changed")];
+  const files = [...count((f) => inConflict(f), "in conflict"), ...count((f) => isStaged(f), "staged"), ...count((f) => waits(f) && !inConflict(f), "changed")];
   return `<span>${where}${link}, ${files.join(", ") || "nothing changed"}</span>`;
 }
 
