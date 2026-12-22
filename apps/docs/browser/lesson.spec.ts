@@ -174,7 +174,7 @@ test("Undo takes back the last change, and is off when there is nothing to undo"
 
 test("the Learn page leads into the lesson, and the lesson leads back", async ({ page }) => {
   await page.goto("/gh-watch/learn/");
-  await page.getByRole("link", { name: "Start the lesson" }).click();
+  await page.getByRole("link", { name: "Start lesson 1" }).click();
   await ready(page);
   await onStep(page, 0);
   await page.getByRole("link", { name: "Learn git" }).click();

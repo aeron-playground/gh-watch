@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
-import { STEPS, next, onStep, open, showMe, won } from "./page.ts";
+import { CONFLICTS } from "../src/learn/lessons/conflicts.ts";
+import { FIRST } from "../src/learn/lessons/first-contribution.ts";
+import { next, open, showMe, walker, won } from "./page.ts";
 
 // What does not fit, in pixels: the board, a graph, the coach and the page. below: hidden end of the terminal's output.
 const tooBig = (page: Page) => page.evaluate(() => {
@@ -8,9 +10,10 @@ const tooBig = (page: Page) => page.evaluate(() => {
   return { board: over(".board"), graph: over(".gscroll"), side: over(".side"), coach: over(".coach"), page: document.documentElement.scrollWidth - innerWidth, below: below() };
 });
 
-for (const [width, height] of [[1532, 748], [1280, 720], [1904, 1000]]) {
-  test(`every step fits at ${width}x${height}`, async ({ page }) => {
+for (const lesson of [FIRST, CONFLICTS]) for (const [width, height] of [[1532, 748], [1280, 720], [1904, 1000]]) {
+  test(`every step of ${lesson.id} fits at ${width}x${height}`, async ({ page }) => {
     test.slow();
+    const { STEPS, onStep, open } = walker(lesson);
     await page.setViewportSize({ width, height });
     await open(page);
     const bad: string[] = [];
@@ -37,8 +40,9 @@ test("in a low window you see at once where to type", async ({ page }) => { // a
 
 test.describe("on a phone", () => {
   test.use({ hasTouch: true });
-  test("the lesson can be finished with taps and Show me", async ({ page }) => {
+  for (const lesson of [FIRST, CONFLICTS]) test(`${lesson.id} can be finished with taps and Show me`, async ({ page }) => {
     test.slow();
+    const { STEPS, onStep, open } = walker(lesson);
     await page.setViewportSize({ width: 390, height: 844 });
     const errors = await open(page), wide: string[] = [];
     expect((await page.locator(".home").boundingBox())!.height).toBeLessThan(50); // the logo is one line

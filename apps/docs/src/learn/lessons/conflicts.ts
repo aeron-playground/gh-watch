@@ -185,12 +185,12 @@ export const CONFLICTS: Lesson = {
     },
     {
       id: "save", chapter: 3, title: "Save the merge",
-      text: "A rebase ends with <code>--continue</code>. A merge ends with a commit. Git has a message ready for it, so take that one.",
+      text: "A merge ends with a commit. Git has a message ready for it, so take that one.",
       command: "git commit --no-edit",
       parts: [["git commit", "save the staged changes in the history"], ["--no-edit", "take the message that git has ready"]],
       drag: { say: "Or drag the staged file onto the dashed circle.", what: `staged:${README}`, onto: "next" },
       needs: [...IN_MERGE, MERGING, ANSWERED], goal: (n) => !doing(n) && joined(n) && onTop(n),
-      after: "Two lines meet in the new dot: one from you, and one from Jonas. Your own commit still has the same id. Nothing was copied.",
+      after: "Two lines meet in the new dot: one from you, and one from Jonas. Your own commit still has the same id, because nothing was copied.",
     },
     {
       id: "push", chapter: 3, title: "Push, without force",

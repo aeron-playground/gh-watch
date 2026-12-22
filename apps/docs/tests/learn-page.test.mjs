@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { element, read, visibleText } from "./dist.mjs";
-import { pageWeight } from "../scripts/budget.mjs";
+import { pageWeight, scriptsOf } from "../scripts/budget.mjs";
 
 const PAGE = "learn/first-contribution/index.html";
 const html = read(PAGE), text = visibleText(html);
@@ -51,4 +51,30 @@ test("the text and the styles stay inside their budget", () => {
   const w = pageWeight(fileURLToPath(new URL("../dist", import.meta.url)), PAGE);
   assert.ok(w.html < 16 * 1024, `html ${w.html}`);
   assert.ok(w.css < 14 * 1024, `css ${w.css}`);
+});
+
+/* Lesson 2 */
+
+const second = read("learn/conflicts/index.html"), words = visibleText(second);
+
+test("lesson 2 begins with the work that is already done", () => {
+  assert.equal(visibleText(element(second, "h1")), "Open your pull request");
+  assert.match(words, /Step 1 of 16/);
+  assert.match(words, /gh pr create --fill/);
+  assert.ok(second.includes(': Say how to start fast"'));
+  assert.equal(visibleText(element(second, "label")), "~/lumen (quick-start) $");
+  assert.match(words, /It starts in half a second\./);
+  assert.match(second, /<title>Fix a conflict[^<]*<\/title>/);
+  const about = /<meta name="description" content="([^"]+)"/.exec(second)[1];
+  assert.ok(about.length >= 50 && about.length <= 160, String(about.length));
+  assert.ok(second.includes('data-lesson="conflicts"') && second.includes('rel="canonical" href="https://aeron-playground.github.io/gh-watch/learn/conflicts/"'));
+  assert.ok(words.toLowerCase().includes(HONEST));
+  assert.doesNotMatch(words.toLowerCase().replaceAll(HONEST, ""), /real git/);
+});
+
+test("a lesson's page never loads the other lesson", () => {
+  const dist = fileURLToPath(new URL("../dist", import.meta.url)), code = (page) => scriptsOf(dist, page).map((f) => read(f)).join("\n");
+  const one = code(PAGE), two = code("learn/conflicts/index.html");
+  assert.deepEqual([one.includes("You found a typo in"), one.includes("Jonas was faster")], [true, false]);
+  assert.deepEqual([two.includes("You found a typo in"), two.includes("Jonas was faster")], [false, true]);
 });
