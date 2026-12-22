@@ -47,7 +47,13 @@ export async function start(root: HTMLElement, lesson: Lesson, early: () => Earl
   const asked = () => (play.won === null ? stepOf(play) : null); // the step, while it still wants something
   const run = (line: string) => { turn++; void terminal.perform(line); };
   const steps = createSteps(root);
-  const undo = root.querySelector<HTMLButtonElement>('[data-a="undo"]')!;
+  const undo = root.querySelector<HTMLButtonElement>('[data-a="undo"]')!, ask = root.querySelector<HTMLDialogElement>(".ask")!;
+  ask.addEventListener("close", () => {
+    if (ask.returnValue !== "yes") return;
+    turn++;
+    store.startOver();
+    terminal.focus();
+  });
 
   function draw(c: Change | null): void {
     const n = now(play);
@@ -112,6 +118,7 @@ export async function start(root: HTMLElement, lesson: Lesson, early: () => Earl
     next,
     copy: (el) => void copy(el),
     restart() { turn++; store.restart(); },
+    over() { ask.returnValue = ""; ask.showModal(); },
     undo() { turn++; store.undo(); terminal.focus(); },
     fix() { turn++; const input = ownInputs(play)[0]; if (input && typeof input !== "string") store.act(input); },
   };

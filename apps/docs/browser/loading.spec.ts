@@ -127,6 +127,29 @@ test("a reload in the middle comes back to the same step, with its lines", async
   await showMe(page); // and the lesson goes on from there
 });
 
+test("Start over asks first: No keeps everything, Yes begins at step 1", async ({ page }) => {
+  await open(page);
+  await goTo(page, "typo");
+  const ask = page.getByRole("dialog"), over = page.getByRole("button", { name: "Start over", exact: true });
+  await over.click();
+  await expect(ask).toBeVisible();
+  await ask.getByRole("button", { name: /^No/ }).click();
+  await expect(ask).toBeHidden();
+  await over.click();
+  await page.keyboard.press("Escape");
+  await expect(ask).toBeHidden();
+  await onStep(page, nth("typo"));
+  await over.click();
+  await ask.getByRole("button", { name: /^Yes/ }).click();
+  await expect(ask).toBeHidden();
+  await onStep(page, 0);
+  await expect(title(page)).toHaveText(STEPS[0].title);
+  await expect(cmdlines(page)).toHaveCount(0);
+  await page.reload();
+  await ready(page);
+  await onStep(page, 0);
+});
+
 // Changes the saved lesson in the browser's storage.
 const spoil = (page: Page, part: object) => page.evaluate((x) => {
   const key = "gh-watch:learn", all = JSON.parse(localStorage[key]);

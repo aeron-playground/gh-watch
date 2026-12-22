@@ -80,7 +80,7 @@ h2 { margin: 14px 0 6px; color: var(--muted); font-size: 13px; font-weight: 600;
 .off { margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: var(--sun); }
 .off p { color: var(--ink); font-size: 14.5px; }
 .off p code { background: rgb(255 255 255 / 0.65); }
-.off button { margin-top: 9px; padding: 7px 13px; border: 0; border-radius: 99px; background: var(--ink); color: #fff; font-size: 13.5px; font-weight: 500; }
+.off button { margin: 9px 8px 0 0; padding: 7px 13px; border: 0; border-radius: 99px; background: var(--ink); color: #fff; font-size: 13.5px; font-weight: 500; }
 .won { margin-top: 2px; padding: 14px 16px; border-radius: 16px; background: var(--mint); }
 .won.no { background: var(--rose); }
 .won > b { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; font-size: 15px; }
@@ -239,6 +239,14 @@ h2 { margin: 14px 0 6px; color: var(--muted); font-size: 13px; font-weight: 600;
 .menu small { display: block; margin-top: 1px; color: var(--muted); font: 12px var(--mono); overflow-wrap: anywhere; }
 .tt { position: fixed; z-index: 70; max-width: 290px; padding: 7px 11px; border-radius: 10px; background: var(--ink); color: #fff; font: 500 12.5px/1.35 var(--font-sans); overflow-wrap: anywhere; pointer-events: none; }
 .tt small { display: block; margin-top: 2px; color: #aab3c2; font-size: 11.5px; font-weight: 400; }
+
+.ask { max-width: min(420px, calc(100vw - 32px)); padding: 24px; border: 0; border-radius: 26px; background: #fff; color: var(--ink); box-shadow: 0 24px 60px -12px rgb(11 18 28 / 0.4); }
+.ask::backdrop { background: rgb(11 18 28 / 0.35); }
+.ask h2 { margin: 0 0 8px; color: var(--ink); font-size: 21px; font-weight: 500; letter-spacing: -0.02em; }
+.ask p { margin: 0; color: var(--body); font-size: 15px; line-height: 1.5; }
+.ask form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.ask button { padding: 10px 16px; border: 0; border-radius: 99px; background: #e6e6e0; font-size: 14.5px; font-weight: 500; }
+.ask button:first-child { background: var(--blue); color: #fff; }
 
 /* Motion */
 .fly, .ripple, .bit { position: fixed; z-index: 40; border-radius: 50%; pointer-events: none; }

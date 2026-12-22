@@ -52,6 +52,14 @@ const start = play(lesson);
       </div>
       <div class="board" role="group" aria-label="The three places: the original project, your fork, your laptop" set:html={firstBoard(now(start))} />
     </main>
+    <dialog class="ask" aria-labelledby="ask">
+      <h2 id="ask">Start this lesson again?</h2>
+      <p>You go back to step 1. Your work in this simulator is gone then, and Undo cannot bring it back.</p>
+      <form method="dialog">
+        <button value="no" autofocus>No, keep my work</button>
+        <button value="yes">Yes, start over</button>
+      </form>
+    </dialog>
     <script>
       import "../learn/boot.ts";
     </script>
