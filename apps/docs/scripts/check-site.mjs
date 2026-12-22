@@ -1,27 +1,32 @@
 // Checks the built site in ./dist and fails when something a visitor would notice is wrong.
 import { fileURLToPath } from "node:url";
-import { externalRequests, pageWeight } from "./budget.mjs";
+import { externalRequests, lessonWeight, pageWeight } from "./budget.mjs";
 import { checkFonts } from "./fonts.mjs";
 import { findBrokenLinks } from "./links.mjs";
 
 const BASE = "/gh-watch";
 const FONT_CSS = "https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap";
-// Gzip bytes the home page may use. The js part includes the demo, which loads later.
-const BUDGET = { html: 40 * 1024, css: 25 * 1024, js: 35 * 1024 };
+// Gzip KB a page may use.
+const BUDGETS = [
+  ["home page", "index.html", pageWeight, { html: 40, css: 25, js: 35 }], // js includes the demo, which loads later
+  ["lesson 1", "learn/first-contribution/index.html", lessonWeight, { html: 4, css: 6.5, start: 60, total: 95 }],
+];
 const dist = fileURLToPath(new URL("../dist", import.meta.url));
 
-const weight = pageWeight(dist, "index.html");
 const kb = (bytes) => (bytes / 1024).toFixed(1) + " KB";
+const weights = BUDGETS.map(([name, page, weigh, limits]) => ({ name, limits, size: weigh(dist, page) }));
 
 const problems = [
   ...findBrokenLinks(dist, BASE).map((p) => "broken link: " + p),
   ...externalRequests(dist).map((p) => "request to another website: " + p),
-  ...Object.keys(BUDGET).filter((k) => weight[k] > BUDGET[k])
-    .map((k) => `home page ${k} is ${kb(weight[k])}, over the ${kb(BUDGET[k])} budget`),
+  ...weights.flatMap(({ name, limits, size }) => Object.keys(limits).filter((k) => size[k] > limits[k] * 1024)
+    .map((k) => `${name}: ${k} is ${kb(size[k])}, over the ${limits[k]} KB budget`)),
   ...(await checkFonts(dist, FONT_CSS)).map((p) => "font: " + p),
 ];
 
 for (const problem of problems) console.log(problem);
-console.log(`home page, gzip: html ${kb(weight.html)}, css ${kb(weight.css)}, js ${kb(weight.js)}`);
+for (const { name, limits, size } of weights) {
+  console.log(`${name}, gzip: ${Object.keys(limits).map((k) => `${k} ${kb(size[k])} of ${limits[k]}`).join(", ")}`);
+}
 console.log(`site checks: ${problems.length} problems`);
 process.exitCode = problems.length ? 1 : 0;
