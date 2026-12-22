@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import "@gh-watch/git-sim/later";
 import { exec, restore, snapshot } from "@gh-watch/git-sim/start";
 import { FIRST } from "../src/learn/lessons/first-contribution.ts";
-import { dropCommand, menuFor } from "../src/learn/moves.ts";
+import { menuFor } from "../src/learn/choices.ts";
+import { dropCommand } from "../src/learn/moves.ts";
 import { named, now, ownInputs, play, put, stepOf } from "../src/learn/runner.ts";
 
 const nth = (id) => FIRST.steps.findIndex((s) => s.id === id);

@@ -1,20 +1,17 @@
 // The lesson page at work: one store, and three parts that draw themselves from it.
 import { createBoard } from "./board.ts";
 import { createCoach } from "./coach.ts";
-import type { Arrow } from "./arrow.ts";
-import { createDrag, spotOf } from "./drag.ts";
-import type { Effects } from "./effects.ts";
+import { createDrag } from "./drag.ts";
+import type { Extras } from "./extras.ts";
 import { createFiles } from "./files.ts";
 import type { Lesson } from "./lesson.ts";
-import { createMenu, createSteps } from "./menu.ts";
 import { calm, endEffects } from "./motion.ts";
-import { dropCommand, menuFor } from "./moves.ts";
+import { dropCommand } from "./moves.ts";
 import { named, now, ownInputs, stepOf } from "./runner.ts";
 import { createStore, type Change, type Disk } from "./store.ts";
+import { createSteps } from "./steps.ts";
 import { createTerminal } from "./terminal.ts";
-import { createTips } from "./tips.ts";
 
-const more = () => import("./more.ts");
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const NUDGE = "Stuck? That is fine. Press Show me, and watch how it is done.";
 const NOT_HERE = "That did not work from here. Press Restart this step, and then Show me again.";
@@ -31,6 +28,8 @@ function disk(): Disk | null {
 export interface Early { click?: string; line?: string } // what the visitor did before the app was here
 
 export async function start(root: HTMLElement, lesson: Lesson, _early: Early = {}): Promise<void> {
+  let extras: Extras | null = null, late: typeof import("./more.ts") | null = null, attach = (): void => {};
+  const more = () => import("./more.ts").then((m) => { late = m; attach(); return m; }); // each try, also a later one
   const store = await createStore(lesson, disk(), more), { play } = store;
   let turn = 0; // goes up when the learner does something else, so a running Show me stops
   let wonAt = 0, nudged = -1;
@@ -46,18 +45,9 @@ export async function start(root: HTMLElement, lesson: Lesson, _early: Early = {
     calm,
   });
   const coach = createCoach(root, store), board = createBoard(root, store), files = createFiles(root, store);
-  let effects: Effects | null = null, arrow: Arrow | null = null; // both come with the second download
   const asked = () => (play.won === null ? stepOf(play) : null); // the step, while it still wants something
   const run = (line: string) => { turn++; void terminal.perform(line); };
-  const tips = createTips(root), steps = createSteps(root);
-  const menu = createMenu(root, {
-    choices: (what) => menuFor(now(play), what, asked()),
-    pick(c) {
-      terminal.focus();
-      if (c.fill) terminal.fill(c.command);
-      else run(c.command);
-    },
-  });
+  const steps = createSteps(root);
   // What the step wants dragged, and where to.
   function wanted(): { what: string; onto: string } | null {
     const d = asked()?.drag, { branch } = now(play);
@@ -69,9 +59,9 @@ export async function start(root: HTMLElement, lesson: Lesson, _early: Early = {
       const want = wanted();
       return want?.what === what ? want.onto : null;
     },
-    begin() { tips.hide(); arrow?.hide(); },
+    begin() { extras?.tips.hide(); extras?.arrow.hide(); },
     drop(line) { terminal.focus(); run(line); },
-    missed: () => arrow?.soon(),
+    missed: () => extras?.arrow.soon(),
   });
   const undo = root.querySelector<HTMLButtonElement>('[data-a="undo"]')!;
 
@@ -88,17 +78,17 @@ export async function start(root: HTMLElement, lesson: Lesson, _early: Early = {
   let was = play.won !== null;
   store.on((c) => {
     drag.cancel();
-    menu.close();
-    tips.hide();
-    arrow?.hide();
+    extras?.menu.close();
+    extras?.tips.hide();
+    extras?.arrow.hide();
     if (c.how !== "note") { board.finish(); endEffects(); } // a new change never waits for the last one's motion
-    const show = effects?.before(c), won = play.won !== null && !was;
+    const show = extras?.before(c), won = play.won !== null && !was;
     if (won) wonAt = performance.now();
     was = play.won !== null;
     draw(c);
     show?.();
-    if (won && last() && c.how === "run") effects?.finale();
-    arrow?.soon();
+    if (won && last() && c.how === "run") extras?.finale();
+    extras?.arrow.soon();
     if (c.result?.fill) terminal.fill(c.result.fill);
     const failed = play.ran.filter((r) => r.code !== 0).length;
     if (c.result?.code && play.won === null && failed >= 2 && nudged !== play.step) {
@@ -132,6 +122,12 @@ export async function start(root: HTMLElement, lesson: Lesson, _early: Early = {
     if (button.isConnected) button.textContent = "Copy";
   }
 
+  // A press on something of the board: its menu, or else its tooltip.
+  function touch(el: HTMLElement): void {
+    if (extras) return void ((el.dataset.drag && extras.menu.open(el)) || extras.tips.show(el));
+    store.load().then(() => { if (extras && el.isConnected) touch(el); }, () => {});
+  }
+
   const acts: Record<string, (el: HTMLElement) => void> = {
     show: () => void showMe(),
     next,
@@ -143,30 +139,34 @@ export async function start(root: HTMLElement, lesson: Lesson, _early: Early = {
   root.addEventListener("click", (e) => {
     const el = (e.target as Element).closest<HTMLElement>("[data-a], [data-ch], [data-cmd], [data-run], [data-file], [data-drag], [data-tip]");
     if (!el) return;
-    const { a, ch, cmd, run: way, file, drag: what } = el.dataset;
+    const { a, ch, cmd, run: way, file } = el.dataset;
     if (a) acts[a]?.(el);
     else if (ch) { turn++; void store.goChapter(Number(ch)); }
     else if (file) files.open(file);
     else if (cmd) terminal.fill(cmd);
     else if (way) run(way);
-    else if (!what || !menu.open(el)) tips.show(el);
+    else touch(el);
   });
   root.addEventListener("keydown", (e) => { // the blocks of the places are not real buttons
     const el = e.target as HTMLElement;
     if ((e.key !== "Enter" && e.key !== " ") || !el.matches(".who[role=button]")) return;
     e.preventDefault();
-    menu.open(el);
+    touch(el);
   });
 
   draw(null);
   root.dataset.ready = "";
   terminal.focus();
-  store.load().then(more).then((m) => {
-    effects = m.createEffects(root, board);
-    arrow = m.createArrow(root, () => {
-      const want = root.matches(".dragging") ? null : wanted(), from = want && root.querySelector(`.board [data-drag="${want.what}"]`), to = want && spotOf(root, want.onto);
-      return from && to ? [from, to] : null;
+  attach = () => {
+    extras ??= late && late.createExtras(root, {
+      board, asked, wanted, now: () => now(play),
+      pick(c) {
+        terminal.focus();
+        if (c.fill) terminal.fill(c.command);
+        else run(c.command);
+      },
     });
-    arrow.soon();
-  }, () => {}); // the store asks again when it needs it
+  };
+  attach();
+  store.load().catch(() => {}); // the store asks again when it needs it
 }
