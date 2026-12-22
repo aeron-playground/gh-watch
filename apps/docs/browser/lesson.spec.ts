@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { STEPS, enterTo, goTo, nth, onStep, open, out, showMe, title, type, won, next } from "./page.ts";
+import { STEPS, enterTo, goTo, nth, onStep, open, out, showMe, ready, title, type, won, next } from "./page.ts";
 
 const command = (i: number, branch = "fix-typo") => STEPS[i].command?.replaceAll("{branch}", branch);
 
@@ -168,4 +168,13 @@ test("Undo takes back the last change, and is off when there is nothing to undo"
   await expect(page.locator("#fork")).toContainText("Your fork goes here");
   await expect(won(page)).toHaveCount(0);
   await expect(undo).toBeDisabled();
+});
+
+test("the Learn page leads into the lesson, and the lesson leads back", async ({ page }) => {
+  await page.goto("/gh-watch/learn/");
+  await page.getByRole("link", { name: "Start the lesson" }).click();
+  await ready(page);
+  await onStep(page, 0);
+  await page.getByRole("link", { name: "Learn git" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Learn git by doing it");
 });
