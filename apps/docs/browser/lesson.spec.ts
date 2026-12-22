@@ -178,3 +178,14 @@ test("the Learn page leads into the lesson, and the lesson leads back", async ({
   await page.getByRole("link", { name: "Learn git" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Learn git by doing it");
 });
+
+test("a screen reader hears that you left the path, and that you are back", async ({ page }) => {
+  await open(page);
+  await goTo(page, "upstream");
+  const said = page.locator(".said");
+  await expect(said).toHaveText(/^Step 4: [^.]+\.$/);
+  await type(page, "cd ~");
+  await expect(said).toContainText("You left the project folder.");
+  await type(page, "cd lumen");
+  await expect(said).toHaveText(/^Step 4: [^.]+\.$/);
+});

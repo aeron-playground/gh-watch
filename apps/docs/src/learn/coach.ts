@@ -19,9 +19,10 @@ export function createCoach(root: HTMLElement, store: Store): Coach {
         bar.toggleAttribute("aria-current", to.hasAttribute("aria-current"));
         bar.querySelector("i")!.style.transform = to.querySelector("i")!.style.transform;
       });
-      const text = `Step ${play.step + 1}: ${stepOf(play).title}.${play.won === null ? "" : " Done."}`;
-      if (text !== spoken) said.textContent = spoken = text;
       next.innerHTML = coachCard(play);
+      const off = next.querySelector(".off p")?.textContent;
+      const text = `Step ${play.step + 1}: ${stepOf(play).title}.${play.won === null ? "" : " Done."}${off ? ` ${off}` : ""}`;
+      if (text !== spoken) said.textContent = spoken = text;
       if (next.innerHTML === shown) return false; // compared as the browser writes it, so the first card can stay
       const lost = body.contains(document.activeElement);
       body.innerHTML = shown = next.innerHTML;
