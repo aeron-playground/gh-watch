@@ -13,6 +13,7 @@ export interface Store {
   readonly rows: Row[];
   readonly history: string[];
   help(): More | null; // null until the second download is here
+  load(): Promise<More>; // gets the second download, once
   run(line: string): Promise<Result>;
   act(a: Action): Result;
   undo(): boolean;
@@ -21,6 +22,7 @@ export interface Store {
   next(): Promise<void>;
   goChapter(i: number): Promise<void>;
   startOver(): void;
+  say(text: string): void; // a note in the terminal
   on(f: (c: Change) => void): void;
 }
 
@@ -80,8 +82,11 @@ export function promptOf(w: World, v: View): string {
 }
 
 export async function createStore(lesson: Lesson, disk: Disk | null, more: () => Promise<More>): Promise<Store> {
-  let help: More | null = null;
-  const getHelp = async (): Promise<More> => (help ??= await more());
+  let help: More | null = null, coming: Promise<More> | null = null;
+  const load = (): Promise<More> => (coming ??= more().then((m) => (help = m), (e) => {
+    coming = null; // so the next try asks again
+    throw e;
+  }));
 
   const old = readAll(disk)[lesson.id] as Saved | undefined;
   const oldStep = isObject(old) && Number.isInteger(old.step) && lesson.steps[old.step] ? old.step : -1;
@@ -90,7 +95,7 @@ export async function createStore(lesson: Lesson, disk: Disk | null, more: () =>
   let rows: Row[] = p ? old!.rows : [], history: string[] = p ? old!.history : [];
   if (!same && oldStep > 0) { // made by an older version: do the same steps again
     try {
-      if (needsMore(lesson, oldStep)) await getHelp();
+      if (needsMore(lesson, oldStep)) await load();
       p = play(lesson, oldStep);
       rows = [note(`This lesson got an update, so your steps were played again up to step ${oldStep + 1}.`)];
     } catch {
@@ -106,7 +111,7 @@ export async function createStore(lesson: Lesson, disk: Disk | null, more: () =>
   let last: Promise<unknown> = Promise.resolve(), waiting = 0;
   const listeners: ((c: Change) => void)[] = [];
 
-  function say(...lines: Row[]): void {
+  function add(...lines: Row[]): void {
     rows.push(...lines);
     if (rows.length > MAX_ROWS) rows.splice(0, rows.length - MAX_ROWS);
   }
@@ -142,16 +147,16 @@ export async function createStore(lesson: Lesson, disk: Disk | null, more: () =>
 
   async function runOne(line: string, born: number): Promise<Result> {
     if (era !== born) return { lines: [], events: [], code: 1 };
-    say({ kind: "cmd", prompt: promptOf(state.world, seen), spans: [{ text: line }] });
+    add({ kind: "cmd", prompt: promptOf(state.world, seen), spans: [{ text: line }] });
     if (line && line !== history.at(-1)) history.push(line);
     if (history.length > MAX_HISTORY) history.shift();
     if (!loaded(line)) {
       if (!help) tell(null); // the line is on screen while it waits
       try {
-        if (!help) await getHelp();
+        if (!help) await load();
       } catch {
         const r: Result = { lines: [note(OFFLINE)], events: [], code: 1 };
-        say(...r.lines);
+        add(...r.lines);
         tell(r, line);
         return r;
       }
@@ -159,14 +164,14 @@ export async function createStore(lesson: Lesson, disk: Disk | null, more: () =>
     }
     const r = change(line, line);
     if (r.events.some((e) => e.type === "clear")) rows.length = 0;
-    say(...r.lines);
+    add(...r.lines.map((l) => (r.code === 0 && l.kind === "err" ? { ...l, kind: "out" as const } : l))); // red is only for failures
     const hint = help?.hintFor(state.world, line, r);
-    if (hint) say(hint);
+    if (hint) add(hint);
     tell(r, line, false);
     if (r.code !== 0 && !help) { // the way out of the error comes as soon as it is here
-      const late = await getHelp().then((h) => h.hintFor(state.world, line, r), () => null);
+      const late = await load().then((h) => h.hintFor(state.world, line, r), () => null);
       if (late && era === born) {
-        say(late);
+        add(late);
         tell(null);
       }
     }
@@ -180,6 +185,7 @@ export async function createStore(lesson: Lesson, disk: Disk | null, more: () =>
     get rows() { return rows; },
     get history() { return history; },
     help: () => help,
+    load,
     run(text) {
       const line = text.trim(), born = era;
       const job = waiting ? last.then(() => runOne(line, born)) : runOne(line, born);
@@ -189,7 +195,7 @@ export async function createStore(lesson: Lesson, disk: Disk | null, more: () =>
     },
     act(a) {
       const r = change(a, a.type === "edit" ? `your edit of ${a.path}` : "");
-      say(...r.lines);
+      add(...r.lines);
       tell(r, "", false);
       return r;
     },
@@ -199,14 +205,14 @@ export async function createStore(lesson: Lesson, disk: Disk | null, more: () =>
       if (world === undefined) return false;
       restore(state.world, world);
       Object.assign(state, rest);
-      say(note(`Undo: took back ${name}`));
+      add(note(`Undo: took back ${name}`));
       tell(null);
       return true;
     },
     restart() {
       restart(state);
       fresh();
-      say(note("This step starts again. Everything is as it was at its beginning."));
+      add(note("This step starts again. Everything is as it was at its beginning."));
       tell(null);
     },
     async next() {
@@ -214,9 +220,9 @@ export async function createStore(lesson: Lesson, disk: Disk | null, more: () =>
       let how = next(state);
       if (how === "wait") {
         try {
-          await getHelp();
+          await load();
         } catch {
-          say(note(OFFLINE));
+          add(note(OFFLINE));
           return tell(null);
         }
         if (era !== born || state.step !== from) return;
@@ -224,24 +230,24 @@ export async function createStore(lesson: Lesson, disk: Disk | null, more: () =>
       }
       if (state.step === from) return;
       fresh();
-      if (how === "put-back") say(note("The next step needs your project as it was when you finished the last one, so it was put back."));
-      if (how === "replayed") say(note("The next step could not start from your project, so the lesson was played again up to here."));
+      if (how === "put-back") add(note("The next step needs your project as it was when you finished the last one, so it was put back."));
+      if (how === "replayed") add(note("The next step could not start from your project, so the lesson was played again up to here."));
       tell(null);
     },
     async goChapter(i) {
       const step = chapterStart(lesson, i), born = era;
       if (needsMore(lesson, step)) {
         try {
-          await getHelp();
+          await load();
         } catch {
-          say(note(OFFLINE));
+          add(note(OFFLINE));
           return tell(null);
         }
         if (era !== born) return;
       }
       jump(step);
       fresh();
-      say(note(`Chapter ${i + 1}: ${lesson.chapters[i]}. The steps before it are done for you.`));
+      add(note(`Chapter ${i + 1}: ${lesson.chapters[i]}. The steps before it are done for you.`));
       tell(null);
     },
     startOver() {
@@ -249,6 +255,10 @@ export async function createStore(lesson: Lesson, disk: Disk | null, more: () =>
       fresh();
       rows = [];
       history = [];
+      tell(null);
+    },
+    say(text) {
+      add(note(text));
       tell(null);
     },
     on(f) { listeners.push(f); },

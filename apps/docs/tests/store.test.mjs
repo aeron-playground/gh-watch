@@ -283,3 +283,33 @@ test("Tab finishes a word, or goes as far as the names agree", () => {
   assert.deepEqual(tab("git remo", { start: 4, options: ["remote", "remove"] }), { text: "git remo", list: ["remote", "remove"] });
   assert.deepEqual(tab("git zz", { start: 4, options: [] }), { text: "git zz", list: [] });
 });
+
+test("load() gets the second download once, and help is there for Tab without any error first", async () => {
+  let asked = 0;
+  const store = await createStore(FIRST, null, () => { asked++; return more(); });
+  assert.equal(store.help(), null);
+  await Promise.all([store.load(), store.load()]);
+  assert.equal(typeof store.help()?.complete, "function");
+  await store.run("git status"); // fails here: no project yet
+  assert.equal(asked, 1);
+});
+
+test("load() that fails can be tried again", async () => {
+  let asked = 0;
+  const store = await createStore(FIRST, null, () => (asked++ ? more() : Promise.reject(new Error("offline"))));
+  await assert.rejects(store.load());
+  assert.equal(store.help(), null);
+  await store.load();
+  assert.notEqual(store.help(), null);
+});
+
+test("messages of a command that worked are not marked as errors", async () => {
+  const s = await createStore(FIRST, null, more);
+  await upTo(s, "push");
+  s.rows.length = 0;
+  assert.equal((await s.run("git push -u origin fix-typo")).code, 0);
+  assert.ok(lines(s).some((l) => l.includes("[new branch]")), "git's own message is there");
+  assert.deepEqual(lines(s, "err"), []);
+  await s.run("git push nowhere");
+  assert.ok(lines(s, "err")[0].startsWith("fatal:"));
+});

@@ -1,0 +1,156 @@
+// The terminal: its lines, the input with history, Tab and grey text, and typing a command for the learner.
+import type { Result } from "@gh-watch/git-sim/start";
+import { banner, esc, statusLine } from "./html.ts";
+import type { Now } from "./lesson.ts";
+import { promptOf, type Row, type Store } from "./store.ts";
+import { suggest, tab } from "./suggest.ts";
+
+export interface Terminal {
+  draw(n: Now): void;
+  fill(text: string): void; // puts a line in the input for the learner to finish
+  perform(line: string): Promise<Result>; // types the line in front of the learner, then runs it
+  focus(): void;
+}
+export interface TerminalOptions {
+  command(): string | undefined; // what the step asks for, while it is not done
+  goOn(): boolean; // an empty Enter; false when there is nothing to go on to
+  calm(): boolean; // the visitor asked for less motion
+}
+
+const PASTE_LINES = 50;
+
+function rowHTML(r: Row): string {
+  const words = r.spans.map((s) => (!("tone" in s) || !s.tone ? esc(s.text) : s.tone === "cmd" ? `<button type="button" data-cmd="${esc(s.text)}">${esc(s.text)}</button>` : `<span class="${esc(s.tone)}">${esc(s.text)}</span>`)).join("");
+  return r.kind === "cmd" ? `<div class="cmdline"><i>${esc(r.prompt)} $</i> ${words}</div>` : `<div class="${esc(r.kind)}">${words || "&nbsp;"}</div>`;
+}
+
+export function createTerminal(root: HTMLElement, store: Store, o: TerminalOptions): Terminal {
+  const $ = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+  const box = $(".term"), out = $(".log"), input = $<HTMLInputElement>("#in"), label = $(".line label"), grey = $(".sug"), bar = $(".banner"), status = $(".status");
+  const lines = new Map<Row, Element>();
+  const fine = matchMedia("(pointer: fine)");
+  let at = store.history.length, draft = ""; // where the arrows are in the history, and what was typed before
+  let hurry: (() => void) | null = null; // ends the typing of a command at once
+
+  const suggestion = (): string => suggest(input.value, o.command(), store.history);
+  function hint(): void {
+    const s = hurry ? "" : suggestion();
+    grey.innerHTML = s ? `<b>${esc(input.value)}</b>${esc(s.slice(input.value.length))}<kbd>Tab</kbd>` : "";
+  }
+  function set(text: string): void {
+    input.value = text;
+    hint();
+  }
+  // Finishes the last word, or lists the words that fit.
+  function finish(value: string): void {
+    const found = tab(value, store.help()!.complete(store.play.world, value));
+    set(found.text);
+    if (found.list.length) store.say(found.list.join("   "));
+  }
+  function run(line: string): Promise<Result> {
+    set("");
+    const job = store.run(line);
+    at = store.history.length;
+    draft = "";
+    return job;
+  }
+  function perform(line: string): Promise<Result> {
+    hurry?.();
+    if (o.calm() || input.value) { // never type over the learner's own words
+      const job = store.run(line);
+      at = store.history.length;
+      return job;
+    }
+    return new Promise((done) => {
+      let n = 0, timer = 0;
+      const pace = line.length > 40 ? 8 : 18;
+      hurry = () => {
+        clearTimeout(timer);
+        hurry = null;
+        done(run(line));
+      };
+      const type = () => {
+        input.value = line.slice(0, ++n);
+        timer = window.setTimeout(() => (n < line.length ? type() : hurry?.()), n < line.length ? pace : 140);
+      };
+      grey.innerHTML = "";
+      type();
+    });
+  }
+
+  $(".line").addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (hurry) return hurry();
+    const line = input.value.trim();
+    if (line) void run(line);
+    else if (!o.goOn()) set("");
+  });
+  input.addEventListener("beforeinput", () => hurry?.()); // the learner types: finish our line first
+  input.addEventListener("input", hint);
+  input.addEventListener("paste", (e) => {
+    const typed = (e.clipboardData?.getData("text") ?? "").split(/\r?\n/).map((l) => l.replace(/^\s*\$ /, "").trim()).filter(Boolean);
+    if (typed.length < 2) return;
+    e.preventDefault();
+    for (const line of typed.slice(0, PASTE_LINES)) void run(line);
+  });
+  input.addEventListener("keydown", (e) => {
+    const { value } = input, end = input.selectionStart === value.length && input.selectionEnd === value.length;
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      e.preventDefault();
+      if (at === store.history.length) draft = value;
+      at = Math.min(store.history.length, Math.max(0, at + (e.key === "ArrowUp" ? -1 : 1)));
+      return set(store.history[at] ?? draft);
+    }
+    if (e.key === "ArrowRight" && end && suggestion()) {
+      e.preventDefault();
+      return set(suggestion());
+    }
+    if (e.key !== "Tab" || e.shiftKey || !value || hurry) return; // on an empty line Tab moves on, as everywhere
+    e.preventDefault();
+    if (suggestion()) return set(suggestion());
+    if (store.help()) finish(value);
+    else void store.load().then(() => { if (input.value === value) finish(value); }, () => {});
+  });
+  box.addEventListener("click", (e) => {
+    if (!(e.target as Element).closest("button") && !getSelection()?.toString()) input.focus({ preventScroll: true });
+  });
+  // A letter typed anywhere goes to the input.
+  addEventListener("keydown", (e) => {
+    const t = e.target as Element;
+    if (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey || t.closest("input, textarea, [role=menu], [role=dialog]") || (e.key === " " && t.closest("button, a, [tabindex]"))) return;
+    input.focus({ preventScroll: true });
+  });
+
+  return {
+    draw(n) {
+      const now = new Set(store.rows);
+      let added = false;
+      for (const [row, el] of lines) if (!now.has(row)) { el.remove(); lines.delete(row); }
+      if (!lines.size) out.textContent = "";
+      for (const row of store.rows) {
+        if (lines.has(row)) continue;
+        out.insertAdjacentHTML("beforeend", rowHTML(row));
+        lines.set(row, out.lastElementChild!);
+        added = true;
+      }
+      if (added) out.scrollTop = out.scrollHeight;
+      label.textContent = `${promptOf(n.w, n.v)} $`;
+      const { play } = store, last = play.step === play.lesson.steps.length - 1;
+      input.placeholder = play.won !== null && !last ? "press Enter to go on" : o.command() ? "type the command here" : "type a command";
+      for (const [el, html] of [[bar, banner(n)], [status, statusLine(n.v)]] as const) {
+        if (el.innerHTML !== html) el.innerHTML = html;
+        el.hidden = !html;
+      }
+      hint();
+    },
+    fill(text) {
+      hurry?.();
+      set(text);
+      input.focus();
+      const at = /(["'])\1$/.test(text) ? text.length - 1 : text.length;
+      input.setSelectionRange(at, at);
+    },
+    perform,
+    focus() { if (fine.matches) input.focus({ preventScroll: true }); }, // on a phone this would open the keyboard
+  };
+}
