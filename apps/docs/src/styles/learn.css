@@ -40,7 +40,7 @@ header .home { padding: 8px 0; white-space: nowrap; border-radius: 8px; --logo-r
 header .modes { gap: 0; padding: 4px; border-radius: 99px; background: #e6e6e0; }
 .modes > * { padding: 8px 18px; border-radius: 99px; color: var(--muted); font-size: 14px; font-weight: 500; }
 :is(.modes, .crumb) b { font-weight: inherit; }
-.brief, .grow { display: none; }
+.brief, .grow, .touch { display: none; }
 .modes a:hover { color: var(--ink); }
 .modes span { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgb(11 18 28 / 0.12); }
 .honest { margin: 0; color: var(--muted); font-size: 13px; }

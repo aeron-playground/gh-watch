@@ -1,5 +1,6 @@
 // The terminal on a small screen: a sheet at the bottom, low or tall, that stays above the phone's keyboard.
 export const SMALL = "(max-width: 920px)"; // the same width is in phone.css
+const PAD = 17; // px of empty space above and below the lines
 
 export interface Sheet { tall(on: boolean, fit?: boolean): void } // fit: only as tall as the last command's lines. In a wide window nothing happens
 
@@ -16,9 +17,11 @@ export function createSheet(root: HTMLElement): Sheet {
 
   function tall(on: boolean, fit = false): void {
     on &&= small.matches;
-    const cmd = fit && [...log.querySelectorAll(".cmdline")].at(-1);
-    box.style.setProperty("--out", cmd ? `${log.lastElementChild!.getBoundingClientRect().bottom - cmd.getBoundingClientRect().top}px` : "100vh");
     box.classList.toggle("tall", on);
+    const cmd = fit && [...log.querySelectorAll(".cmdline")].at(-1); // measured when it is open, because a phone on its side hides it before
+    box.style.setProperty("--out", "100vh");
+    const lines = cmd ? log.lastElementChild!.getBoundingClientRect().bottom - cmd.getBoundingClientRect().top + PAD : 0;
+    if (cmd) box.style.setProperty("--out", `${lines + box.offsetHeight - log.clientHeight}px`); // the lines, and all that stands around them
     button.textContent = on ? "Show less" : "Show more";
     log.scrollTop = log.scrollHeight;
   }

@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import "@gh-watch/git-sim/later";
 import { exec, restore, snapshot } from "@gh-watch/git-sim/start";
 import { FIRST } from "../src/learn/lessons/first-contribution.ts";
+import { CONFLICTS } from "../src/learn/lessons/conflicts.ts";
 import { menuFor } from "../src/learn/choices.ts";
+import { tapThing } from "../src/learn/html.ts";
 import { dropCommand } from "../src/learn/moves.ts";
 import { named, now, ownInputs, play, put, stepOf } from "../src/learn/runner.ts";
 
@@ -14,6 +16,24 @@ const drop = (p, what, onto, step = null) => dropCommand(now(p), step, what, ont
 const menu = (p, what) => menuFor(now(p), what).map((m) => m.command);
 const edit = (path, text) => ({ type: "edit", path, text });
 const tip = (p, name) => now(p).v.repos.find((r) => r.place === "laptop").labels.find((l) => l.name === name).id;
+
+for (const lesson of [FIRST, CONFLICTS]) test(`${lesson.id}: the tap words of every step name a thing whose menu has the step's command`, () => {
+  for (const [i, s] of lesson.steps.entries()) {
+    if (!s.drag) continue;
+    const n = now(play(lesson, i)), what = tapThing(s.drag, n.branch), all = menuFor(n, what, s);
+    assert.ok(all.some((c) => !c.fill && c.command === named(s.command, n.branch)), `${s.id}: ${what} offers ${all.map((c) => c.command)}`);
+  }
+});
+
+test("the menu of a staged file ends what git stopped, and never offers a commit that git would refuse", () => {
+  const n = (id) => now(play(CONFLICTS, CONFLICTS.steps.findIndex((s) => s.id === id)));
+  assert.deepEqual(menuFor(n("continue"), "staged:README.md")[0], { say: "Go on with the rebase", command: "git rebase --continue" });
+  assert.deepEqual(menuFor(n("save"), "staged:README.md")[0], { say: "Save it as a commit", command: "git commit --no-edit" });
+});
+
+test("without a step that asks for words, the menu of a staged file lets you write them", () => {
+  assert.deepEqual(menuFor(now(at("commit")), "staged:README.md")[0], { say: "Save it as a commit", command: 'git commit -m ""', fill: true });
+});
 
 for (const [i, s] of FIRST.steps.entries()) {
   if (s.drag) test(`the drag of step "${s.id}" gives the step's command`, () => {

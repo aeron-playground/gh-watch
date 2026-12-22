@@ -23,7 +23,7 @@ const TALL = COMMANDS.slice(6); // a menu on the board has these two as well, so
 <Lesson lesson={CLONED} description="A free place to try git. Type any command, drag commits, play the teammate and the maintainer, and take everything back with Undo.">
   <div slot="card" class="cbody play">
     <div class="meta"><h1 tabindex="-1">Try anything</h1><span>Nothing here can break</span></div>
-    <p class="roomy">Type, drag, or press a commit or a label. Undo takes everything back.</p>
+    <p class="roomy"><span class="mouse">Type, drag, or press a commit or a label.</span><span class="touch">Type, or tap a commit or a label.</span> Undo takes everything back.</p>
     <h2 id="scenes">Start from</h2>
     <div class="chips" role="group" aria-labelledby="scenes">
       {[...SCENES, YOURS].map((s) => <button type="button" data-a="scene" data-scene={s.scene} data-tip={s.steps[0].text} aria-pressed={String(s === CLONED)} hidden={s === YOURS}>{s.title}</button>)}

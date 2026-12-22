@@ -3,8 +3,10 @@ import { expect, test, type Page } from "@playwright/test";
 import type { Lesson } from "../src/learn/lesson.ts";
 import { CONFLICTS } from "../src/learn/lessons/conflicts.ts";
 import { FIRST } from "../src/learn/lessons/first-contribution.ts";
+import { tapThing } from "../src/learn/html.ts";
+import { named } from "../src/learn/runner.ts";
 import { PLACES } from "../tests/helpers/places.ts";
-import { goTo, next, onStep, open, ready, showMe, title, type, walker, won } from "./page.ts";
+import { goTo, next, onStep, open, out, ready, showMe, thing, title, type, walker, won } from "./page.ts";
 
 const SIZES = [[390, 664], [320, 568], [844, 390]] as const;
 const small = (page: Page, [width, height]: readonly [number, number]) => page.setViewportSize({ width, height });
@@ -19,7 +21,7 @@ for (const size of SIZES) {
     for (const sel of ["#in", ".modes", ".over", ".crumb", '[data-a="sheet"]']) expect(await inside(page, sel), sel).toBe(true);
     const term = await box(page, ".term");
     expect(Math.round(term.y + term.height)).toBe(size[1]);
-    expect(term.height).toBeLessThanOrEqual(size[1] < 480 ? 60 : 120);
+    expect(term.height).toBeLessThanOrEqual(size[1] < 480 ? 60 : 124);
     await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
     expect(await inside(page, "header")).toBe(true); // the bar stays when the page scrolls
     const end = await box(page, "#laptop"), sheet = await box(page, ".term");
@@ -207,6 +209,20 @@ for (const lesson of [FIRST, CONFLICTS]) for (const size of [[390, 664], [412, 8
   });
 }
 
+for (const hasTouch of [false, true]) for (const width of [320, 390, 844, 1180]) test(`nothing on the board is cut off at ${width} px${hasTouch ? ", with a finger" : ""}`, async ({ browser }) => {
+  const page = await browser.newPage({ hasTouch, viewport: { width, height: { 844: 390, 1180: 820 }[width] ?? 664 }, reducedMotion: "reduce" }), two = walker(CONFLICTS);
+  const cut = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".lane, .panel, .side, .files, .zone")].filter((e) => e.checkVisibility() && e.scrollHeight > e.clientHeight + 1).map((e) => `${e.closest(".lane")!.id} ${e.className} ${e.clientHeight} of ${e.scrollHeight}`));
+  await open(page);
+  await goTo(page, "commit");
+  expect(await cut(), "a staged file").toEqual([]);
+  await goTo(page, "push-again");
+  expect(await cut(), "a pull request").toEqual([]);
+  await two.open(page);
+  await two.goTo(page, "choose");
+  expect(await cut(), "a conflict").toEqual([]);
+  await page.close();
+});
+
 test("Next brings the next card, at the top of the page", async ({ page }) => {
   await small(page, SIZES[0]);
   await open(page);
@@ -323,5 +339,126 @@ test.describe("with motion", () => {
     expect(miss.flies).toBeGreaterThan(1);
     expect(miss.moved).toBeGreaterThan(24);
     expect(Math.max(...miss.far)).toBeLessThan(4);
+  });
+});
+
+/* Fingers */
+
+const center = (page: Page, sel: string) => page.locator(sel).evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" })); // away from the bar and the terminal
+
+// Every control that a finger cannot hit well: how wide and high the part is that reaches it. Labels and commits may be 28 px, a command in the terminal's text 24 px, and the rest 44 px.
+const hard = (page: Page, within = "body") => page.evaluate((within) => {
+  const all: string[] = [];
+  for (const el of document.querySelector(within)!.querySelectorAll<HTMLElement>("button:not(:disabled), a, [role=button]")) {
+    if (!el.checkVisibility({ visibilityProperty: true }) || el.closest(".nojs")) continue;
+    el.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
+    const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const own = (dx: number, dy: number) => { const hit = document.elementFromPoint(x + dx, y + dy); return !!hit && el.contains(hit); };
+    const far = (dx: number, dy: number) => { let n = 0; while (n < 44 && own(dx * (n + 1), dy * (n + 1))) n++; return n; };
+    const wide = far(-1, 0) + far(1, 0), high = far(0, -1) + far(0, 1), least = el.closest(".log") ? 24 : el.matches(".tag, .commit") ? 28 : 44;
+    if (!own(0, 0) || wide < (el.closest(".prog") ? 34 : least - 2) || high < least - 2) all.push(`${el.className || el.dataset.a || el.tagName} "${el.textContent!.trim().slice(0, 18)}" ${own(0, 0) ? `${wide}x${high}` : "covered"}`);
+  }
+  scrollTo({ top: 0, behavior: "instant" });
+  return [...new Set(all)];
+}, within);
+
+test.describe("with a finger", () => {
+  test.use({ hasTouch: true });
+
+  for (const lesson of [FIRST, CONFLICTS]) test(`${lesson.id} can be taken by tapping the board`, async ({ page }) => {
+    test.slow();
+    const w = walker(lesson);
+    await small(page, SIZES[0]);
+    await w.open(page);
+    for (const [i, s] of lesson.steps.entries()) {
+      await w.onStep(page, i);
+      if (s.drag) {
+        const branch = await page.evaluate(() => document.querySelector(".tag.here span, .tag.head span, .tag:has(i) span")?.textContent ?? "");
+        await expect(page.locator(".drag .mouse")).toBeHidden();
+        await expect(page.locator(".drag .touch"), s.id).toContainText("Or tap ");
+        await thing(page, tapThing(s.drag, branch)).tap();
+        await page.locator(".menu button").filter({ has: page.locator("small", { hasText: new RegExp(`^${named(s.command!, branch).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) }) }).tap();
+      } else await page.locator('[data-a="show"]').tap();
+      await expect(won(page), s.id).toBeVisible();
+      if (i < lesson.steps.length - 1) await page.locator('[data-a="next"]').tap();
+    }
+  });
+
+  for (const size of [[320, 568], [390, 664], [844, 390], [1180, 820]] as const) test(`every control is large enough for a finger at ${size.join("x")}`, async ({ page }) => {
+    await small(page, size);
+    await open(page);
+    const bad: Record<string, string[]> = { start: await hard(page) };
+    await goTo(page, "commit");
+    bad.staged = await hard(page);
+    await thing(page, "staged:README.md").tap();
+    bad.menu = await hard(page, ".menu");
+    await page.keyboard.press("Escape");
+    await showMe(page);
+    bad.docked = await hard(page, ".coach");
+    await page.locator('[data-a="over"]').tap();
+    bad.dialog = await hard(page, ".ask");
+    const two = walker(CONFLICTS);
+    await two.open(page);
+    await two.goTo(page, "choose");
+    bad.conflict = await hard(page);
+    await page.locator("[data-edit]").tap();
+    bad.edit = await hard(page, ".edit");
+    await page.goto("/gh-watch/learn/playground/");
+    await ready(page);
+    bad.playground = await hard(page);
+    expect(Object.fromEntries(Object.entries(bad).filter(([, list]) => list.length))).toEqual({});
+  });
+
+  // Real fingers, from the browser's own input. Only Chromium lets a test do this.
+  async function fingers(page: Page): Promise<(kind: "Start" | "Move" | "End", ...at: [number, number][]) => Promise<void>> {
+    const cdp = await page.context().newCDPSession(page);
+    return async (kind, ...at) => { await cdp.send("Input.dispatchTouchEvent", { type: `touch${kind}`, touchPoints: at.map(([x, y], id) => ({ x, y, id })) }); };
+  }
+  test("a second finger ends a drag, and nothing stays behind", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium");
+    await small(page, SIZES[0]);
+    await open(page);
+    await goTo(page, "stage");
+    await center(page, "#laptop .side");
+    const chip = await box(page, '.chip[data-drag="file:README.md"]'), zone = await box(page, ".zone.staged"), touch = await fingers(page);
+    const a: [number, number] = [chip.x + 20, chip.y + 10], b: [number, number] = [zone.x + 40, zone.y + 30], lines = await out(page).locator(".cmdline").count();
+    await touch("Start", a);
+    await touch("Move", b);
+    await expect(page.locator(".carry")).toHaveCount(1);
+    await touch("Start", b, [60, 200]);
+    await expect(page.locator(".carry, .tip:visible, .target")).toHaveCount(0);
+    await touch("End");
+    await expect(page.locator(".menu")).toHaveCount(0);
+    expect(await out(page).locator(".cmdline").count()).toBe(lines);
+    await touch("Start", a); // the same with one finger still works
+    await touch("Move", b);
+    await touch("End");
+    await expect(won(page)).toBeVisible();
+  });
+
+  test("a scroll that starts on a block opens no menu", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium");
+    await small(page, SIZES[0]);
+    await open(page);
+    await goTo(page, "upstream");
+    await center(page, "#original");
+    const who = await box(page, "#original .who"), touch = await fingers(page), from = await page.evaluate(() => scrollY);
+    await touch("Start", [who.x + 40, who.y + 10]);
+    for (const dy of [20, 60, 100, 140]) await touch("Move", [who.x + 40, who.y + 10 - dy]);
+    await touch("End");
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(from + 60);
+    await expect(page.locator(".menu")).toHaveCount(0);
+  });
+
+  test("the arrow is only drawn for a drag that a finger can do, with both ends on the screen", async ({ page }) => {
+    await small(page, SIZES[0]);
+    await open(page);
+    const arrow = page.locator(".arrow"), shows = async () => { await page.waitForTimeout(1300); return arrow.isVisible(); };
+    await center(page, "#original");
+    expect(await shows(), "a finger on a block scrolls the page").toBe(false);
+    await goTo(page, "stage");
+    expect(await shows(), "the files are under the screen").toBe(false);
+    await center(page, "#laptop .side");
+    expect(await shows(), "both are in view").toBe(true);
   });
 });

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import "@gh-watch/git-sim/later";
 import { CONFLICTS } from "../src/learn/lessons/conflicts.ts";
 import { FIRST } from "../src/learn/lessons/first-contribution.ts";
-import { banner, coachCard, esc, filesPanel, firstBoard, prCard, statusLine, tagHTML, whoHTML } from "../src/learn/html.ts";
+import { banner, coachCard, esc, filesPanel, firstBoard, prCard, statusLine, tagHTML, tapWords, whoHTML } from "../src/learn/html.ts";
 import { tagsOf } from "../src/learn/graph.ts";
 import { next, now, ownInputs, play, put, stepOf } from "../src/learn/runner.ts";
 import { visibleText } from "./dist.mjs";
@@ -171,4 +171,21 @@ test("the last card leads on: to the next lesson, or to the playground", () => {
   assert.equal(FIRST.then.name, `Lesson 2: ${CONFLICTS.title}`);
   assert.equal(FIRST.then.id, CONFLICTS.id);
   assert.match(end(CONFLICTS), /<a class="pill" href="\.\.\/playground\/">Open the playground<\/a>/);
+});
+
+test("the words for a finger say what to tap, and where it is", () => {
+  const words = (what, onto = "next") => tapWords({ what, onto }, "fix-typo");
+  assert.equal(words("repo:original"), "Or tap <b>lumen-dev/lumen</b> on the board, and choose.");
+  assert.equal(words("repo:fork"), "Or tap <b>you/lumen</b> on the board, and choose.");
+  assert.equal(words("ref:laptop:{branch}", "place:fork"), "Or tap the <b>fix-typo</b> label on your laptop, and choose.");
+  assert.equal(words("ref:fork:{branch}"), "Or tap the <b>fix-typo</b> label on your fork, and choose.");
+  assert.equal(words("ref:laptop:{branch}", "label:upstream/main"), "Or tap the <b>upstream/main</b> label on your laptop, and choose.");
+  assert.equal(words("file:README.md"), "Or tap <b>README.md</b> in Changed, and choose.");
+  assert.equal(words("staged:README.md"), "Or tap <b>README.md</b> in Staged, and choose.");
+});
+
+test("the card has the words for a mouse and the words for a finger", () => {
+  const html = coachCard(play(FIRST, 0));
+  assert.match(html, /<span class="mouse">Or drag /);
+  assert.match(html, /<span class="touch">Or tap /);
 });

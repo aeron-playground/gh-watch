@@ -210,12 +210,23 @@ function wonHTML(p: Play, n: Now): string {
     `<div class="row">${go}${!after && p.lesson.then ? "" : '<button type="button" class="link" data-a="restart">Restart this step</button>'}</div>`);
 }
 
+// What to tap for a step that can also be dragged. The menu of that thing has the step's command.
+export function tapThing(drag: { what: string; onto: string }, branch: string): string {
+  return named(drag.onto.startsWith("label:upstream/") ? `ref:laptop:${drag.onto.slice(6)}` : drag.what, branch); // your own label has no rebase in its menu
+}
+export function tapWords(drag: { what: string; onto: string }, branch: string): string {
+  const [, kind, rest] = /^(\w+):(.+)$/s.exec(tapThing(drag, branch))!, [, repo, name] = /^(\w+):(.+)$/.exec(rest) ?? [];
+  const where = kind === "repo" ? `<b>${rest === "fork" ? "you/lumen" : "lumen-dev/lumen"}</b> on the board`
+    : kind === "ref" ? `the <b>${esc(name)}</b> label on your ${repo}` : `<b>${esc(rest)}</b> in ${kind === "staged" ? "Staged" : "Changed"}`;
+  return `Or tap ${where}, and choose.`;
+}
+
 function taskHTML(p: Play, n: Now): string {
   const s = stepOf(p), off = offPath(p), show = '<button type="button" data-a="show">Show me</button>';
   const words = s.parts?.map(([w, means]) => `<span tabindex="0" data-tip="${esc(means)}">${esc(named(w, n.branch)).replaceAll("/", "/<wbr>")}</span>`).join(" ");
   return `<p>${tell(s.text, n.branch)}</p>` + (off ? `<div class="news"><div class="off"><p>${tell(off, n.branch)}</p><button type="button" data-a="restart">Restart this step</button></div></div>` : "") +
     (words ? `<div class="cmd"><code>${words}</code><button type="button" class="ghost" data-a="copy" data-tip="Copy it for your own terminal">Copy</button>${show}</div>` : "") +
-    (s.drag ? `<div class="drag">${ICON.hand}<span>${tell(s.drag.say, n.branch)}</span></div>` : "") +
+    (s.drag ? `<div class="drag">${ICON.hand}<span class="mouse">${tell(s.drag.say, n.branch)}</span><span class="touch">${tapWords(s.drag, n.branch)}</span></div>` : "") +
     `<div class="foot">${words ? "" : show}${off ? "" : '<button type="button" class="link" data-a="restart">Restart this step</button>'}</div>`;
 }
 
