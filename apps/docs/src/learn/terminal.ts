@@ -89,7 +89,13 @@ export function createTerminal(root: HTMLElement, store: Store, o: TerminalOptio
     if (line) void run(line);
     else if (!o.goOn()) set("");
   });
-  input.addEventListener("beforeinput", () => hurry?.()); // the learner types: finish our line first
+  input.addEventListener("beforeinput", (e) => { // the learner types: finish our line first
+    if (!hurry) return;
+    hurry();
+    if (!e.data || !e.cancelable) return;
+    e.preventDefault(); // Safari loses the letter when the input changes under it
+    set(e.data);
+  });
   input.addEventListener("input", hint);
   input.addEventListener("paste", (e) => {
     const typed = (e.clipboardData?.getData("text") ?? "").split(/\r?\n/).map((l) => l.replace(/^\s*\$ /, "").trim()).filter(Boolean);
