@@ -1,0 +1,110 @@
+// Walks a learner through a lesson: begins a step, runs inputs, sees the win, and always finds a way back.
+import { act, createWorld, exec, restore, snapshot, view, type Result, type World } from "@gh-watch/git-sim/start";
+import type { Input, Lesson, Now, Ran, Step } from "./lesson.ts";
+
+export interface Play {
+  lesson: Lesson;
+  world: World;
+  step: number;
+  ran: Ran[]; // since the step began
+  start: string; // the world when the step began
+  won: string | null; // the world when the step was won
+  already: boolean; // the step's goal was true before the learner did anything
+}
+
+export const stepOf = (p: Play): Step => p.lesson.steps[p.step];
+
+// The branch the learner works on: the one their pull request comes from, else the one they made.
+function branchOf(w: World, v: Now["v"]): string {
+  const mine = v.prs.filter((p) => p.head.startsWith("you:"));
+  const pr = mine.find((p) => p.state === "open") ?? mine.find((p) => p.state === "merged") ?? mine.at(-1);
+  if (pr) return pr.head.slice(4);
+  const laptop = v.repos.find((r) => r.place === "laptop");
+  if (laptop?.head.branch && laptop.head.branch !== "main") return laptop.head.branch;
+  return laptop?.labels.find((l) => l.kind === "local" && l.name !== "main")?.name ?? "fix-typo";
+}
+
+const look = (w: World, ran: Ran[]): Now => {
+  const v = view(w);
+  return { w, v, ran, branch: branchOf(w, v) };
+};
+export const now = (p: Play): Now => look(p.world, p.ran);
+
+export const named = (text: string, branch: string): string => text.replaceAll("{branch}", branch);
+
+// What Show me does: fix the typo if it is still there, then run the command.
+function inputsOf(s: Step, n: Now): Input[] {
+  const out: Input[] = [];
+  if (s.edit) {
+    const { path, from, to } = s.edit, file = n.v.repos.find((r) => r.place === "laptop") && n.w.repos.laptop.work?.files[path];
+    if (file?.includes(from)) out.push({ type: "edit", path, text: file.replace(from, to) });
+  }
+  if (s.command) out.push(named(s.command, n.branch));
+  return out;
+}
+export const ownInputs = (p: Play): Input[] => inputsOf(stepOf(p), now(p));
+
+const run = (w: World, i: Input): Result => (typeof i === "string" ? exec(w, i) : act(w, i));
+const unmet = (s: Step, n: Now): string | null => s.needs.find((need) => !need.ok(n))?.say ?? null;
+
+// What stands in the step's way, in plain words, or null when all is well.
+export const offPath = (p: Play): string | null => {
+  const n = now(p), say = unmet(stepOf(p), n);
+  return say && named(say, n.branch);
+};
+
+function judge(p: Play): void {
+  const n = now(p), s = stepOf(p);
+  if (p.won === null && s.goal(n) && unmet(s, n) === null) p.won = snapshot(p.world);
+}
+
+// Begins a step in the world as it is. False when the step cannot begin there.
+function begin(p: Play, step: number): boolean {
+  const s = p.lesson.steps[step], w = p.world;
+  for (const a of s.before?.(look(w, [])) ?? []) if (act(w, a).code !== 0) return false;
+  if (unmet(s, look(w, [])) !== null) return false;
+  Object.assign(p, { step, ran: [], start: snapshot(w), won: null, already: false });
+  judge(p);
+  p.already = p.won !== null;
+  return true;
+}
+
+// Starts a lesson at any step, by doing every step before it the lesson's own way.
+export function play(lesson: Lesson, step = 0): Play {
+  const world = createWorld(lesson.scenario);
+  for (const s of lesson.steps.slice(0, step)) {
+    for (const a of s.before?.(look(world, [])) ?? []) act(world, a);
+    for (const i of inputsOf(s, look(world, []))) run(world, i);
+  }
+  const p: Play = { lesson, world, step, ran: [], start: "", won: null, already: false };
+  if (!begin(p, step)) throw new Error(`step ${step + 1} of ${lesson.id} cannot begin`);
+  return p;
+}
+
+export function put(p: Play, input: Input): Result {
+  const r = run(p.world, input);
+  p.ran.push({ line: typeof input === "string" ? input : "", code: r.code, events: r.events });
+  judge(p);
+  return r;
+}
+
+export function restart(p: Play): void {
+  restore(p.world, p.start);
+  p.ran = [];
+  p.won = null;
+  judge(p);
+}
+
+// Goes to the next step. When the learner's world cannot carry it, uses the won one, and then a clean replay.
+export function next(p: Play): "ok" | "put-back" | "replayed" {
+  const to = p.step + 1, won = p.won;
+  if (won === null || to >= p.lesson.steps.length) return "ok";
+  const here = snapshot(p.world);
+  if (begin(p, to)) return "ok";
+  restore(p.world, won);
+  if (won !== here && begin(p, to)) return "put-back";
+  Object.assign(p, play(p.lesson, to));
+  return "replayed";
+}
+
+export const chapterStart = (lesson: Lesson, chapter: number): number => lesson.steps.findIndex((s) => s.chapter === chapter);

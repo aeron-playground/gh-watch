@@ -11,5 +11,5 @@
     "resolveJsonModule": true,
     "skipLibCheck": true
   },
-  "include": ["src/demo", "src/lib", "src/scripts"]
+  "include": ["src/demo", "src/learn", "src/lib", "src/scripts"]
 }

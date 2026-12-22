@@ -13,7 +13,7 @@ export { laptopOf, slugOf, urlOf } from "./places.ts";
 export { headId } from "./refs.ts";
 export { isAncestor } from "./revs.ts";
 export { view } from "./view.ts";
-export type { PrView, RepoView } from "./view.ts";
+export type { PrView, RepoView, View } from "./view.ts";
 export { ENGINE_VERSION, FORK, HOME, LAPTOP, ORIGINAL, WORK_DIR, createWorld, restore, snapshot } from "./world.ts";
 export type { Repo, Scenario, World } from "./world.ts";
 
