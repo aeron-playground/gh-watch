@@ -75,7 +75,7 @@ export function laneHTML(n: Now, place: Place, graph: string, side: string): str
 const guess = (t: Tag): number => Math.min(230, 7.2 * t.name.length + 20 + (t.here ? 40 : 0)); // before the page can measure a label
 
 function graphHTML(r: RepoView, pic: Picture, cls: string): string {
-  const pos = (p: { x: number; y: number }) => ` style="left:${p.x}px;top:${p.y}px"`;
+  const pos = (p: { x: number; y: number }) => ` style="left:${Math.round(p.x)}px;top:${Math.round(p.y)}px"`;
   const put = (html: string, p: { x: number; y: number }) => html.replace(" class=", `${pos(p)} class=`);
   const lines = r.commits.flatMap((c) => c.parents.map((p, i) => [pic.dots.get(p), pic.dots.get(c.id), i > 0] as const))
     .map(([a, b, late]) => (a && b ? `<path class="e" d="${edge(a, b, pic.gap, late)}"/>` : "")).join("");
@@ -85,13 +85,14 @@ function graphHTML(r: RepoView, pic: Picture, cls: string): string {
 }
 
 // The board before any script runs, for both window heights. The styles show one of them.
+// It is only a picture: the app draws it again, with all that drags, menus and tooltips need.
 export function firstBoard(n: Now): string {
   const plans = ([["roomy", ROOMY], ["snug", TIGHT]] as const).map(([cls, sizes]) => [cls, boardPlan(n.v, { keep: new Set(), room: 860, sizes, wide: guess })] as const);
   return PLACES.map((place) => {
     const r = n.v.repos.find((x) => x.place === place);
     const graph = r ? plans.map(([cls, all]) => graphHTML(r, all.get(place)!, cls)).join("") : "";
     const side = place === "original" ? prCard(n) : place === "laptop" && r ? filesPanel(n, "README.md") : "";
-    return `<section class="lane ${place}${r ? "" : " empty"}" id="${place}" data-drop="place:${place}" aria-label="${LANES[place].name.replace("<wbr>", "")}">${laneHTML(n, place, graph, side)}</section>`;
+    return `<section class="lane ${place}${r ? "" : " empty"}" id="${place}" data-drop="place:${place}" aria-label="${LANES[place].name.replace("<wbr>", "")}">${laneHTML(n, place, graph, side).replace(/ data-[a-z]+="[^"]*"/g, "")}</section>`;
   }).join("");
 }
 

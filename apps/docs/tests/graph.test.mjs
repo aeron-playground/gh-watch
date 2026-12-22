@@ -88,6 +88,7 @@ test("the next commit circle sits after the tip, or under it when the place is t
 
 test("a line leaves its parent at once, and a merge's second line arrives late", () => {
   assert.equal(edge({ x: 0, y: 0 }, { x: 160, y: 50 }, 80, false), "M0 0L0 0C40 0 40 50 80 50L160 50");
+  assert.equal(edge({ x: 0, y: 50 }, { x: 160, y: 50 }, 80, false), "M0 50H160"); // one row needs no curve
   assert.equal(edge({ x: 0, y: 50 }, { x: 160, y: 0 }, 80, true), "M0 50L80 50C120 50 120 0 160 0L160 0");
 });
 

@@ -18,7 +18,7 @@ test("step 1 is on the page without a script", () => {
 });
 
 test("the original's three commits are drawn, and the other places are empty", () => {
-  for (const subject of ["Start the project", "Add the router", "Write the setup guide"]) assert.ok(html.includes(`data-tip="${subject}"`), subject);
+  for (const subject of ["Start the project", "Add the router", "Write the setup guide"]) assert.ok(html.includes(`: ${subject}"`), subject);
   assert.match(text, /Your fork goes here/);
   assert.match(text, /Nothing cloned yet/);
 });

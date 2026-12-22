@@ -159,6 +159,7 @@ export function boardPlan(v: Pick<View, "repos">, o: { keep: Set<string>; room: 
 
 // The line from parent a to child b. A merge's second line (late) stays on a's row until the end.
 export function edge(a: Point, b: Point, gap: number, late: boolean): string {
+  if (a.y === b.y) return `M${a.x} ${a.y}H${b.x}`;
   const from = late ? b.x - gap : a.x, to = from + gap, mid = (from + to) / 2;
   return `M${a.x} ${a.y}L${from} ${a.y}C${mid} ${a.y} ${mid} ${b.y} ${to} ${b.y}L${b.x} ${b.y}`;
 }
