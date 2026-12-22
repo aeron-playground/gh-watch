@@ -187,7 +187,7 @@ h2 { margin: 14px 0 6px; color: var(--muted); font-size: 13px; font-weight: 600;
 .top b { overflow: hidden; font-size: 14.5px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .st { flex: none; padding: 2px 9px; border-radius: 99px; background: #1f7a3a; color: #fff; font-size: 11.5px; font-weight: 600; }
 .st.merged { background: #7444c9; }
-.st.closed { background: #c2373c; }
+.st.closed, .st.torn { background: #c2373c; }
 .num { flex: none; color: #565d6b; font-size: 12.5px; }
 .pr small { display: block; margin-top: 3px; color: var(--body); font-size: 12.5px; }
 .pr code { font-size: 11.5px; font-weight: 600; overflow-wrap: anywhere; }

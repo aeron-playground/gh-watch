@@ -103,7 +103,7 @@ export function prCard(n: Now): string {
   const p = shownPr(n.v), last = p?.reviews.at(-1);
   if (!p) return "";
   const say = last ? `${n.w.people[last.by]?.name ?? last.by}: ${last.text}` : "";
-  return `<div class="pr"><div class="info"><div class="top"><span class="st ${p.state}">${STATE[p.state]}</span><b data-tip="${esc(p.title)}">${esc(p.title)}</b><span class="num">Pull request #${p.number}</span></div>` +
+  return `<div class="pr"><div class="info"><div class="top"><span class="st ${p.state}">${STATE[p.state]}</span>${p.state === "open" && !p.mergeable ? '<span class="st torn" data-tip="GitHub cannot merge this alone. The branch and main changed the same lines.">Conflicts</span>' : ""}<b data-tip="${esc(p.title)}">${esc(p.title)}</b><span class="num">Pull request #${p.number}</span></div>` +
     `<small>From <code>${esc(p.head)}</code> into <code>${esc(p.base)}</code>, <span class="count">${plural(p.commits.length, "commit")}</span></small></div>${say ? `<p class="say">${esc(say)}</p>` : ""}</div>`;
 }
 

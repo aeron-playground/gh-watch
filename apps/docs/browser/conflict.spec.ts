@@ -100,3 +100,15 @@ for (const [width, height] of [[1532, 748], [1280, 720], [1366, 657]]) {
     expect(rows[4][1]).toBeLessThanOrEqual(Math.round(doc.y + doc.height));
   });
 }
+
+test("the pull request's card shows its conflicts, and loses them after the fix", async ({ page }) => {
+  await open(page);
+  await goTo(page, "fetch");
+  const mark = page.locator("#original .pr .st.torn");
+  await expect(page.locator("#original .pr")).toBeVisible();
+  await expect(mark).toHaveCount(0);
+  await run(page, "git switch fix-typo", 'echo "# Mine" > docs/setup.md', "echo all new > README.md", 'git commit -am "Rewrite"', "git push");
+  await expect(mark).toHaveText("Conflicts");
+  await run(page, "git reset --hard HEAD~1", "git push --force-with-lease");
+  await expect(mark).toHaveCount(0);
+});

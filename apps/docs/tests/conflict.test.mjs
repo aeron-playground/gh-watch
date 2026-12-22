@@ -78,3 +78,10 @@ test("a file with markers cannot go to Staged by a menu", () => {
   const n = STOPS.stash.n(), all = menuFor(n, "file:README.md").map((c) => c.command);
   assert.ok(!all.includes("git add README.md") && !all.includes("git restore README.md"), all.join());
 });
+
+test("the pull request says when it has conflicts", () => {
+  const open = [...START.slice(0, 3), "git push -u origin mine", "gh pr create --fill"], n = world(...open, jonas("THEIRS"));
+  assert.match(visibleText(prCard(n)), /Conflicts/);
+  assert.doesNotMatch(visibleText(prCard(world(...open))), /Conflicts/);
+  assert.doesNotMatch(visibleText(prCard(world(...open, jonas("THEIRS"), "gh pr close 1"))), /Conflicts/);
+});
