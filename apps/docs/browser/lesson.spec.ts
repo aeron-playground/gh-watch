@@ -89,7 +89,9 @@ test("a paste of three lines runs all three in order", async ({ page }) => {
   await page.evaluate(() => {
     const data = new DataTransfer();
     data.setData("text/plain", "$ gh repo fork lumen-dev/lumen\n\ngit clone https://github.com/you/lumen.git\r\ncd lumen\n");
-    document.querySelector("#in")!.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+    const paste = new Event("paste", { bubbles: true, cancelable: true });
+    Object.defineProperty(paste, "clipboardData", { value: data }); // Firefox ignores it in new ClipboardEvent
+    document.querySelector("#in")!.dispatchEvent(paste);
   });
   await expect(page.locator(".line label")).toHaveText("~/lumen (main) $");
   await expect(out(page).locator(".cmdline")).toHaveText(["~ $ gh repo fork lumen-dev/lumen", "~ $ git clone https://github.com/you/lumen.git", "~ $ cd lumen"]);

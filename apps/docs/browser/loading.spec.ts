@@ -51,12 +51,16 @@ test.describe("before the app is here", () => {
     await expect(cmdlines(page)).toHaveCount(1);
   });
 
-  test("with saved progress, a click on the old first step does nothing, and a typed line waits in the input", async ({ page }) => {
-    await open(page);
-    await goTo(page, "typo");
+  test("with saved progress, a click on the old first step does nothing, and a typed line waits in the input", async ({ page: first, browser }) => {
+    await open(first);
+    await goTo(first, "typo");
+    const saved = await first.evaluate(() => localStorage["gh-watch:learn"] as string);
+    const context = await browser.newContext(), page = await context.newPage(); // after a reload WebKit has the app in memory
+    await page.addInitScript((s) => { localStorage["gh-watch:learn"] = s; }, saved);
     const go = await hold(page, APP);
-    await page.reload();
+    await page.goto(URL);
     await page.click('[data-a="show"]');
+    await expect(page.locator("#learn")).not.toHaveAttribute("data-ready");
     await type(page, "git status");
     go();
     await ready(page);
@@ -64,6 +68,7 @@ test.describe("before the app is here", () => {
     await page.waitForTimeout(400);
     await expect(won(page)).toHaveCount(0);
     await expect(page.locator("#in")).toHaveValue("git status");
+    await context.close();
   });
 });
 
