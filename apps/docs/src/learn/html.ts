@@ -171,7 +171,7 @@ export function statusLine(v: View): string {
   return `<span>${where}${link}, ${files.join(", ") || "nothing changed"}</span>`;
 }
 
-const wayOut = (command: string): string => `<button type="button" data-run="${esc(command)}">${esc(command)}</button>`;
+const wayOut = (command: string, tip = ""): string => `<button type="button" data-run="${esc(command)}"${tip ? ` data-tip="${tip}"` : ""}>${esc(command)}</button>`;
 // What is half done, and the ways out of it. Empty when all is well.
 export function banner(n: Now): string {
   const r = n.v.repos.find((x) => x.place === "laptop");
@@ -179,11 +179,11 @@ export function banner(n: Now): string {
   if (r.op) {
     const { kind, paths } = r.op, go = finishLine(kind);
     const text = paths.length ? `${paths.map((p) => `<code>${esc(p)}</code>`).join(", ")} was changed in two ways. Stop here to go back to where you were.` : "Everything is ready. Finish it, or stop it.";
-    return `<p><b>The ${kind} is not finished.</b> ${text}</p><div>${paths.length ? "" : wayOut(go)}${wayOut(`git ${kind} --abort`)}</div>`;
+    return `<p><b>The ${kind} is not finished.</b><span class="roomy"> ${text}</span></p>${paths.length ? "" : wayOut(go, "Finish it. Everything is ready.")}${wayOut(`git ${kind} --abort`, "Stop, and go back to where you were.")}`;
   }
   if (r.head.branch !== undefined) return "";
   const back = r.labels.some((l) => l.kind === "local" && l.name === n.branch) ? n.branch : "main";
-  return `<p><b>You are on a commit, not on a branch.</b> New commits here have no label, so they are easy to lose.</p><div>${wayOut(`git switch ${back}`)}</div>`;
+  return `<p><b>You are on a commit, not on a branch.</b> New commits here have no label, so they are easy to lose.</p>${wayOut(`git switch ${back}`)}`;
 }
 
 /* The coach */
