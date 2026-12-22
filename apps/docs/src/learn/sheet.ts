@@ -16,7 +16,8 @@ export function createSheet(root: HTMLElement): Sheet {
   let frame = 0;
 
   function tall(on: boolean, fit = false): void {
-    on &&= small.matches;
+    if (!small.matches) return box.classList.remove("tall");
+    if (on === box.matches(".tall") && !fit) return; // the output stays where the learner scrolled it
     box.classList.toggle("tall", on);
     const cmd = fit && [...log.querySelectorAll(".cmdline")].at(-1); // measured when it is open, because a phone on its side hides it before
     box.style.setProperty("--out", "100vh");
@@ -28,7 +29,7 @@ export function createSheet(root: HTMLElement): Sheet {
   function lift(): void {
     frame = 0;
     box.style.setProperty("--keys", `${keyboardRoom(document.documentElement.clientHeight, seen!)}px`);
-    log.scrollTop = log.scrollHeight;
+    if (small.matches) log.scrollTop = log.scrollHeight;
   }
   for (const type of ["resize", "scroll"]) seen?.addEventListener(type, () => { frame ||= requestAnimationFrame(lift); });
   small.addEventListener("change", () => tall(false));

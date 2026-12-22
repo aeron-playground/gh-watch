@@ -462,3 +462,28 @@ test.describe("with a finger", () => {
     expect(await shows(), "both are in view").toBe(true);
   });
 });
+
+/* Reading, typing and scrolling */
+
+const top = (page: Page) => page.evaluate(() => Math.round(document.querySelector(".log")!.scrollTop));
+const scrollLog = (page: Page, to: number) => page.evaluate((to) => { document.querySelector(".log")!.scrollTop = to; }, to);
+async function playground(page: Page, size: readonly [number, number], scene?: string): Promise<void> {
+  await small(page, size);
+  await page.goto("/gh-watch/learn/playground/");
+  await ready(page);
+  if (scene) await page.click(`[data-scene="${scene}"]`);
+}
+
+for (const size of [[1532, 748], [390, 664]] as const) test(`output that you scrolled back to stays where it is at ${size.join("x")}`, async ({ page }) => {
+  await playground(page, size);
+  for (let i = 0; i < 4; i++) await type(page, "git log");
+  if (size[0] < 920) await page.click('[data-a="sheet"]').then(async () => { if (!(await isTall(page))) await page.click('[data-a="sheet"]'); });
+  await scrollLog(page, 40);
+  await page.locator(".log").click({ position: { x: 60, y: 60 } });
+  expect(await top(page), "a click in the output").toBe(40);
+  await page.keyboard.type("g");
+  expect(await top(page), "a letter").toBe(40);
+  if (size[0] < 920) return;
+  await page.locator("#original .commit").first().click();
+  expect(await top(page), "a click on the board").toBe(40);
+});
