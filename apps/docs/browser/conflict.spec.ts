@@ -89,15 +89,19 @@ test("a new conflict comes into view, also under a tall graph", async ({ page })
   expect(button!.y + button!.height).toBeLessThanOrEqual(board!.y + board!.height + 1); // scrolling goes by whole pixels
 });
 
-for (const [width, height] of [[1532, 748], [1280, 720], [1366, 657]]) {
+for (const [width, height] of [[1532, 748], [1280, 720], [1366, 657], [390, 844]]) {
   test(`both sides of a small conflict show without scrolling at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await start(page);
     await type(page, "git rebase theirs");
-    const doc = (await file(page).boundingBox())!, rows = await page.locator("#laptop .clash > *").evaluateAll((all) => all.map((el) => { const r = el.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)]; }));
+    const panel = (await page.locator("#laptop .panel").boundingBox())!, rows = await page.locator("#laptop .clash > *").evaluateAll((all) => all.map((el) => { const r = el.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)]; }));
     expect(rows).toHaveLength(5);
     for (let i = 1; i < 5; i++) expect(rows[i][0]).toBeGreaterThanOrEqual(rows[i - 1][1] - 1); // no row hides another
-    expect(rows[4][1]).toBeLessThanOrEqual(Math.round(doc.y + doc.height));
+    expect(rows[4][1]).toBeLessThanOrEqual(Math.round(panel.y + panel.height));
+    for (const what of ["mine", "both", "theirs"]) {
+      const button = (await keep(page, what).boundingBox())!, doc = (await file(page).boundingBox())!;
+      expect(button.x + button.width).toBeLessThanOrEqual(doc.x + doc.width);
+    }
   });
 }
 
