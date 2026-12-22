@@ -10,6 +10,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "test": "node --test tests/ && node scripts/check-site.mjs",
+    "test:browser": "playwright test",
     "typecheck": "tsc -p ."
   },
   "dependencies": {
@@ -19,6 +20,7 @@
   "devDependencies": {
     "@gh-watch/core": "workspace:*",
     "@gh-watch/git-sim": "workspace:*",
+    "@playwright/test": "1.66.1",
     "@types/node": "26.6.12",
     "typescript": "7.0.2"
   }
