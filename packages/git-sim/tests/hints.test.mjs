@@ -48,6 +48,28 @@ test("hints use the world", () => {
   assert.match(hintText(world([...clash, "git merge fix"]), "git switch fix"), /git merge --abort/);
 });
 
+test("the way out that a hint names works, whatever is stopped half way", () => {
+  const stopped = { merge: "git merge fix", rebase: "git rebase fix", "cherry-pick": "git cherry-pick fix", revert: "git revert HEAD~1" };
+  for (const [kind, start] of Object.entries(stopped)) {
+    const before = kind === "revert" ? ["echo one > a.txt", "git add a.txt", c("One"), "echo two > a.txt", "git commit -am 'Two'"] : clash;
+    const w = kind === "revert" ? world([...before, "echo three > a.txt", "git commit -am 'Three'"], CLONED) : world(before);
+    const first = hintText(w, start);
+    assert.ok(first.includes(`git ${kind} --`), `${start}: ${first}`);
+    exec(w, start);
+    for (const line of ["git switch main", "git switch -c other", start, "git merge fix", "git rebase fix", "git pull", "git cherry-pick HEAD", "git revert HEAD", "git commit -m 'Done'"]) {
+      const hint = hintText(w, line);
+      for (const [way, k] of hint.matchAll(/git (\S+) --(?:abort|continue|skip)/g)) assert.equal(k, kind, `${line} during a ${kind}: ${way}`);
+      for (const [way] of hint.matchAll(/git \S+ --abort/g)) assert.equal(exec(structuredClone(w), way).code, 0, `${line} during a ${kind}: ${way}`);
+    }
+  }
+});
+
+test("a hint about a revert says revert", () => {
+  const w = world([typo, c("Fix a typo")], CLONED);
+  assert.match(hintText(w, "git revert --abort"), /^No revert is going on/);
+  assert.match(hintText(w, "git cherry-pick --abort"), /^No cherry-pick is going on/);
+});
+
 test("a refused push points the right way out", () => {
   const rewrote = world(["git switch -c fix", typo, c("Fix a typo"), "git push -u origin fix", "git commit --amend -m 'Fix the typo'"], CLONED);
   assert.match(hintText(rewrote, "git push"), /git push --force-with-lease/);

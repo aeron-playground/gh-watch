@@ -44,10 +44,13 @@ function ownCopy(a: At): string {
   return `Add your fork as a remote: \`git remote add fork https://github.com/you/lumen.git\`, then \`git push -u fork ${a.br}\`.`;
 }
 // How to stop what is going on: the merge, rebase or pick that is in the way.
-const stop = (a: At) => {
-  const k = laptopOf(a.w)?.work?.op?.kind ?? "merge";
-  return `Fix the conflicts, or stop with \`git ${k === "revert" ? "merge" : k} --abort\`.`;
+const stop = (a: At) => `Fix the conflicts, or stop with \`git ${laptopOf(a.w)?.work?.op?.kind ?? "merge"} --abort\`.`;
+// Cherry-pick and revert share their errors. The word is the one that is going on, or else the one that was typed.
+const pickWord = (a: At): string => {
+  const k = laptopOf(a.w)?.work?.op?.kind;
+  return k === "cherry-pick" || k === "revert" ? k : a.words[1] === "revert" ? "revert" : "cherry-pick";
 };
+const pick = (say: (k: string) => string) => (a: At) => say(pickWord(a));
 const finish = (op: string, then: string) => (a: At) => `Fix ${a.file}, then \`git add ${a.file}\` and \`git ${then}\`. \`git ${op} --abort\` undoes it all.`;
 const pushTo = (a: At) => `\`git push -u origin ${a.br}\` sends it and remembers where it goes.`;
 const pullWith = (flag: string) => (a: At) => `\`git pull ${flag}${a.args.length ? " " + a.args.join(" ") : ""}\``;
@@ -189,16 +192,16 @@ const table = (): Record<ErrCode, Hint> => ({
   "switch.in-progress": stop,
   "switch.unmerged": stop,
   "reset.in-merge": "Stop the merge with `git merge --abort` first.",
-  "merge.in-pick": busy("cherry-pick"),
-  "pick.conflict": finish("cherry-pick", "cherry-pick --continue"),
-  "pick.empty": "That change is here already. `git cherry-pick --skip` moves on.",
-  "pick.dirty": stash("cherry-pick"),
+  "merge.in-pick": pick(busy),
+  "pick.conflict": (a) => finish(pickWord(a), `${pickWord(a)} --continue`)(a),
+  "pick.empty": pick((k) => `That change is ${k === "revert" ? "undone" : "here"} already. \`git ${k} --skip\` moves on.`),
+  "pick.dirty": pick(stash),
   "pick.unmerged": CONFLICTS,
-  "pick.merge-commit": "That is a merge commit. Pick one of the commits it joined instead.",
-  "pick.blocked": stash("cherry-pick"),
-  "pick.in-progress": busy("cherry-pick"),
-  "pick.none": idle("cherry-pick"),
-  "pick.nothing-to-skip": idle("cherry-pick"),
+  "pick.merge-commit": "That is a merge commit. Use one of the commits it joined instead.",
+  "pick.blocked": pick(stash),
+  "pick.in-progress": pick(busy),
+  "pick.none": pick(idle),
+  "pick.nothing-to-skip": pick(idle),
   "pick.wrong-kind": "Something else is going on. `git status` says what.",
   "pick.undo-blocked": STUCK,
   "pick.bad-options": ONE,
