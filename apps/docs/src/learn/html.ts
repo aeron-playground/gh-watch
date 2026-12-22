@@ -2,6 +2,7 @@
 import { blobText, diffLines, filesAt, slugOf, splitLines, type PrView, type RepoView, type View } from "@gh-watch/git-sim/start";
 import type { Now, Step } from "./lesson.ts";
 import { ROOMY, TIGHT, boardPlan, edge, keyOf, tagsOf, type Picture, type Tag } from "./graph.ts";
+import { finishLine, inConflict, isStaged, waits } from "./moves.ts";
 import { named, now, offPath, stepOf, type Play } from "./runner.ts";
 
 export type Place = RepoView["place"];
@@ -109,9 +110,6 @@ export function prCard(n: Now): string {
 /* The files */
 
 type FileState = RepoView["files"][number];
-const inConflict = (r: RepoView, f: FileState): boolean => r.op?.paths.includes(f.path) ?? false;
-const waits = (r: RepoView, f: FileState): boolean => f.y !== " " || inConflict(r, f); // a change that is not staged
-const isStaged = (r: RepoView, f: FileState): boolean => f.x !== " " && f.x !== "?" && !inConflict(r, f);
 
 export function badge(r: RepoView, f: FileState): string {
   if (inConflict(r, f)) return "conflict";
@@ -152,8 +150,8 @@ export function filesPanel(n: Now, open: string, fix?: Step["edit"]): string {
   };
   const chip = (kind: string) => (f: FileState) => `<button type="button" class="chip${kind === "staged" ? " st" : ""}${inConflict(r, f) ? " torn" : ""}" data-drag="${kind}:${esc(f.path)}" data-tip="${esc(f.path)}">${esc(f.path.slice(f.path.lastIndexOf("/") + 1))}</button>`;
   return `<div class="files"><div class="file"><div class="tabs">${r.files.map(tab).join("")}</div><div class="doc" tabindex="0" aria-label="${esc(path)}">${docHTML(n, r, path, fix)}</div></div>` +
-    `<div class="zone changed"><small>Changed</small>${r.files.filter((f) => waits(r, f)).map(chip("file")).join("")}</div>` +
-    `<div class="zone" data-drop="staged"><small>Staged</small>${r.files.filter((f) => isStaged(r, f)).map(chip("staged")).join("")}</div></div>`;
+    `<div class="zone" data-drop="changed"><small>Changed</small>${r.files.filter((f) => waits(r, f)).map(chip("file")).join("")}</div>` +
+    `<div class="zone staged" data-drop="staged"><small>Staged</small>${r.files.filter((f) => isStaged(r, f)).map(chip("staged")).join("")}</div></div>`;
 }
 
 /* The status line and the banner */
@@ -177,7 +175,7 @@ export function banner(n: Now): string {
   const r = n.v.repos.find((x) => x.place === "laptop");
   if (!r) return "";
   if (r.op) {
-    const { kind, paths } = r.op, go = kind === "merge" ? "git commit --no-edit" : `git ${kind} --continue`;
+    const { kind, paths } = r.op, go = finishLine(kind);
     const text = paths.length ? `${paths.map((p) => `<code>${esc(p)}</code>`).join(", ")} was changed in two ways. Stop here to go back to where you were.` : "Everything is ready. Finish it, or stop it.";
     return `<p><b>The ${kind} is not finished.</b> ${text}</p><div>${paths.length ? "" : wayOut(go)}${wayOut(`git ${kind} --abort`)}</div>`;
   }
