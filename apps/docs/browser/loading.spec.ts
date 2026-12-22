@@ -78,6 +78,26 @@ test("Enter before any script is here keeps what you typed", async ({ page }) =>
   await expect(page.locator("#in")).toHaveValue(FORK);
 });
 
+test("a wrong command on a slow connection does not hold up the next one", async ({ page }) => {
+  const go = await hold(page, MORE);
+  await open(page);
+  await type(page, "git status");
+  await type(page, FORK);
+  await expect(won(page)).toBeVisible();
+  await expect(cmdlines(page)).toHaveCount(2);
+  go();
+});
+
+test("a command that waits for the second download says so", async ({ page }) => {
+  const go = await hold(page, MORE);
+  await open(page);
+  await type(page, "git stauts"); // only the whole list of commands can tell that this is wrong
+  await expect(out(page)).toContainText("still loading");
+  go();
+  await expect(out(page)).toContainText("status");
+  await expect(out(page)).not.toContainText("still loading");
+});
+
 test("a browser that cannot save says so", async ({ page }) => {
   await page.addInitScript(() => { Object.defineProperty(window, "localStorage", { get() { throw new Error("blocked"); } }); });
   await open(page);

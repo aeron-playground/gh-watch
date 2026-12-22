@@ -166,10 +166,16 @@ export async function createStore(lesson: Lesson, disk: Disk | null, more: () =>
     if (line && line !== history.at(-1)) history.push(line);
     if (history.length > MAX_HISTORY) history.shift();
     if (!loaded(line)) {
-      if (!help) tell("note"); // the line is on screen while it waits
+      const wait = note("One moment, the rest of the simulator is still loading.");
       try {
-        if (!help) await load();
+        if (!help) {
+          add(wait);
+          tell("note");
+          await load();
+          rows = rows.filter((r) => r !== wait);
+        }
       } catch {
+        rows = rows.filter((r) => r !== wait);
         const r: Result = { lines: [note(OFFLINE)], events: [], code: 1 };
         add(...r.lines);
         tell("note", r, line);
@@ -183,14 +189,15 @@ export async function createStore(lesson: Lesson, disk: Disk | null, more: () =>
     const hint = help?.hintFor(state.world, line, r);
     if (hint) add(hint);
     tell("run", r, line);
-    if (r.code !== 0 && !help) { // the way out of the error comes as soon as it is here
-      const late = await load().then((h) => h.hintFor(state.world, line, r), () => null);
-      if (late && era === born) {
-        add(late);
-        tell("note");
-      }
-    }
+    if (r.code !== 0 && !help) void hintLater(line, r);
     return r;
+  }
+  // The way out of an error, as soon as it is here. When something else happened since, it stays away.
+  async function hintLater(line: string, r: Result): Promise<void> {
+    const at = rows.at(-1), h = await load().catch(() => null), hint = rows.at(-1) === at ? h?.hintFor(state.world, line, r) : null;
+    if (!hint) return;
+    add(hint);
+    tell("note");
   }
 
   const jump = (step: number): void => { Object.assign(state, play(lesson, step)); };

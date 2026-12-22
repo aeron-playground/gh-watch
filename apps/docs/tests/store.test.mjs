@@ -342,6 +342,28 @@ test("going on tells what other people did before the step", async () => {
   assert.equal(seen.at(-1)[1].filter((t) => t === "commit").length, 2, "two teammates pushed");
 });
 
+test("while the hint of an error is still loading, the next command runs", () => {
+  const out = fresh(`
+    const s = await createStore(FIRST, null, more), kinds = () => s.rows.map((r) => r.kind);
+    s.run("git status");
+    const next = s.run("gh repo fork lumen-dev/lumen");
+    await new Promise((ok) => setTimeout(ok, 20));
+    const during = [s.play.won !== null, kinds()];
+    open(); await next; await new Promise((ok) => setTimeout(ok, 300));
+    console.log(JSON.stringify([...during, kinds()]));`);
+  assert.equal(out[0], true);
+  assert.deepEqual(out[2], out[1], "the hint came too late to help, so it stays away");
+});
+
+test("the hint of the last error still comes when it has loaded", () => {
+  const out = fresh(`
+    const s = await createStore(FIRST, null, more);
+    await s.run("git status"); open();
+    await new Promise((ok) => setTimeout(ok, 300));
+    console.log(JSON.stringify(s.rows.map((r) => r.kind)));`);
+  assert.deepEqual(out, ["cmd", "err", "hint"]);
+});
+
 test("when the browser cannot save, the page says so once", async () => {
   const full = { getItem: () => null, setItem() { throw new Error("quota"); } }, s = await createStore(FIRST, full, more);
   await s.run("gh repo fork lumen-dev/lumen");
