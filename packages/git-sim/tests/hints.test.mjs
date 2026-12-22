@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ERR, GH, GIT, SHELL_COMMANDS, act, createWorld, exec, hintFor, parseLine } from "./helpers/sim.mjs";
-import { world } from "./helpers/parity.mjs";
+import { take, world } from "./helpers/parity.mjs";
 import { CLONED, GITHUB, SEED, text } from "./helpers/seed.mjs";
 import { c, clash, typo } from "./helpers/steps.mjs";
 
@@ -124,4 +124,13 @@ test("at home, the hint says how to get the project", () => {
   assert.match(hintText(createWorld(GITHUB), "gh pr list"), /gh repo fork lumen-dev\/lumen --clone/);
   assert.doesNotMatch(text(exec(createWorld(GITHUB), "gh pr list")), /cd lumen/);
   assert.doesNotMatch(hintText(createWorld(SEED), "gh pr list"), /cd lumen/, "the learner is in the project already");
+});
+
+test("adding or committing a file that still has marker lines works as in git, and then warns", () => {
+  const warn = "README.md still has the marker lines of the conflict. Git does not check that, so take them out.";
+  const after = (w, line) => { const r = exec(w, line); assert.equal(r.code, 0, line); return said(hintFor(w, line, r)); };
+  assert.equal(after(world([...clash, "git merge fix"]), "git add README.md"), warn);
+  assert.equal(after(world([...clash, "git merge fix"]), 'git commit -am "Merge"'), warn);
+  const solved = world([...clash, "git merge fix", take("README.md", "both")]);
+  assert.equal(hintFor(solved, "git add .", exec(solved, "git add .")), null);
 });
