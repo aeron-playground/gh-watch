@@ -211,7 +211,7 @@ test("a press before the app is here waits for it", async ({ page }) => {
   let open = () => {};
   const gate = new Promise<void>((done) => { open = done; });
   await page.route("**/_astro/app*.js", async (route) => { await gate; await route.continue(); });
-  await page.goto(URL);
+  await page.goto(URL, { waitUntil: "domcontentloaded" }); // Firefox counts the held file as a part of the page
   await chip(page, "An open PR").click();
   open();
   await ready(page);
@@ -221,7 +221,7 @@ test("a press before the app is here waits for it", async ({ page }) => {
 
 test("the whole playground works with the keyboard", async ({ page }) => {
   await open(page);
-  await tabTo(page, '[data-scene="branch"]');
+  await tabTo(page, '[data-scene="branch"]', "Shift+Tab"); // back from the terminal, because Firefox leaves the page at its end
   await page.keyboard.press("Enter");
   await expect(chosen(page)).toHaveText("A branch");
   await expect(chip(page, "A branch")).toBeFocused(); // the next button is one Tab away

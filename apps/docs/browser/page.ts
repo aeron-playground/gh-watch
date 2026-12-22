@@ -37,10 +37,10 @@ export async function pick(page: Page, what: string, to: Locator): Promise<void>
 }
 
 // Presses Tab until the wanted element has the focus.
-export async function tabTo(page: Page, sel: string): Promise<void> {
+export async function tabTo(page: Page, sel: string, key = "Tab"): Promise<void> {
   for (let i = 0; i < 60; i++) {
     if (await page.evaluate((s) => !!document.activeElement?.matches(s), sel)) return;
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(key);
   }
   throw new Error(`Tab never reached ${sel}`);
 }
