@@ -3,12 +3,12 @@
 import { Font } from "astro:assets";
 import { page } from "../lib/links.ts";
 
-interface Props { title: string; description: string }
-const { title, description } = Astro.props;
+interface Props { title: string; description: string; viewport?: string }
+const { title, description, viewport = "width=device-width, initial-scale=1" } = Astro.props;
 const url = new URL(Astro.url.pathname, Astro.site);
 ---
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="viewport" content={viewport} />
 <title>{title}</title>
 <meta name="description" content={description} />
 <link rel="canonical" href={url} />

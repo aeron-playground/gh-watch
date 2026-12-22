@@ -45,7 +45,7 @@ test.describe("on a phone", () => {
     const { STEPS, onStep, open } = walker(lesson);
     await page.setViewportSize({ width: 390, height: 844 });
     const errors = await open(page), wide: string[] = [];
-    expect((await page.locator(".home").boundingBox())!.height).toBeLessThan(50); // the logo is one line
+    expect((await page.locator(".crumb").boundingBox())!.height).toBeLessThan(40); // the way back is one line
     for (let i = 0; i < STEPS.length; i++) {
       await onStep(page, i);
       await page.locator('[data-a="show"]').tap();

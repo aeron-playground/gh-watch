@@ -7,6 +7,7 @@ import { createFiles } from "./files.ts";
 import type { Course, Lesson } from "./lesson.ts";
 import { calm, endEffects } from "./motion.ts";
 import { named, now, ownInputs, stepOf } from "./runner.ts";
+import { createSheet } from "./sheet.ts";
 import { createStore, forget as drop, type Change, type Disk } from "./store.ts";
 import { createTerminal } from "./terminal.ts";
 
@@ -47,6 +48,7 @@ export async function start(root: HTMLElement, course: Course, early: () => Earl
   const coach = (course.coach ?? createCoach)(root, store), board = createBoard(root, store), files = createFiles(root, store);
   const asked = () => (play.won === null ? stepOf(play) : null); // the step, while it still wants something
   const run = (line: string) => { turn++; void terminal.perform(line); };
+  createSheet(root);
   const undo = root.querySelector<HTMLButtonElement>('[data-a="undo"]')!, other = root.querySelector<HTMLAnchorElement>(".modes a")!;
   const ask = root.querySelector<HTMLDialogElement>(".ask");
   ask?.addEventListener("close", () => {

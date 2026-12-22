@@ -1,0 +1,60 @@
+/* Small screens: one column, a bar at the top, and the terminal as a sheet at the bottom. The width is also in sheet.ts. */
+@media (max-width: 920px) {
+  :root { --bar: 48px; --low: 116px; } /* low: the newest line, and the input */
+  :root:has(.banner:not([hidden])) { --low: 160px; }
+  html { height: auto; scroll-padding: calc(var(--bar) + 8px) 0 calc(var(--low) + 8px); }
+  body { height: auto; min-height: 0; padding-bottom: var(--low); }
+
+  header { position: sticky; z-index: 10; top: 0; display: flex; justify-content: space-between; gap: 6px; height: var(--bar); padding: 0 12px; background: var(--bg); }
+  .crumb::before { content: "\2039  " / ""; }
+  .long { display: none; }
+  .brief { display: inline; }
+  .modes > * { padding: 6px 14px; }
+
+  main { display: flex; flex-direction: column; gap: 10px; padding: 0 12px 12px; }
+  .coach, .board { overflow: visible; }
+
+  .term { position: fixed; z-index: 10; right: 0; bottom: var(--keys, 0px); left: 0; height: min(calc((100dvh - var(--keys, 0px)) * 0.6), calc(var(--out, 100vh) + 142px)); border-radius: 18px 18px 0 0; }
+  .th span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .grow { display: block; }
+  .line { font-size: 16px; } /* an iPhone zooms the page for anything smaller */
+  .term:not(.tall) { height: var(--low); }
+  .term:not(.tall) .status { display: none; }
+  .term:not(.tall) .th { padding: 7px 12px 2px 18px; }
+  .term:not(.tall) .log { padding-block: 0 4px; -webkit-mask-image: none; mask-image: none; }
+  .term:not(.tall) .banner { flex-wrap: nowrap; margin: 2px 10px 6px; padding: 4px 10px; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
+  .term:not(.tall) .banner p { flex: 1 0 auto; }
+}
+
+/* A phone on its side: only the input, until it is tapped */
+@media (max-width: 920px) and (max-height: 480px) {
+  :root, :root:has(.banner:not([hidden])) { --low: 56px; }
+  .term:not(.tall) { flex-direction: row-reverse; }
+  .term:not(.tall) :is(.log, .banner, .th span) { display: none; }
+  .term:not(.tall) .line { flex: 1; min-width: 0; }
+  .term:not(.tall) .th { align-items: center; padding: 0 12px; border-top: 1px solid #1f2530; }
+}
+@media (max-width: 620px) and (max-height: 480px) { .term:not(.tall) .th :not(.grow) { display: none; } }
+
+@media (max-width: 620px) {
+  header .home, .legend { display: none; }
+  .modes > * { padding: 6px 10px; font-size: 13px; }
+  .over { padding: 7px 10px; font-size: 13px; }
+  .coach { padding: 16px 18px 14px; }
+  .lane { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 5px; border-radius: 22px; }
+  .lane.empty { min-height: 96px; }
+  .who { flex-direction: row; align-items: center; gap: 8px; padding: 7px 12px; }
+  .who > b, .nick { white-space: nowrap; }
+  .who > b { font-size: 16px; }
+  .where, .who small { display: none; }
+  .nick { margin: 0 22px 0 auto; padding: 0; }
+  .files { grid-template-columns: 1fr 1fr; }
+  .file { grid-column: 1 / -1; }
+  .pr { flex-direction: column; align-items: stretch; }
+  .say { max-width: none; }
+}
+@media (max-width: 380px) {
+  header { padding: 0 8px; }
+  .crumb { font-size: 13px; }
+  .modes > *, .over { padding: 6px 8px; }
+}
