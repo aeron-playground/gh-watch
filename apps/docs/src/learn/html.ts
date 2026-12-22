@@ -113,11 +113,18 @@ const inConflict = (r: RepoView, f: FileState): boolean => r.op?.paths.includes(
 const waits = (r: RepoView, f: FileState): boolean => f.y !== " " || inConflict(r, f); // a change that is not staged
 const isStaged = (r: RepoView, f: FileState): boolean => f.x !== " " && f.x !== "?" && !inConflict(r, f);
 
-function badge(r: RepoView, f: FileState): string {
+export function badge(r: RepoView, f: FileState): string {
   if (inConflict(r, f)) return "conflict";
   if (f.x === "D" || f.y === "D") return "deleted";
   if (f.x === "?" || f.x === "A") return "new";
   return f.y !== " " ? "changed" : f.x !== " " ? "staged" : "";
+}
+
+// The numbers of the lines that are new or changed.
+export function marks(before: string | null, now: string): Set<number> {
+  const out = new Set<number>();
+  for (const e of diffLines(before === null ? [] : splitLines(before), splitLines(now))) for (let i = e.b; i < e.b + e.bn; i++) out.add(i);
+  return out;
 }
 
 // The open file's lines, with the changed ones marked, and the step's typo as a button.
@@ -125,8 +132,7 @@ function docHTML(n: Now, r: RepoView, path: string, fix?: Step["edit"]): string 
   const text = n.w.repos.laptop.work!.files[path], old = filesAt(n.w.objects, r.head.id)[path];
   if (text === undefined) return "<div>There are no files here.</div>";
   if (text === "") return "<div>This file is empty.</div>";
-  const lines = splitLines(text), fresh = new Set<number>();
-  for (const e of diffLines(old ? splitLines(blobText(n.w.objects, old)) : [], lines)) for (let i = e.b; i < e.b + e.bn; i++) fresh.add(i);
+  const lines = splitLines(text), fresh = marks(old ? blobText(n.w.objects, old) : null, text);
   const typo = fix?.path === path ? lines.findIndex((l) => l.includes(fix.from)) : -1;
   return lines.map((l, i) => {
     let html = esc(l) || "&nbsp;";

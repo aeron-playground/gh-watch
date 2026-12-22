@@ -1,9 +1,10 @@
 // The three places: their commits, labels and lines, kept as elements that move instead of being drawn again.
 import { restore, view } from "@gh-watch/git-sim/start";
+import { become, build, write, written } from "./dom.ts";
 import { ROOMY, TIGHT, boardPlan, edge, keyOf, tagsOf, type Picture, type Point, type Tag } from "./graph.ts";
-import { PLACES, dotHTML, filesPanel, laneHTML, prCard, tagHTML, whoHTML, type Place } from "./html.ts";
+import { PLACES, dotHTML, laneHTML, prCard, tagHTML, whoHTML, type Place } from "./html.ts";
 import type { Now } from "./lesson.ts";
-import { now, stepOf } from "./runner.ts";
+import { now } from "./runner.ts";
 import type { Store } from "./store.ts";
 
 export const SHORT = "(max-height: 829px)"; // the same height is in learn.css
@@ -20,28 +21,6 @@ export interface Board {
   lane(place: Place): Lane | undefined;
 }
 
-const written = new WeakMap<Element, string>();
-// Changes an element's inside only when it is different.
-function write(el: Element, html: string): void {
-  if (written.get(el) === html) return;
-  written.set(el, html);
-  el.innerHTML = html;
-}
-const made = document.createElement("template");
-function build(html: string): HTMLElement {
-  made.innerHTML = html;
-  return made.content.firstElementChild as HTMLElement;
-}
-// Makes an element look like the given HTML, and keeps the element itself.
-function become(el: HTMLElement, html: string): void {
-  if (written.get(el) === html) return;
-  written.set(el, html);
-  const to = build(html), focused = el.tabIndex;
-  for (const a of [...el.attributes]) if (!to.hasAttribute(a.name) && a.name !== "style") el.removeAttribute(a.name);
-  for (const a of to.attributes) el.setAttribute(a.name, a.value);
-  el.tabIndex = focused;
-  if (el.innerHTML !== to.innerHTML) el.innerHTML = to.innerHTML;
-}
 const path = (cls: string): SVGPathElement => {
   const p = document.createElementNS(SVG, "path");
   p.setAttribute("class", cls);
@@ -143,7 +122,8 @@ export function createBoard(root: HTMLElement, store: Store): Board {
       sync(l.tags, html, l.inner);
       for (const [key, h] of html) labels.push({ html: h, el: l.tags.get(key)! });
       write(l.el.querySelector(".who")!, whoHTML(n, p));
-      const side = l.el.querySelector<HTMLElement>(".side")!, inside = p === "original" ? prCard(n) : p === "laptop" ? filesPanel(n, "README.md", stepOf(store.play).edit) : "";
+      if (p === "laptop") continue; // files.ts draws what is under its graph
+      const side = l.el.querySelector<HTMLElement>(".side")!, inside = p === "original" ? prCard(n) : "";
       write(side, inside);
       side.hidden = !inside;
     }

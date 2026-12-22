@@ -1,6 +1,7 @@
 // The lesson page at work: one store, and three parts that draw themselves from it.
 import { createBoard } from "./board.ts";
 import { createCoach } from "./coach.ts";
+import { createFiles } from "./files.ts";
 import type { Lesson } from "./lesson.ts";
 import { named, now, ownInputs, stepOf } from "./runner.ts";
 import { createStore, type Disk, type More } from "./store.ts";
@@ -38,14 +39,15 @@ export async function start(root: HTMLElement, lesson: Lesson, _early: Early = {
     },
     calm: () => calm.matches,
   });
-  const coach = createCoach(root, store), board = createBoard(root, store);
+  const coach = createCoach(root, store), board = createBoard(root, store), files = createFiles(root, store);
   const undo = root.querySelector<HTMLButtonElement>('[data-a="undo"]')!;
 
   function draw(): void {
     const n = now(play);
     board.draw(n);
+    const lost = files.draw(n);
     terminal.draw(n);
-    if (coach.draw()) terminal.focus();
+    if (coach.draw() || lost) terminal.focus();
     undo.disabled = !store.canUndo();
   }
 
@@ -96,11 +98,12 @@ export async function start(root: HTMLElement, lesson: Lesson, _early: Early = {
     fix() { turn++; const input = ownInputs(play)[0]; if (input && typeof input !== "string") store.act(input); },
   };
   root.addEventListener("click", (e) => {
-    const el = (e.target as Element).closest<HTMLElement>("[data-a], [data-ch], [data-cmd], [data-run]");
+    const el = (e.target as Element).closest<HTMLElement>("[data-a], [data-ch], [data-cmd], [data-run], [data-file]");
     if (!el) return;
-    const { a, ch, cmd, run } = el.dataset;
+    const { a, ch, cmd, run, file } = el.dataset;
     if (a) acts[a]?.(el);
     else if (ch) { turn++; void store.goChapter(Number(ch)); }
+    else if (file) files.open(file);
     else if (cmd) terminal.fill(cmd);
     else if (run) { turn++; void terminal.perform(run); }
   });

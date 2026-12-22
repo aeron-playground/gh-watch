@@ -12,7 +12,7 @@ export async function open(page: Page): Promise<string[]> {
   page.on("pageerror", (e) => errors.push(e.stack ?? e.message));
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
   await page.goto(URL);
-  await ready(page);
+  await ready(page).catch((e: Error) => { throw new Error(`The app did not start. ${errors.join("\n") || e.message}`); });
   return errors;
 }
 export const ready = (page: Page) => expect(page.locator("#learn")).toHaveAttribute("data-ready", "");
