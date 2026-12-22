@@ -34,7 +34,7 @@ export function boot(load: () => Promise<Lesson>): void {
     input.value = "";
     if (!line) return;
     lines.push(line);
-    remember(row("cmdline", `~ $ ${line}`));
+    remember(row("cmdline", `${root.querySelector(".line label")!.textContent} ${line}`));
   }, { signal });
 
   // Ends the early time: from now on the app hears everything itself.
