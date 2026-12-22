@@ -2,6 +2,7 @@
 import type { Result } from "@gh-watch/git-sim/start";
 import { banner, esc, statusLine } from "./html.ts";
 import type { Now } from "./lesson.ts";
+import { animate } from "./motion.ts";
 import { promptOf, type Row, type Store } from "./store.ts";
 import { suggest, tab } from "./suggest.ts";
 
@@ -131,6 +132,7 @@ export function createTerminal(root: HTMLElement, store: Store, o: TerminalOptio
         if (lines.has(row)) continue;
         out.insertAdjacentHTML("beforeend", rowHTML(row));
         lines.set(row, out.lastElementChild!);
+        if (root.dataset.ready !== undefined) animate(out.lastElementChild!, [{ opacity: 0 }, { opacity: 1 }], { duration: 180 });
         added = true;
       }
       if (added) out.scrollTop = out.scrollHeight;

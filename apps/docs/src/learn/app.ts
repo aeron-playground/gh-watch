@@ -1,17 +1,20 @@
 // The lesson page at work: one store, and three parts that draw themselves from it.
 import { createBoard } from "./board.ts";
 import { createCoach } from "./coach.ts";
-import { createDrag } from "./drag.ts";
+import type { Arrow } from "./arrow.ts";
+import { createDrag, spotOf } from "./drag.ts";
+import type { Effects } from "./effects.ts";
 import { createFiles } from "./files.ts";
 import type { Lesson } from "./lesson.ts";
 import { createMenu, createSteps } from "./menu.ts";
+import { calm, endEffects } from "./motion.ts";
 import { dropCommand, menuFor } from "./moves.ts";
 import { named, now, ownInputs, stepOf } from "./runner.ts";
-import { createStore, type Change, type Disk, type More } from "./store.ts";
+import { createStore, type Change, type Disk } from "./store.ts";
 import { createTerminal } from "./terminal.ts";
 import { createTips } from "./tips.ts";
 
-const more = (): Promise<More> => import("./more.ts");
+const more = () => import("./more.ts");
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const NUDGE = "Stuck? That is fine. Press Show me, and watch how it is done.";
 const NOT_HERE = "That did not work from here. Press Restart this step, and then Show me again.";
@@ -29,7 +32,6 @@ export interface Early { click?: string; line?: string } // what the visitor did
 
 export async function start(root: HTMLElement, lesson: Lesson, _early: Early = {}): Promise<void> {
   const store = await createStore(lesson, disk(), more), { play } = store;
-  const calm = matchMedia("(prefers-reduced-motion: reduce)");
   let turn = 0; // goes up when the learner does something else, so a running Show me stops
   let wonAt = 0, nudged = -1;
 
@@ -41,9 +43,10 @@ export async function start(root: HTMLElement, lesson: Lesson, _early: Early = {
       if (performance.now() - wonAt > 400) next(); // a double Enter must not skip what just happened
       return true;
     },
-    calm: () => calm.matches,
+    calm,
   });
   const coach = createCoach(root, store), board = createBoard(root, store), files = createFiles(root, store);
+  let effects: Effects | null = null, arrow: Arrow | null = null; // both come with the second download
   const asked = () => (play.won === null ? stepOf(play) : null); // the step, while it still wants something
   const run = (line: string) => { turn++; void terminal.perform(line); };
   const tips = createTips(root), steps = createSteps(root);
@@ -55,14 +58,20 @@ export async function start(root: HTMLElement, lesson: Lesson, _early: Early = {
       else run(c.command);
     },
   });
+  // What the step wants dragged, and where to.
+  function wanted(): { what: string; onto: string } | null {
+    const d = asked()?.drag, { branch } = now(play);
+    return d ? { what: named(d.what, branch), onto: named(d.onto, branch) } : null;
+  }
   const drag = createDrag(root, {
     command: (what, onto) => dropCommand(now(play), asked(), what, onto),
     best(what) {
-      const d = asked()?.drag, { branch } = now(play);
-      return d && named(d.what, branch) === what ? named(d.onto, branch) : null;
+      const want = wanted();
+      return want?.what === what ? want.onto : null;
     },
-    begin: tips.hide,
+    begin() { tips.hide(); arrow?.hide(); },
     drop(line) { terminal.focus(); run(line); },
+    missed: () => arrow?.soon(),
   });
   const undo = root.querySelector<HTMLButtonElement>('[data-a="undo"]')!;
 
@@ -81,10 +90,15 @@ export async function start(root: HTMLElement, lesson: Lesson, _early: Early = {
     drag.cancel();
     menu.close();
     tips.hide();
-    if (play.won !== null && !was) wonAt = performance.now();
+    arrow?.hide();
+    if (c.how !== "note") { board.finish(); endEffects(); } // a new change never waits for the last one's motion
+    const show = effects?.before(c), won = play.won !== null && !was;
+    if (won) wonAt = performance.now();
     was = play.won !== null;
-    if (c.how !== "note") board.finish(); // a new change never waits for the last one's motion
     draw(c);
+    show?.();
+    if (won && last() && c.how === "run") effects?.finale();
+    arrow?.soon();
     if (c.result?.fill) terminal.fill(c.result.fill);
     const failed = play.ran.filter((r) => r.code !== 0).length;
     if (c.result?.code && play.won === null && failed >= 2 && nudged !== play.step) {
@@ -102,7 +116,7 @@ export async function start(root: HTMLElement, lesson: Lesson, _early: Early = {
   async function showMe(): Promise<void> {
     const mine = ++turn, inputs = ownInputs(play);
     for (const [i, input] of inputs.entries()) {
-      if (i && !calm.matches) await sleep(450);
+      if (i && !calm()) await sleep(450);
       if (turn !== mine) return;
       if (typeof input === "string") await terminal.perform(input);
       else store.act(input);
@@ -147,5 +161,12 @@ export async function start(root: HTMLElement, lesson: Lesson, _early: Early = {
   draw(null);
   root.dataset.ready = "";
   terminal.focus();
-  void store.load().catch(() => {}); // the store asks again when it needs it
+  store.load().then(more).then((m) => {
+    effects = m.createEffects(root, board);
+    arrow = m.createArrow(root, () => {
+      const want = root.matches(".dragging") ? null : wanted(), from = want && root.querySelector(`.board [data-drag="${want.what}"]`), to = want && spotOf(root, want.onto);
+      return from && to ? [from, to] : null;
+    });
+    arrow.soon();
+  }, () => {}); // the store asks again when it needs it
 }

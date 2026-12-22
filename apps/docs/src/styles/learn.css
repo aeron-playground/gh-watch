@@ -155,7 +155,7 @@ h2 { margin: 14px 0 6px; color: var(--muted); font-size: 13px; font-weight: 600;
 .legend .y { background: var(--you); }
 .legend .m { background: #fff; box-shadow: inset 0 0 0 3px var(--blue); }
 .legend .g { border: 1.5px dashed var(--you); background: none; }
-.panel { display: flex; flex-direction: column; min-width: 0; border-radius: 19px; background: #fff; overflow: hidden; }
+.panel { position: relative; display: flex; flex-direction: column; min-width: 0; border-radius: 19px; background: #fff; overflow: hidden; }
 .gscroll { flex: 1; min-width: 0; display: flex; align-items: center; overflow: auto hidden; scrollbar-width: none; }
 .ginner { position: relative; flex: none; min-width: 100%; margin: 8px 0; }
 .ginner svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
@@ -239,6 +239,19 @@ h2 { margin: 14px 0 6px; color: var(--muted); font-size: 13px; font-weight: 600;
 .menu small { display: block; margin-top: 1px; color: var(--muted); font: 12px var(--mono); overflow-wrap: anywhere; }
 .tt { position: fixed; z-index: 70; max-width: 290px; padding: 7px 11px; border-radius: 10px; background: var(--ink); color: #fff; font: 500 12.5px/1.35 var(--font-sans); overflow-wrap: anywhere; pointer-events: none; }
 .tt small { display: block; margin-top: 2px; color: #aab3c2; font-size: 11.5px; font-weight: 400; }
+
+/* Motion */
+.fly, .ripple, .bit { position: fixed; z-index: 40; border-radius: 50%; pointer-events: none; }
+.fly { background: var(--c); box-shadow: 0 0 0 4px #fff, 0 8px 18px -4px rgb(11 18 28 / 0.4); }
+.fly.chipped { display: grid; place-items: center; border-radius: 8px; box-shadow: none; color: #1b0f09; font: 600 11.5px var(--mono); }
+.ripple { border: 2.5px solid var(--c); }
+.bit { z-index: 80; border-radius: 2px; background: var(--c); }
+.flash { position: absolute; inset: 0; z-index: 4; background: var(--c); pointer-events: none; }
+.arrow { position: fixed; inset: 0; z-index: 30; width: 100vw; height: 100vh; pointer-events: none; animation: breathe 0.9s ease-in-out 6 alternate; }
+.arrow path { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.arrow .halo { stroke: #fff; stroke-width: 7; opacity: 0.85; }
+.arrow .line { stroke-dasharray: 2 9; }
+@keyframes breathe { from { opacity: 0.35; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

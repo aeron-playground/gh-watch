@@ -14,6 +14,10 @@ function tokenOf(el: HTMLElement): string | undefined {
   const { drop, id, name, dot } = el.dataset;
   return drop ?? (id ? `dot:${id}` : el.matches(".det") ? `dot:${dot}` : name ? `label:${name}` : undefined);
 }
+// The element a token stands for, or none when it is not on the page.
+export function spotOf(root: HTMLElement, onto: string): HTMLElement | undefined {
+  return [...root.querySelectorAll<HTMLElement>(".board [data-drop], #laptop .ginner .tag, #laptop .ginner .commit")].find((el) => tokenOf(el) === onto);
+}
 const away = (b: DOMRect, x: number, y: number): number => Math.hypot(Math.max(b.left - x, 0, x - b.right), Math.max(b.top - y, 0, y - b.bottom));
 
 // A small copy of the thing, to carry along.
@@ -29,7 +33,7 @@ function copyOf(el: HTMLElement): HTMLElement {
   return ghost;
 }
 
-export function createDrag(root: HTMLElement, o: { command(what: string, onto: string): string | null; best(what: string): string | null; begin(): void; drop(line: string): void }): Drag {
+export function createDrag(root: HTMLElement, o: { command(what: string, onto: string): string | null; best(what: string): string | null; begin(): void; drop(line: string): void; missed(): void }): Drag {
   const tip = build('<div class="tip" aria-hidden="true" hidden></div>');
   let held: Held | null = null, frame = 0, x = 0, y = 0;
   let swallow = false; // the click that comes after a drag is not a click
@@ -112,8 +116,10 @@ export function createDrag(root: HTMLElement, o: { command(what: string, onto: s
       setTimeout(() => { swallow = false; }, 300);
     }
     const line = held.over?.line;
+    const moved = !!held.ghost;
     letGo();
     if (line) o.drop(line);
+    else if (moved) o.missed();
   });
   root.addEventListener("pointercancel", letGo);
   root.addEventListener("dragstart", (e) => e.preventDefault()); // the browser's own way of dragging
