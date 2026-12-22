@@ -7,7 +7,7 @@ import type { Lesson } from "./lesson.ts";
 import { createMenu, createSteps } from "./menu.ts";
 import { dropCommand, menuFor } from "./moves.ts";
 import { named, now, ownInputs, stepOf } from "./runner.ts";
-import { createStore, type Disk, type More } from "./store.ts";
+import { createStore, type Change, type Disk, type More } from "./store.ts";
 import { createTerminal } from "./terminal.ts";
 import { createTips } from "./tips.ts";
 
@@ -66,9 +66,9 @@ export async function start(root: HTMLElement, lesson: Lesson, _early: Early = {
   });
   const undo = root.querySelector<HTMLButtonElement>('[data-a="undo"]')!;
 
-  function draw(): void {
+  function draw(c: Change | null): void {
     const n = now(play);
-    board.draw(n);
+    board.draw(n, c);
     const lost = files.draw(n);
     terminal.draw(n);
     if (coach.draw() || lost) terminal.focus();
@@ -83,7 +83,8 @@ export async function start(root: HTMLElement, lesson: Lesson, _early: Early = {
     tips.hide();
     if (play.won !== null && !was) wonAt = performance.now();
     was = play.won !== null;
-    draw();
+    if (c.how !== "note") board.finish(); // a new change never waits for the last one's motion
+    draw(c);
     if (c.result?.fill) terminal.fill(c.result.fill);
     const failed = play.ran.filter((r) => r.code !== 0).length;
     if (c.result?.code && play.won === null && failed >= 2 && nudged !== play.step) {
@@ -143,7 +144,7 @@ export async function start(root: HTMLElement, lesson: Lesson, _early: Early = {
     menu.open(el);
   });
 
-  draw();
+  draw(null);
   root.dataset.ready = "";
   terminal.focus();
   void store.load().catch(() => {}); // the store asks again when it needs it

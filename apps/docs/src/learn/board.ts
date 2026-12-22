@@ -4,8 +4,9 @@ import { become, build, write, written } from "./dom.ts";
 import { ROOMY, TIGHT, boardPlan, edge, keyOf, tagsOf, type Picture, type Point, type Tag } from "./graph.ts";
 import { PLACES, dotHTML, laneHTML, prCard, tagHTML, whoHTML, type Place } from "./html.ts";
 import type { Now } from "./lesson.ts";
+import { animate, calm, createMover } from "./motion.ts";
 import { now } from "./runner.ts";
-import type { Store } from "./store.ts";
+import type { Change, Store } from "./store.ts";
 
 export const SHORT = "(max-height: 829px)"; // the same height is in learn.css
 const SVG = "http://www.w3.org/2000/svg";
@@ -13,12 +14,14 @@ const NEXT = '<div class="commit next" data-drop="next" data-tip="Your next comm
 
 interface Lane {
   el: HTMLElement; inner: HTMLElement; svg: SVGElement; scroll: HTMLElement;
-  commits: Map<string, HTMLElement>; tags: Map<string, HTMLElement>; edges: Map<string, SVGPathElement>;
-  next: HTMLElement | null; dash: SVGPathElement | null;
+  commits: Map<string, HTMLElement>; tags: Map<string, HTMLElement>; next: Map<string, HTMLElement>;
+  lines: Map<string, Line>;
 }
+interface Line { el: SVGPathElement; from: string; to: string; gap: number; late: boolean } // from and to: ids of commits, or "next"
 export interface Board {
-  draw(n: Now): void;
-  lane(place: Place): Lane | undefined;
+  draw(n: Now, c: Change | null): void; // null: the first picture
+  dot(place: Place, id: string): HTMLElement | undefined;
+  finish(): void; // ends every move now
 }
 
 const path = (cls: string): SVGPathElement => {
@@ -26,13 +29,24 @@ const path = (cls: string): SVGPathElement => {
   p.setAttribute("class", cls);
   return p;
 };
-const place = (el: HTMLElement, { x, y }: Point): void => { el.style.translate = `${x}px ${y}px`; };
+const POP = [{ scale: 0 }, { scale: 1.2, offset: 0.6 }, { scale: 1 }], SHOW = [{ opacity: 0 }, { opacity: 1 }];
 
 export function createBoard(root: HTMLElement, store: Store): Board {
   const board = root.querySelector<HTMLElement>(".board")!, short = matchMedia(SHORT);
   const lanes = new Map<Place, Lane>();
   let widths = new Map<string, number>(), room = 0;
+  const things = new Map<string, HTMLElement>(); // every commit and label, by "place key"
   let began = "", keep = new Set<string>(); // the laptop's commits when the step began
+
+  // Puts moved things in place, and draws the lines that touch them again.
+  const mover = createMover((moved) => {
+    for (const [key, { x, y }] of moved) things.get(key)!.style.translate = `${x}px ${y}px`;
+    for (const [p, l] of lanes) for (const { el, from, to, gap, late } of l.lines.values()) {
+      if (!moved.has(`${p} ${from}`) && !moved.has(`${p} ${to}`)) continue;
+      const a = mover.at(`${p} ${from}`)!, b = mover.at(`${p} ${to}`)!;
+      el.setAttribute("d", to === "next" ? `M${a.x} ${a.y}L${b.x} ${b.y}` : edge(a, b, gap, late));
+    }
+  });
 
   // Builds a place's inside when it appears or goes away.
   function settle(n: Now, p: Place): void {
@@ -42,9 +56,10 @@ export function createBoard(root: HTMLElement, store: Store): Board {
     el.className = `lane ${p}${live ? "" : " empty"}`;
     el.innerHTML = laneHTML(n, p, '<div class="ginner"><svg aria-hidden="true"><path class="stem"/></svg></div>', "");
     room = 0;
+    for (const key of things.keys()) if (key.startsWith(`${p} `)) { things.delete(key); mover.forget(key); }
     if (!live) return void lanes.delete(p);
     const scroll = el.querySelector<HTMLElement>(".gscroll")!, inner = el.querySelector<HTMLElement>(".ginner")!;
-    lanes.set(p, { el, inner, scroll, svg: inner.querySelector("svg")!, commits: new Map(), tags: new Map(), edges: new Map(), next: null, dash: null });
+    lanes.set(p, { el, inner, scroll, svg: inner.querySelector("svg")!, commits: new Map(), tags: new Map(), next: new Map(), lines: new Map() });
     scroll.addEventListener("scroll", () => { for (const l of lanes.values()) if (l.scroll !== scroll) l.scroll.scrollLeft = scroll.scrollLeft; }, { passive: true });
   }
 
@@ -57,8 +72,13 @@ export function createBoard(root: HTMLElement, store: Store): Board {
   }
 
   // Keeps one element per key, in step with the wanted HTML.
-  function sync(old: Map<string, HTMLElement>, want: Map<string, string>, into: HTMLElement): void {
-    for (const [key, el] of old) if (!want.has(key)) { el.remove(); old.delete(key); }
+  function sync(p: Place, old: Map<string, HTMLElement>, want: Map<string, string>, into: HTMLElement): void {
+    for (const [key, el] of old) if (!want.has(key)) {
+      el.remove();
+      old.delete(key);
+      things.delete(`${p} ${key}`);
+      mover.forget(`${p} ${key}`);
+    }
     for (const [key, html] of want) {
       const el = old.get(key);
       if (el) { become(el, html); continue; }
@@ -66,6 +86,7 @@ export function createBoard(root: HTMLElement, store: Store): Board {
       written.set(fresh, html);
       into.append(fresh);
       old.set(key, fresh);
+      things.set(`${p} ${key}`, fresh);
     }
   }
 
@@ -73,33 +94,42 @@ export function createBoard(root: HTMLElement, store: Store): Board {
     for (const { html, el } of tags) if (!widths.has(html)) widths.set(html, el.offsetWidth);
   }
 
-  function paint(p: Place, l: Lane, n: Now, pic: Picture): void {
-    const r = n.v.repos.find((x) => x.place === p)!;
+  // Sends everything in a place to where it belongs. born: which old commit a copy was made from.
+  function paint(p: Place, l: Lane, n: Now, pic: Picture, glide: boolean, born: Map<string, string>): void {
+    const r = n.v.repos.find((x) => x.place === p)!, stem = l.svg.querySelector(".stem")!;
     l.inner.style.width = `${pic.width}px`;
     l.inner.style.height = `${pic.height}px`;
-    l.svg.querySelector(".stem")!.setAttribute("d", pic.stem);
-    for (const [id, at] of pic.dots) place(l.commits.get(id)!, at);
-    for (const [key, at] of pic.tags) place(l.tags.get(key)!, at);
-    const lines = new Set<string>();
-    for (const c of r.commits) c.parents.forEach((parent, i) => {
-      const a = pic.dots.get(parent), b = pic.dots.get(c.id), key = `${c.id}<${parent}`;
-      if (!a || !b) return;
-      lines.add(key);
-      let line = l.edges.get(key);
-      if (!line) { l.edges.set(key, (line = path("e"))); l.svg.append(line); }
-      line.setAttribute("d", edge(a, b, pic.gap, i > 0));
-    });
-    for (const [key, line] of l.edges) if (!lines.has(key)) { line.remove(); l.edges.delete(key); }
-    if (!pic.next) {
-      l.next?.remove();
-      l.dash?.remove();
-      l.next = l.dash = null;
-      return;
+    if (stem.getAttribute("d") !== pic.stem) {
+      stem.setAttribute("d", pic.stem);
+      if (glide) animate(stem, SHOW, { duration: 500 });
     }
-    if (!l.next) { l.inner.append((l.next = build(NEXT))); l.svg.append((l.dash = path("e dash"))); }
-    const from = pic.dots.get(pic.next.from)!;
-    place(l.next, pic.next);
-    l.dash!.setAttribute("d", `M${from.x} ${from.y}L${pic.next.x} ${pic.next.y}`);
+    const spots: [string, Point, HTMLElement][] = [];
+    for (const [id, at] of pic.dots) spots.push([`${p} ${id}`, at, l.commits.get(id)!]);
+    for (const [key, at] of pic.tags) spots.push([`${p} ${key}`, at, l.tags.get(key)!]);
+    if (pic.next) spots.push([`${p} next`, pic.next, l.next.get("next")!]);
+    for (const [key, at, el] of spots) {
+      const old = mover.at(`${p} ${born.get(key.slice(p.length + 1)) ?? ""}`);
+      if (glide && !mover.at(key)) {
+        if (old) mover.to(key, old, false); // a copy lifts off from the commit it was made from
+        else animate(el, POP, { duration: 380 });
+      }
+      mover.to(key, at, glide);
+    }
+    const want = new Map<string, Omit<Line, "el">>();
+    for (const c of r.commits) c.parents.forEach((parent, i) => {
+      if (pic.dots.has(parent) && pic.dots.has(c.id)) want.set(`${c.id}<${parent}`, { from: parent, to: c.id, gap: pic.gap, late: i > 0 });
+    });
+    if (pic.next) want.set("next", { from: pic.next.from, to: "next", gap: pic.gap, late: false });
+    for (const [key, line] of l.lines) if (!want.has(key)) { line.el.remove(); l.lines.delete(key); }
+    for (const [key, line] of want) {
+      const old = l.lines.get(key), el = old?.el ?? path(key === "next" ? "e dash" : "e");
+      if (!old) {
+        l.svg.append(el);
+        if (glide) animate(el, SHOW, { duration: 420 });
+      }
+      if (!old || old.gap !== line.gap || old.from !== line.from) mover.touch(`${p} ${line.to}`);
+      l.lines.set(key, { ...line, el });
+    }
   }
 
   // Scrolls the graphs so that the commit you stand on is in view.
@@ -110,7 +140,9 @@ export function createBoard(root: HTMLElement, store: Store): Board {
     if (Math.abs(to - left) > 2) l.scroll.scrollLeft = to;
   }
 
-  function draw(n: Now): void {
+  function draw(n: Now, c: Change | null): void {
+    const glide = !calm() && (c?.how === "run" || c?.how === "back");
+    const born = new Map(c?.result?.events.flatMap((e) => (e.type === "copy" ? e.pairs.map(([old, made]) => [made, old] as const) : [])));
     remember(n);
     for (const p of PLACES) settle(n, p);
     const labels: { html: string; el: HTMLElement }[] = [];
@@ -118,8 +150,9 @@ export function createBoard(root: HTMLElement, store: Store): Board {
     const shown = boardPlan(n.v, drawn); // which commits are on the board does not depend on sizes
     for (const [p, l] of lanes) {
       const r = n.v.repos.find((x) => x.place === p)!, tags = tagsOf(r), html = new Map(tags.map((t) => [keyOf(t), tagHTML(t, p)]));
-      sync(l.commits, new Map(r.commits.filter((c) => shown.get(p)!.dots.has(c.id)).map((c) => [c.id, dotHTML(c, p, c.live)])), l.inner);
-      sync(l.tags, html, l.inner);
+      sync(p, l.commits, new Map(r.commits.filter((c) => shown.get(p)!.dots.has(c.id)).map((c) => [c.id, dotHTML(c, p, c.live)])), l.inner);
+      sync(p, l.tags, html, l.inner);
+      sync(p, l.next, new Map(shown.get(p)!.next ? [["next", NEXT]] : []), l.inner);
       for (const [key, h] of html) labels.push({ html: h, el: l.tags.get(key)! });
       write(l.el.querySelector(".who")!, whoHTML(n, p));
       if (p === "laptop") continue; // files.ts draws what is under its graph
@@ -132,12 +165,13 @@ export function createBoard(root: HTMLElement, store: Store): Board {
     room ||= Math.min(...[...lanes.values()].map((l) => l.scroll.clientWidth));
     const byKey = new Map([...lanes].flatMap(([p, l]) => [...l.tags].map(([key, el]) => [`${p} ${key}`, widths.get(written.get(el)!)!] as const)));
     const plan = boardPlan(n.v, { ...drawn, room, wide: (t: Tag, p) => byKey.get(`${p} ${keyOf(t)}`) ?? 0 });
-    for (const [p, l] of lanes) paint(p, l, n, plan.get(p)!);
+    for (const [p, l] of lanes) paint(p, l, n, plan.get(p)!, glide, p === "laptop" ? born : new Map());
+    mover.flush();
     follow(n, plan.get("laptop"));
   }
 
-  const again = () => { widths = new Map(); room = 0; draw(now(store.play)); };
+  const again = () => { widths = new Map(); room = 0; draw(now(store.play), null); };
   short.addEventListener("change", again);
   new ResizeObserver(() => { if (room) again(); }).observe(board);
-  return { draw, lane: (p) => lanes.get(p) };
+  return { draw, dot: (p, id) => lanes.get(p)?.commits.get(id), finish: mover.finish };
 }

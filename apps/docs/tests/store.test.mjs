@@ -232,10 +232,10 @@ test("an edit prints a note, and tells listeners what changed", async () => {
   await showMe(s);
   assert.equal(lines(s).at(-1), "You edited README.md: 1 line changed");
   assert.equal(seen.length, 1);
-  assert.equal(seen[0].quiet, false);
+  assert.equal(seen[0].how, "run");
   assert.notDeepEqual(seen[0].before, seen[0].after);
   s.undo();
-  assert.deepEqual([seen[1].quiet, seen[1].result], [true, null]);
+  assert.deepEqual([seen[1].how, seen[1].result], ["back", null]);
   assert.deepEqual(seen[1].after, seen[0].before);
 });
 
@@ -312,4 +312,31 @@ test("messages of a command that worked are not marked as errors", async () => {
   assert.deepEqual(lines(s, "err"), []);
   await s.run("git push nowhere");
   assert.ok(lines(s, "err")[0].startsWith("fatal:"));
+});
+
+test("a change says how it came: a command, a step back, a jump, or only a note", async () => {
+  const s = await createStore(FIRST, null, more), seen = [];
+  s.on((c) => seen.push([c.how, c.result?.events.map((e) => e.type) ?? null]));
+  await s.run("gh repo fork lumen-dev/lumen");
+  assert.equal(seen.at(-1)[0], "run");
+  assert.ok(seen.at(-1)[1].includes("transfer"));
+  s.undo();
+  assert.deepEqual(seen.at(-1), ["back", null]);
+  s.say("hello");
+  assert.deepEqual(seen.at(-1), ["note", null]);
+  s.restart();
+  assert.deepEqual(seen.at(-1), ["jump", null]);
+  await s.goChapter(3);
+  assert.deepEqual(seen.at(-1), ["jump", null]);
+});
+
+test("going on tells what other people did before the step", async () => {
+  const s = await createStore(FIRST, null, more), seen = [];
+  await upTo(s, "push-again");
+  s.on((c) => seen.push([c.how, c.result?.events.map((e) => e.type) ?? null]));
+  await showMe(s);
+  await s.next();
+  assert.equal(stepOf(s.play).id, "fetch");
+  assert.equal(seen.at(-1)[0], "run");
+  assert.equal(seen.at(-1)[1].filter((t) => t === "commit").length, 2, "two teammates pushed");
 });

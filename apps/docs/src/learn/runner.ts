@@ -1,5 +1,5 @@
 // Walks a learner through a lesson: begins a step, runs inputs, sees the win, and always finds a way back.
-import { act, createWorld, exec, loaded, restore, snapshot, view, type Result, type World } from "@gh-watch/git-sim/start";
+import { act, createWorld, exec, loaded, restore, snapshot, view, type Event, type Result, type World } from "@gh-watch/git-sim/start";
 import type { Input, Lesson, Now, Ran, Step } from "./lesson.ts";
 
 export interface Play {
@@ -10,6 +10,7 @@ export interface Play {
   start: string; // the world when the step began
   won: string | null; // the world when the step was won
   already: boolean; // the step's goal was true before the learner did anything
+  news: Event[]; // what other people did just before the step
 }
 
 export const stepOf = (p: Play): Step => p.lesson.steps[p.step];
@@ -69,10 +70,14 @@ function winnable(w: World, s: Step): boolean {
 
 // Begins a step in the world as it is. False when the step cannot begin there.
 function begin(p: Play, step: number): boolean {
-  const s = p.lesson.steps[step], w = p.world;
-  for (const a of s.before?.(look(w, [])) ?? []) if (act(w, a).code !== 0) return false;
+  const s = p.lesson.steps[step], w = p.world, news: Event[] = [];
+  for (const a of s.before?.(look(w, [])) ?? []) {
+    const r = act(w, a);
+    if (r.code !== 0) return false;
+    news.push(...r.events);
+  }
   if (unmet(s, look(w, [])) !== null || !(done(s, look(w, [])) || winnable(w, s))) return false;
-  Object.assign(p, { step, ran: [], start: snapshot(w), won: null, already: false });
+  Object.assign(p, { step, ran: [], start: snapshot(w), won: null, already: false, news });
   judge(p);
   p.already = p.won !== null;
   return true;
@@ -85,7 +90,7 @@ export function play(lesson: Lesson, step = 0): Play {
     for (const a of s.before?.(look(world, [])) ?? []) act(world, a);
     for (const i of inputsOf(s, look(world, []))) run(world, i);
   }
-  const p: Play = { lesson, world, step, ran: [], start: "", won: null, already: false };
+  const p: Play = { lesson, world, step, ran: [], start: "", won: null, already: false, news: [] };
   if (!begin(p, step)) throw new Error(`step ${step + 1} of ${lesson.id} cannot begin`);
   return p;
 }
