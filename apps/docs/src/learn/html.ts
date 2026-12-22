@@ -197,11 +197,12 @@ const learned = (p: Play): string[] => [...new Set(p.lesson.steps.flatMap((s) =>
 
 function wonHTML(p: Play, n: Now): string {
   const s = stepOf(p), after = p.lesson.steps[p.step + 1];
-  const refused = !!s.refused && p.ran.some((r) => r.events.some((e) => e.type === "rejected"));
-  const title = refused ? "Rejected, as planned" : p.already ? "You did this one already" : after ? "What just happened" : "You did it";
+  const saw = (type: string) => p.ran.some((r) => r.events.some((e) => e.type === type));
+  const refused = !!s.refused && saw("rejected"), stopped = !!s.stops && saw("conflict");
+  const title = refused ? "Rejected, as planned" : stopped ? "Stopped, as planned" : p.already ? "You did this one already" : after ? "What just happened" : "You did it";
   const go = after ? `<button type="button" class="pill" data-a="next">${after.chapter === s.chapter ? `Next: ${after.title}` : `Chapter ${after.chapter + 1}: ${p.lesson.chapters[after.chapter]}`}<kbd>Enter</kbd></button>`
     : '<button type="button" class="pill" data-ch="0">Do it again</button>';
-  return `<div class="won${refused ? " no" : ""}"><b>${ICON.check}${title}</b><p>${tell(typeof s.after === "string" ? s.after : s.after(n), n.branch)}</p></div>` +
+  return `<div class="won${refused || stopped ? " no" : ""}"><b>${ICON.check}${title}</b><p>${tell(typeof s.after === "string" ? s.after : s.after(n), n.branch)}</p></div>` +
     (after ? "" : `<h2>Commands you know now</h2><ul class="known">${learned(p).map((c) => `<li><code>${esc(c)}</code></li>`).join("")}</ul>`) +
     `<div class="row">${go}<button type="button" class="link" data-a="restart">Restart this step</button></div>`;
 }

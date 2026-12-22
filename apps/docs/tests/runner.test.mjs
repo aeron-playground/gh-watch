@@ -119,3 +119,30 @@ test("the branch name follows the learner", () => {
   line(p, "git switch main");
   assert.equal(now(p).branch, "my-fix");
 });
+
+const SETUP = ["git switch -c mine", { type: "edit", path: "a.txt", text: "one\n" }, "git add a.txt", 'git commit -m "Add a"'];
+const READY = { ...TOY, id: "ready", setup: SETUP, steps: [{ ...TOY.steps[1], id: "more", command: "touch b.txt", goal: (n) => files(n).includes("b.txt") }] };
+
+test("a lesson can begin with work already done, and restart keeps it", () => {
+  const p = play(READY);
+  assert.equal(now(p).branch, "mine");
+  assert.deepEqual([p.won, p.ran, p.news], [null, [], []]);
+  line(p, "git switch main && git branch -D mine");
+  restart(p);
+  assert.equal(laptop(now(p)).head.branch, "mine");
+  assert.ok(files(now(p)).includes("a.txt"));
+});
+
+test("a setup may stop at a conflict, but no other line of it may fail", () => {
+  const clash = (path) => [{ type: "edit", path, text: "x\n" }, "git commit -am X", { type: "push", by: "jonas", repo: "lumen-dev/lumen", branch: "main", message: "Y", files: { [path]: "y\n" } }, "git fetch upstream", "git rebase upstream/main"];
+  const p = play({ ...READY, setup: ["git switch -c mine", ...clash("README.md")] });
+  assert.deepEqual(laptop(now(p)).op, { kind: "rebase", paths: ["README.md"] });
+  assert.throws(() => play({ ...READY, setup: ["git switch -c mine", "git switch nope"] }), /line 2 of the setup of ready/);
+});
+
+test("a step without a command can say how it is done", () => {
+  const p = play({ ...READY, steps: [{ ...READY.steps[0], command: undefined, fix: (n) => [{ type: "edit", path: "b.txt", text: `${n.branch}\n` }] }] });
+  assert.deepEqual(ownInputs(p), [{ type: "edit", path: "b.txt", text: "mine\n" }]);
+  put(p, ownInputs(p)[0]);
+  assert.notEqual(p.won, null);
+});

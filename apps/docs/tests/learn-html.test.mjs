@@ -91,6 +91,13 @@ test("a won step says what happened and offers the next one", () => {
   assert.match(visibleText(coachCard(q)), /You did this one already/);
 });
 
+test("a command that is meant to stop gets a title that says so", () => {
+  const clash = { type: "push", by: "jonas", repo: "lumen-dev/lumen", branch: "main", message: "Y", files: { "README.md": "y\n" } };
+  const step = { ...FIRST.steps[nth("fetch")], id: "stop", chapter: 0, needs: [], before: undefined, stops: true, command: "git rebase upstream/main", goal: (n) => !!n.v.repos.find((r) => r.place === "laptop").op };
+  const lesson = { ...FIRST, scenario: { ...FIRST.scenario, start: "cloned" }, steps: [step], setup: ["git switch -c mine", { type: "edit", path: "README.md", text: "x\n" }, "git commit -am X", clash, "git fetch upstream"] };
+  assert.match(visibleText(coachCard(showMe(play(lesson)))), /Stopped, as planned/);
+});
+
 test("off the path, the coach says what is wrong and offers a restart", () => {
   const html = coachCard(at("upstream", "cd ~"));
   assert.match(html, /class="off"/);
