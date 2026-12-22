@@ -21,7 +21,7 @@ test("a command says what it will do before you press Enter, and only then", asy
   await type(page, FORK);
   await expect(tells(page)).toHaveText("");
   await page.press("#in", "ArrowUp"); // the last line again, in a world that has the fork now
-  await expect(tells(page)).toHaveText("Changes nothing here.");
+  await expect(tells(page)).toHaveText("Changes nothing.");
   expect(errors).toEqual([]);
 });
 

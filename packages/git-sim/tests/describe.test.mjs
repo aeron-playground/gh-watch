@@ -111,7 +111,7 @@ test("describe names the stash, not the commits inside it", () => says([
   [[typo], "git stash", "Puts your changes aside in the stash."],
   [[typo, "git stash"], "git stash pop", "Brings your changes back from the stash."],
   [[typo, "git stash"], "git stash drop", "Throws away one set of saved changes."],
-  [[], "git stash", "Changes nothing here."],
+  [[], "git stash", "Changes nothing."],
 ]));
 
 test("describe names the way out of a stopped command", () => {
@@ -141,7 +141,7 @@ test("describe says when changes are thrown away", () => says([
   [[typo, c("Fix a typo")], "git reset HEAD~1", "Takes 1 commit off main. Your files stay as they are."],
   [[typo, c("Fix a typo"), port, c("Change the port")], "git reset --soft HEAD~2", "Takes 2 commits off main. Your files stay as they are."],
   [["rm README.md"], "git restore README.md", "Brings back 1 file in your folder."],
-  [[], "git reset --hard", "Changes nothing here."],
+  [[], "git reset --hard", "Changes nothing."],
 ]));
 
 test("describe names branches and commits the way the learner typed them", () => says([

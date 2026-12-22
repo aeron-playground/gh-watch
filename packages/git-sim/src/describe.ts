@@ -12,7 +12,6 @@ import { HOME, LAPTOP, snapshot, type World } from "./world.ts";
 
 const REASON = { "non-fast-forward": "your branch lacks what is there", "fetch-first": "it has commits you did not fetch",
   stale: "it changed since your last fetch", "no-rights": "the project is someone else's" };
-const SHOWS = /^(ls|cat|pwd|help|echo|git (status|log|diff|show|reflog|stash list|(branch|remote)( -[arv].*)?$)|gh (auth|pr (list|view|status)))/;
 const STAY = " Your files stay as they are.";
 const OP = { abort: "Gives up", done: "Finishes", start: "Starts", quit: "Forgets" };
 const only = (a: object = {}, b: object = {}) => Object.keys(a).find((k) => !Object.hasOwn(b, k)); // the first name that only a has
@@ -31,16 +30,15 @@ function text(w: World): string {
 function did(was: World, w: World, words: string[], r: Result): string {
   const ev = all(r), sub = words[1], a = laptopOf(was), b = laptopOf(w);
   const place = ev("place")[0];
-  if (place) return place.how === "fork" ? `Makes your fork ${place.repo} on GitHub.` : `Copies ${slugOf(b?.remotes?.origin ?? "") ?? "the project"} to your laptop in the folder lumen.`;
+  if (place) return place.how === "fork" ? `Makes your fork ${place.repo} on GitHub.` : `Copies ${slugOf(b!.remotes!.origin)} to your laptop in the folder lumen.`;
   const pr = ev("pr")[0], it = pr && w.github.prs.find((p) => p.number === pr.number);
   if (it && pr.change === "opened") return `Opens pull request #${pr.number} from ${it.head.repo.split("/")[0]}:${it.head.branch} into ${it.base.branch}.`;
-  if (pr && pr.change === "merged") return `Merges pull request #${pr.number}.`;
-  if (pr && pr.change === "closed") return `Closes pull request #${pr.number}.`;
+  if (it && /^(merg|clos)ed$/.test(pr.change)) return `${pr.change === "merged" ? "Merges" : "Closes"} pull request #${pr.number}.`;
   const over = ev("ref").find((e) => e.repo !== LAPTOP && e.from && e.to && !isAncestor(w.objects, e.from, e.to));
   if (over) return `Replaces ${shortLabel(over.name)} on ${over.repo} with ${words[0] === "git" ? "your" : "the original's"} version.`;
   const sent = ev("transfer"), t = sent[0], k = sent.reduce((s, x) => s + x.ids.length, 0);
   if (t && t.to !== LAPTOP) return t.from === LAPTOP ? `Sends ${n(k, "commit")} to ${t.to}.` : `Copies ${n(k, "commit")} from ${t.from} to ${t.to} on GitHub.`;
-  const brings = t ? `Brings ${n(k, "new commit")}` : "", from = brings && `${brings} from ${[...new Set(sent.map((x) => x.from))].join(" and ")}.`;
+  const brings = t ? `Brings ${n(k, "new commit")}` : "", from = brings && `${brings}${sent.every((x) => x.from === t.from) ? ` from ${t.from}` : ""}.`;
   const cwd = ev("cwd")[0];
   if (cwd) return `Moves to ${cwd.to === HOME ? "your home folder" : `the folder ${cwd.to.split("/").pop()}`}.`;
   if (!a?.work || !b?.work) return from;
@@ -123,9 +121,9 @@ function why(w: World, line: string, r: Result): string {
 }
 
 // The sentence for a command that worked and changed nothing.
-function nothing(w: World, words: string[]): string {
+function nothing(w: World, words: string[], r: Result): string {
   if (words[0] === "clear") return "Clears the screen.";
-  if (words[0] !== "git" || !/^(fetch|pull)$/.test(words[1])) return SHOWS.test(words.join(" ")) ? "Changes nothing. It only shows information." : "Changes nothing here.";
+  if (words[0] !== "git" || !/^(fetch|pull)$/.test(words[1])) return `Changes nothing.${r.lines.length > 1 ? " It only shows information." : ""}`;
   const laptop = laptopOf(w)!, branch = headBranch(laptop);
   const remote = words.slice(2).find((x) => !x.startsWith("-")) ?? (branch && trackOf(laptop, branch)?.remote) ?? "origin";
   const slug = !words.includes("--all") && slugOf(own(laptop.remotes ?? {}, remote) ?? "");
@@ -156,7 +154,7 @@ export function describe(w: World, line: string): string | null {
     // An event is a change, apart from these two. Comparing everything is slow, so it is only for the rest.
     const same = r.events.every((e) => e.type === "rejected" || e.type === "clear") && text(was) === text(copy);
     if (!same && !r.events.some((e) => e.type === "conflict")) said.add(did(was, copy, words, r));
-    if (!ok) said.add(why(copy, part, r)); else if (same) said.add(nothing(copy, words));
+    if (!ok) said.add(why(copy, part, r)); else if (same) said.add(nothing(copy, words, r));
   }
   const news = [...said].filter((s) => !s.startsWith("Changes nothing"));
   return news.length ? news.join(" ") : [...said][0];
