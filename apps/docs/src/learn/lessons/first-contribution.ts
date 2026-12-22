@@ -1,7 +1,7 @@
 // Lesson 1, "Your first contribution": from a fork to a merged pull request.
 import type { Action } from "@gh-watch/git-sim/start";
 import type { Check, Lesson, Need, Now } from "../lesson.ts";
-import { at, committed, didRun, fork, head, inside, joined, laptop, myPr, original, originIsFork, own, stateOf, tidy, untouched, upstreamIs, wasRefused, within, working } from "./checks.ts";
+import { at, committed, didRun, fork, head, inside, joined, laptop, myPr, original, originIsFork, own, safeToDelete, stateOf, tidy, untouched, upstreamIs, wasRefused, within, working } from "./checks.ts";
 import { LUMEN, ROUTER, SETUP } from "./lumen.ts";
 
 const README = "README.md", TITLES = ["# Lumne", "# Lumen"], LINES = ["Lumen is teh small web server.", "Lumen is the small web server."];
@@ -32,6 +32,7 @@ const TYPO_FIXED = need((n) => typoFixed(working(n, README)), "The typo is back 
 const FIX_SAVED = need((n) => stateOf(n, README) === "  " && typoFixed(committed(n, README)) && own(n).length > 0, "Your fix to <code>README.md</code> is no longer saved in a commit on this branch.");
 const REMEMBERED = need((n) => !synced(n) || tracked(n), "The push worked, but git does not remember this place yet. Push once more, this time with <code>-u</code>.");
 const FOLLOWS = need((n) => !!forkTip(n) && tracked(n), "Your branch does not follow the branch on your fork any more.");
+const NOT_MERGED = need((n) => !n.v.prs.some((p) => p.state === "merged"), "Your change is merged already. In this lesson, a maintainer does that at the end.");
 const PR_OPEN = need((n) => myPr(n)?.state === "open", "Your pull request is closed now. The next steps need it open.");
 const SAME_STORY = need((n) => within(n, forkTip(n), head(n)), "You changed an old commit, so your fork and your laptop have a different history. Here we add a new commit.");
 const TWO_SAVED = need((n) => stateOf(n, README) === "  " && titleFixed(committed(n, README)) && typoFixed(committed(n, README)) && own(n).length > 1, "Your two fixes to <code>README.md</code> are no longer saved as two commits on this branch.");
@@ -40,16 +41,17 @@ const NEWS = need((n) => at(laptop(n), "upstream/main") === newest(n), "Your lap
 const NO_MERGE = need((n) => !joined(n), "You used a merge, and now there is an extra commit that joins two lines. That works too, but here we practice a rebase.");
 const ON_TOP = need((n) => within(n, newest(n), head(n)), "Your work is no longer on top of the newest version of the project.");
 const PR_MERGED = need((n) => myPr(n)?.state === "merged", "This step is about your merged pull request, and now another one is in its place.");
+const BRANCH_DONE = need((n) => safeToDelete(n, n.branch), "Your branch <code>{branch}</code> has a commit that is not part of the project. This lesson needs the branch as it was merged.");
 const ON_MAIN = need(onMain, "This step works on <code>main</code>. Type <code>git switch main</code> to go there.");
 const MAIN_NEW = need((n) => at(laptop(n), "main") === newest(n), "The <code>main</code> on your laptop is not the newest one any more.");
 const TIDY = need(tidy, "You have a change that is not in a commit. A rebase needs a clean folder first.");
 const SAVED = need((n) => stateOf(n, README) === "  ", "<code>README.md</code> has a change that is not in a commit.");
 
 const PROJECT = [CLONED, INSIDE, UPSTREAM, CALM, ATTACHED, MAIN_CLEAN, OTHERS]; // from the branch step on
-const EDITING = [...PROJECT, BRANCH, README_OK];
+const EDITING = [...PROJECT, NOT_MERGED, BRANCH, README_OK];
 const SHARED = [...EDITING, PR_OPEN, FOLLOWS]; // while the pull request is open
 const KEEPING_UP = [...SHARED, NO_MERGE, TWO_SAVED];
-const MERGED = [...PROJECT, PR_MERGED, SAVED];
+const MERGED = [...PROJECT, PR_MERGED, SAVED, BRANCH_DONE];
 
 const REPO = "https://github.com/lumen-dev/lumen.git";
 const CURRENT = "ref:laptop:{branch}";

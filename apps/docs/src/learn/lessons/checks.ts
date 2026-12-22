@@ -54,6 +54,11 @@ export function untouched(n: Now, path: string): boolean {
   const kept = (id: string) => { const blob = filesAt(n.w.objects, id)[path]; return !!blob && theirs.has(blob); };
   return stateOf(n, path) === "  " && [head(n), ...own(n)].every(kept);
 }
+// Whether git would delete this branch without a complaint: what it follows, or else the project, has its commits.
+export function safeToDelete(n: Now, name: string): boolean {
+  const mine = laptop(n)?.labels.find((l) => l.kind === "local" && l.name === name);
+  return !mine || within(n, mine.id, (mine.track && at(laptop(n), mine.track.upstream)) ?? at(original(n), "main"));
+}
 // Whether every change to a file git knows is in a commit.
 export const tidy = (n: Now): boolean => (laptop(n)?.files ?? []).every((f) => f.x === "?" || f.x + f.y === "  ");
 // Whether a command that starts like this ran and worked since the step began.

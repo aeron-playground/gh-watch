@@ -104,12 +104,15 @@ const WRONG = [
   ["lease", ["git reset --hard HEAD~2"], /README|commit/],
   ["pull", ["git switch -c other"], /main/],
   ["cleanup", ["git reset --hard HEAD~2"], /main/],
+  ["cleanup", ["git switch {branch}", 'git commit --allow-empty -m "One more"', "git switch main"], /not part of the project/],
+  ["push", ["git push -u origin {branch}", "gh pr create --fill", "gh pr merge 1 --squash"], /merged already/, "won"],
+  ["review", ["gh pr merge 1 --squash"], /merged already/],
 ];
-for (const [id, lines, says] of WRONG) {
+for (const [id, lines, says, won] of WRONG) { // won: the step was done before the wrong turn
   test(`wrong turn at ${id}: ${lines.at(-1)}`, () => {
     const p = play(FIRST, nth(id));
     for (const l of lines) put(p, named(l, now(p).branch));
-    if (id !== "rejected") assert.equal(p.won, null, "a wrong turn must not win");
+    if (id !== "rejected" && !won) assert.equal(p.won, null, "a wrong turn must not win");
     assert.match(offPath(p) ?? "", says);
     restart(p);
     showMe(p);
