@@ -51,13 +51,16 @@ export function mergeTrees(store: Store, base: string | null, ours: string, thei
   return { files, conflicts };
 }
 
+// Whether joining two commits stops at a conflict. Histories with no single common commit count as one.
+export function wouldConflict(w: World, a: string, b: string): boolean {
+  if (isAncestor(w.objects, a, b) || isAncestor(w.objects, b, a)) return false;
+  const bases = mergeBases(w.objects, a, b);
+  return bases.length !== 1 || mergeTrees(w.objects, bases[0], a, b).conflicts.length > 0;
+}
 // True when GitHub could merge the PR with no conflict.
 export function prMergeable(w: World, pr: PullRequest): boolean {
   const head = tipOf(w, pr.head), base = tipOf(w, pr.base);
-  if (!head || !base) return false;
-  if (isAncestor(w.objects, head, base) || isAncestor(w.objects, base, head)) return true;
-  const bases = mergeBases(w.objects, base, head);
-  return bases.length === 1 && mergeTrees(w.objects, bases[0], base, head).conflicts.length === 0;
+  return !!head && !!base && !wouldConflict(w, base, head);
 }
 
 // After a push moves or deletes a branch on GitHub: its open PR is updated, or closed if it is gone.

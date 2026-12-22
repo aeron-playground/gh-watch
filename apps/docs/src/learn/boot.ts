@@ -1,10 +1,10 @@
 // The page's only script. It loads the lesson and the app when the browser is idle, or at a touch.
-import type { Lesson } from "./lesson.ts";
+import type { Course } from "./lesson.ts";
 
 export interface Early { click: HTMLElement | null; lines: string[] }
 
 // Each page brings its own lesson, so no page loads the words of another one.
-export function boot(load: () => Promise<Lesson>): void {
+export function boot(load: () => Promise<Course>): void {
   const root = document.getElementById("learn")!, log = root.querySelector(".log")!, input = root.querySelector<HTMLInputElement>("#in")!;
 
   // What the visitor does before the app is here. The app does it as soon as it can.
@@ -57,9 +57,9 @@ export function boot(load: () => Promise<Lesson>): void {
     begun = true;
     let forget: (() => void) | undefined;
     try {
-      const [app, lesson] = await Promise.all([import("./app.ts"), load()]);
-      forget = () => app.forget(lesson);
-      await app.start(root, lesson, early);
+      const [app, course] = await Promise.all([import("./app.ts"), load()]);
+      forget = () => app.forget(course.lesson);
+      await app.start(root, course, early);
     } catch (e) {
       console.error(e);
       sorry(forget ? "The lesson could not start. Reload the page. If that does not help, start over." : "The lesson did not load. Check your internet connection, and reload the page. Your progress is saved.", forget);

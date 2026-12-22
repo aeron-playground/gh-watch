@@ -1,5 +1,5 @@
 // The three places: their commits, labels and lines, as elements that move and are not drawn again.
-import { restore, view } from "@gh-watch/git-sim/start";
+import { restore, view, type Event } from "@gh-watch/git-sim/start";
 import { become, build, write, written } from "./dom.ts";
 import { ROOMY, TIGHT, boardPlan, edge, keyOf, tagsOf, type Picture, type Point, type Tag } from "./graph.ts";
 import { PLACES, dotHTML, laneHTML, prCard, tagHTML, whoHTML, type Place } from "./html.ts";
@@ -17,6 +17,7 @@ interface Lane {
   commits: Map<string, HTMLElement>; tags: Map<string, HTMLElement>; next: Map<string, HTMLElement>;
   lines: Map<string, Line>;
 }
+type Moved = Extract<Event, { type: "ref" }>;
 interface Line { el: SVGPathElement; from: string; to: string; gap: number; late: boolean } // from and to: ids of commits, or "next"
 export interface Board {
   draw(n: Now, c: Change | null): void; // null: the first picture
@@ -34,7 +35,7 @@ const POP = [{ scale: 0 }, { scale: 1.2, offset: 0.6 }, { scale: 1 }], SHOW = [{
 export function createBoard(root: HTMLElement, store: Store): Board {
   const board = root.querySelector<HTMLElement>(".board")!, short = matchMedia(SHORT);
   const lanes = new Map<Place, Lane>();
-  let widths = new Map<string, number>(), room = 0;
+  let widths = new Map<string, number>(), room = 0, left = 0; // left: where the graphs are scrolled to
   const things = new Map<string, HTMLElement>(); // every commit and label, by "place key"
   let began = "", keep = new Set<string>(); // the laptop's commits when the step began
 
@@ -60,7 +61,12 @@ export function createBoard(root: HTMLElement, store: Store): Board {
     if (!live) return void lanes.delete(p);
     const scroll = el.querySelector<HTMLElement>(".gscroll")!, inner = el.querySelector<HTMLElement>(".ginner")!;
     lanes.set(p, { el, inner, scroll, svg: inner.querySelector("svg")!, commits: new Map(), tags: new Map(), next: new Map(), lines: new Map() });
-    scroll.addEventListener("scroll", () => { for (const l of lanes.values()) if (l.scroll !== scroll) l.scroll.scrollLeft = scroll.scrollLeft; }, { passive: true });
+    scroll.addEventListener("scroll", () => { if (Math.abs(scroll.scrollLeft - left) > 1) slide(scroll.scrollLeft); }, { passive: true }); // not for an echo of slide
+  }
+  // Scrolls every graph to the same place.
+  function slide(to: number): void {
+    left = to;
+    for (const l of lanes.values()) l.scroll.scrollLeft = to;
   }
 
   function remember(n: Now): void {
@@ -132,12 +138,13 @@ export function createBoard(root: HTMLElement, store: Store): Board {
     }
   }
 
-  // Scrolls the graphs so that the commit you stand on is in view.
-  function follow(n: Now, pic: Picture | undefined): void {
-    const l = lanes.get("laptop"), at = l && pic?.dots.get(n.v.repos.find((r) => r.place === "laptop")!.head.id);
-    if (!l || !at || pic!.width <= room) return;
-    const left = l.scroll.scrollLeft, to = at.x + 200 > left + room ? at.x + 200 - room : at.x - 80 < left ? at.x - 80 : left;
-    if (Math.abs(to - left) > 2) l.scroll.scrollLeft = to;
+  // Scrolls the graphs so that the branch or label that just moved is in view, or else the commit you stand on.
+  function follow(n: Now, plan: Map<Place, Picture>, c: Change | null): void {
+    if (c?.how === "note") return; // words in the terminal move nothing
+    const moved = c?.result?.events.findLast((e): e is Moved => e.type === "ref" && !!e.to);
+    const r = n.v.repos.find((r) => r.name === (moved?.repo ?? "laptop")), pic = r && plan.get(r.place), at = pic?.dots.get(moved?.to ?? r!.head.id);
+    if (!at || pic!.width <= room) return;
+    slide(at.x + 200 > left + room ? at.x + 200 - room : at.x - 80 < left ? at.x - 80 : left);
   }
 
   function draw(n: Now, c: Change | null): void {
@@ -167,7 +174,7 @@ export function createBoard(root: HTMLElement, store: Store): Board {
     const plan = boardPlan(n.v, { ...drawn, room, wide: (t: Tag, p) => byKey.get(`${p} ${keyOf(t)}`) ?? 0 });
     for (const [p, l] of lanes) paint(p, l, n, plan.get(p)!, glide, p === "laptop" ? born : new Map());
     mover.flush();
-    follow(n, plan.get("laptop"));
+    follow(n, plan, c);
   }
 
   const again = () => { widths = new Map(); room = 0; draw(now(store.play), null); };

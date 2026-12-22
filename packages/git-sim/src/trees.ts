@@ -9,7 +9,7 @@ type Files = Readonly<Record<string, string>>;
 // What stops a move: changed files, untracked files, and folders with untracked files in them.
 export interface Blocked { local: string[]; untracked: string[]; removed: string[]; dirs: string[] } // removed: untracked files the move would delete
 
-const own = <T>(o: Readonly<Record<string, T>>, k: string): T | undefined => (Object.hasOwn(o, k) ? o[k] : undefined);
+export const own = <T>(o: Readonly<Record<string, T>>, k: string): T | undefined => (Object.hasOwn(o, k) ? o[k] : undefined);
 const inside = (a: string, b: string) => a.startsWith(b + "/");
 
 // Takes the index and the working files from commit `from` to commit `to`.

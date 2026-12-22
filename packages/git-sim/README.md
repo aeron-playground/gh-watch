@@ -2,7 +2,7 @@
 
 A git simulator, checked against real git. It runs in the browser with no server, and every command it knows is tested side by side with real git.
 
-The lesson pages of the gh-watch website use it: see `apps/docs/src/learn/`.
+The lessons and the playground of the gh-watch website use it: see `apps/docs/src/learn/`.
 
 ## What it covers
 

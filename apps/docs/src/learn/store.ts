@@ -21,26 +21,29 @@ export interface Store {
   help(): More | null; // null until the second download is here
   load(): Promise<More>; // gets the second download, once
   run(line: string): Promise<Result>;
-  act(a: Action): Result;
+  act(a: Action, name?: string): Result; // name: what Undo says it took back
   undo(): boolean;
   canUndo(): boolean;
   restart(): void;
   next(): Promise<void>;
   goChapter(i: number): Promise<void>;
   startOver(): void;
-  say(text: string): void; // a note in the terminal
+  enter(p: Play, text: string, first?: boolean): void; // another start for the playground. first: a new visit, with nothing to go back to
+  revived: boolean; // the play came back from an earlier visit
+  saved(): boolean; // false when the browser does not keep the work
+  say(text: string): void; // a note in the terminal. Words in backticks become a command to press
   on(f: (c: Change) => void): void;
 }
 
 const KEY = "gh-watch:learn";
 const MAX_ROWS = 200, MAX_UNDO = 100, MAX_HISTORY = 100;
 const OFFLINE = "The rest of the simulator did not load. Check your internet connection. Then try again, or reload the page. Your progress is saved.";
-const NOT_SAVED = "Your browser could not save your progress. Keep this page open, because a reload goes back to an earlier step.";
+const NOT_SAVED = "Your browser could not save your progress. Keep this page open, because a reload goes back to an earlier point.";
 const note = (text: string): Line => ({ kind: "note", spans: [{ text }] });
 
-interface Saved {
+export interface Saved {
   version: number; engine: number; step: number; world: string; objects: World["objects"];
-  start: string; won: string | null; already: boolean; ran: Play["ran"]; rows: Row[]; history: string[];
+  start: string; won: string | null; already: boolean; ran: Play["ran"]; rows: Row[]; history: string[]; scene?: string;
 }
 
 // Every command moves the simulator's clock, so a change is a change in anything else.
@@ -48,7 +51,7 @@ const still = (snap: string): string => snap.replace(/"clock":\d+/, "");
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
 
 // Every lesson's saved data. Anything that is not ours, or not readable, counts as nothing.
-function readAll(disk: Disk | null): Record<string, unknown> {
+export function readAll(disk: Disk | null): Record<string, unknown> {
   try {
     const all: unknown = JSON.parse(disk?.getItem(KEY) ?? "null");
     return isObject(all) && all.v === 1 && isObject(all.lessons) ? all.lessons : {};
@@ -124,8 +127,9 @@ export async function createStore(lesson: Lesson, disk: Disk | null, more: () =>
 
   let seen: View = view(state.world); // the world as the page last saw it
   let undos: Pick<Play, "ran" | "won" | "already">[] = [], worlds: string[] = [], names: string[] = [];
-  let back: { was: Play; undos: typeof undos; worlds: string[]; names: string[] } | null = null; // from before a chapter jump
-  let warned = false; // about saving, once is enough
+  interface Back { was: Play; undos: typeof undos; worlds: string[]; names: string[]; back: Back | null }
+  let back: Back | null = null; // from before a jump to a chapter or a scene
+  let warned = false, kept = true; // kept: the last save worked. One warning is enough
   let era = 0; // goes up when the world is replaced, so a command that waited is dropped
   let last: Promise<unknown> = Promise.resolve(), waiting = 0;
   const listeners: ((c: Change) => void)[] = [];
@@ -136,8 +140,9 @@ export async function createStore(lesson: Lesson, disk: Disk | null, more: () =>
   }
   function save(): void {
     const { step, world, start, won, already, ran } = state;
-    const mine: Saved = { version: lesson.version, engine: ENGINE_VERSION, step, world: snapshot(world), objects: world.objects, start, won, already, ran, rows, history };
-    if (writeAll(disk, { ...readAll(disk), [lesson.id]: mine }) || warned) return;
+    const mine: Saved = { version: lesson.version, engine: ENGINE_VERSION, step, world: snapshot(world), objects: world.objects, start, won, already, ran, rows, history, scene: state.lesson.scene };
+    kept = writeAll(disk, { ...readAll(disk), [lesson.id]: mine });
+    if (kept || warned) return;
     warned = true;
     add(note(NOT_SAVED));
   }
@@ -156,10 +161,10 @@ export async function createStore(lesson: Lesson, disk: Disk | null, more: () =>
   }
   // Runs one input, and remembers the way back when it changed something.
   function change(input: string | Action, name: string): Result {
-    const { ran, won, already } = state, world = snapshot(state.world), kept = [...ran];
+    const { ran, won, already } = state, world = snapshot(state.world), before = [...ran];
     const r = put(state, input);
     if (still(world) !== still(snapshot(state.world)) || won !== state.won) {
-      undos.push({ ran: kept, won, already });
+      undos.push({ ran: before, won, already });
       worlds.push(world);
       names.push(name);
       for (const list of [undos, worlds, names]) if (list.length > MAX_UNDO) list.shift();
@@ -207,15 +212,21 @@ export async function createStore(lesson: Lesson, disk: Disk | null, more: () =>
     tell("note");
   }
 
-  const jump = (step: number): void => { Object.assign(state, play(lesson, step)); };
-  // Takes back a jump to a chapter, with everything the learner had before it.
+  // Puts another play in place of this one. was: what Undo brings back.
+  function land(p: Play, was: Back | null, text: string): void {
+    Object.assign(state, p);
+    fresh();
+    back = was;
+    add(note(text));
+    tell("jump");
+  }
+  // Takes back a jump to a chapter or a scene, with everything the learner had before it.
   function unjump(): boolean {
     if (!back) return false;
     era++;
     Object.assign(state, back.was);
-    ({ undos, worlds, names } = back);
-    back = null;
-    add(note(`Undo: took back the jump. You are at step ${state.step + 1} again.`));
+    ({ undos, worlds, names, back } = back);
+    add(note(state.lesson.scene ? "Undo: took back the new start." : `Undo: took back the jump. You are at step ${state.step + 1} again.`));
     tell("jump");
     return true;
   }
@@ -233,8 +244,8 @@ export async function createStore(lesson: Lesson, disk: Disk | null, more: () =>
       last = job.finally(() => { waiting--; });
       return job;
     },
-    act(a) {
-      const r = change(a, a.type === "edit" ? `your edit of ${a.path}` : "");
+    act(a, name = a.type === "edit" ? `your edit of ${a.path}` : "") {
+      const r = change(a, name);
       add(...r.lines);
       tell("run", r);
       return r;
@@ -252,7 +263,7 @@ export async function createStore(lesson: Lesson, disk: Disk | null, more: () =>
     restart() {
       restart(state);
       fresh();
-      add(note("This step starts again. Everything is as it was at its beginning."));
+      add(note("This step starts again, with everything as it was."));
       tell("jump");
     },
     async next() {
@@ -286,22 +297,23 @@ export async function createStore(lesson: Lesson, disk: Disk | null, more: () =>
         }
         if (era !== born) return;
       }
-      const from = back && !worlds.length ? back : { was: { ...state }, undos, worlds, names }; // only looked around: keep the first
-      jump(step);
-      fresh();
-      back = from;
-      add(note(`Chapter ${i + 1}: ${lesson.chapters[i]}. The steps before it are done for you. Undo takes you back to where you were.`));
-      tell("jump");
+      const from = back && !worlds.length ? back : { was: { ...state }, undos, worlds, names, back: null }; // only looked around: keep the first
+      land(play(lesson, step), from, `Chapter ${i + 1}: ${lesson.chapters[i]}. The steps before it are done for you. Undo takes you back.`);
     },
     startOver() {
-      jump(0);
+      Object.assign(state, play(lesson));
       fresh();
       rows = [];
       history = [];
       tell("jump");
     },
+    enter(p, text, first) {
+      land(p, first ? null : { was: { ...state }, undos, worlds, names, back }, first ? text : `${text} Undo takes you back.`);
+    },
+    revived: p !== null,
+    saved: () => kept,
     say(text) {
-      add(note(text));
+      add({ kind: "note", spans: text.split("`").map((text, i) => (i % 2 ? { text, tone: "cmd" } : { text })) });
       tell("note");
     },
     on(f) { listeners.push(f); },

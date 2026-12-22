@@ -206,6 +206,16 @@ test("an error is followed by its hint line", async () => {
   assert.equal(s.rows.length, 9);
 });
 
+test("words in backticks are a command to press in the page's own words, and only there", async () => {
+  const s = await createStore(FIRST, null, more), tones = () => s.rows.at(-1).spans.map((x) => [x.text, x.tone]);
+  await s.run("gh repo fork lumen-dev/lumen --clone && cd lumen && touch a && git add a && git commit -m 'Use `npm`'");
+  s.undo();
+  assert.equal(s.rows.at(-1).spans.length, 1);
+  assert.match(text(s.rows.at(-1)), /Use `npm`/);
+  s.say("Type `git push` now.");
+  assert.deepEqual(tones(), [["Type ", undefined], ["git push", "cmd"], [" now.", undefined]]);
+});
+
 test("the prompt shows the folder and the branch", async () => {
   const s = await createStore(FIRST, null, more);
   await upTo(s, "cd");

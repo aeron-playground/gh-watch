@@ -77,7 +77,7 @@ function begin(p: Play, step: number): boolean {
     if (r.code !== 0) return false;
     news.push(...r.events);
   }
-  if (unmet(s, look(w, [])) !== null || !(done(s, look(w, [])) || winnable(w, s))) return false;
+  if (!p.lesson.scene && (unmet(s, look(w, [])) !== null || !(done(s, look(w, [])) || winnable(w, s)))) return false;
   Object.assign(p, { step, ran: [], start: snapshot(w), won: null, already: false, news });
   judge(p);
   p.already = p.won !== null;
@@ -108,6 +108,7 @@ export function play(lesson: Lesson, step = 0): Play {
 
 export function put(p: Play, input: Input): Result {
   const r = run(p.world, input);
+  if (p.lesson.scene) return r; // nothing to win, so nothing to remember
   p.ran.push(record(input, r));
   judge(p);
   return r;

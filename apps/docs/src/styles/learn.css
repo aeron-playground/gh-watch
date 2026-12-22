@@ -38,9 +38,9 @@ header .home { padding: 8px 0; white-space: nowrap; border-radius: 8px; --logo-r
 .crumb { padding: 6px 4px; border-radius: 8px; color: var(--muted); font-size: 15px; font-weight: 500; }
 .crumb:hover { color: var(--ink); }
 header .modes { gap: 0; padding: 4px; border-radius: 99px; background: #e6e6e0; }
-.modes button { padding: 8px 18px; border: 0; border-radius: 99px; background: none; color: var(--muted); font-size: 14px; font-weight: 500; }
-.modes button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgb(11 18 28 / 0.12); }
-.soon { margin-left: 4px; padding: 2px 7px; border-radius: 99px; background: var(--sun); color: #6b4e00; font-size: 11px; font-weight: 600; }
+.modes > * { padding: 8px 18px; border-radius: 99px; color: var(--muted); font-size: 14px; font-weight: 500; }
+.modes a:hover { color: var(--ink); }
+.modes span { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgb(11 18 28 / 0.12); }
 .honest { margin: 0; color: var(--muted); font-size: 13px; }
 .over { padding: 7px 13px; border: 0; border-radius: 99px; background: #e6e6e0; font-size: 13.5px; font-weight: 500; white-space: nowrap; }
 .over:hover { background: #dadad3; }
@@ -93,6 +93,20 @@ h2 { margin: 14px 0 6px; color: var(--muted); font-size: 13px; font-weight: 600;
 .known { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; list-style: none; }
 .known code { display: block; padding: 4px 8px; border-radius: 7px; background: var(--sky); color: #173f86; font-size: 11.5px; font-weight: 500; }
 
+/* The playground's card */
+.play .meta { align-items: baseline; margin: 0; }
+.play h1 { margin: 0 0 4px; color: var(--ink); }
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.chips + .chips { margin-top: 5px; }
+.people { position: relative; padding-left: 47px; }
+.people > b { position: absolute; top: 4px; left: 0; font-size: 13.5px; }
+.chips button { padding: 5px 11px; border: 0; border-radius: 99px; background: var(--bg); font-size: 13px; font-weight: 500; }
+.chips button:hover { background: #e6e6e0; }
+.chips [aria-pressed="true"], .chips [aria-pressed="true"]:hover { background: var(--ink); color: #fff; }
+.chips [aria-disabled="true"], .chips [aria-disabled="true"]:hover { background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); }
+.code button { padding: 5px 9px; border-radius: 8px; background: var(--sky); color: #173f86; font: 500 11.5px var(--mono); }
+.code button:hover { background: #cfe0fb; }
+
 /* The terminal */
 .term { flex: 1 0 210px; display: flex; flex-direction: column; min-height: 0; border-radius: 26px; background: var(--night); color: #dfe5ee; overflow: hidden; font: 13px/1.6 var(--mono); }
 .th { flex: none; display: flex; align-items: baseline; gap: 10px; padding: 13px 18px 4px; font-family: var(--font-sans); }
@@ -107,7 +121,7 @@ h2 { margin: 14px 0 6px; color: var(--muted); font-size: 13px; font-weight: 600;
 .log .added { color: #9fe0aa; }
 .log .note { color: #e8cf8a; font-family: var(--font-sans); }
 .log .hint { margin: 5px 0; padding: 7px 10px; border-left: 3px solid var(--gold); border-radius: 0 8px 8px 0; background: #1c212c; color: #e7dcbf; font-family: var(--font-sans); }
-.log .hint button { padding: 1px 7px; border: 0; border-radius: 6px; background: #2c3444; color: #fff; font: 12.5px var(--mono); }
+.log :is(.hint, .note) button { padding: 1px 7px; border: 0; border-radius: 6px; background: #2c3444; color: #fff; font: 12.5px var(--mono); }
 .log .branch, .log .stash { color: #9fe0aa; }
 .log .remote { color: #ff9c86; }
 .log .head { color: #7fd1e0; font-weight: 600; }
@@ -120,7 +134,7 @@ h2 { margin: 14px 0 6px; color: var(--muted); font-size: 13px; font-weight: 600;
 .status span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .status b { color: #fff; font-weight: 600; }
 .status code { font-size: 11.5px; }
-.line { flex: none; display: flex; align-items: baseline; gap: 8px; padding: 9px 18px 15px; border-top: 1px solid #1f2530; }
+.line { flex: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; padding: 9px 18px 7px; border-top: 1px solid #1f2530; }
 .line label { max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .field { position: relative; flex: 1; min-width: 0; display: flex; }
 .line input { flex: 1; min-width: 0; padding: 0; border: 0; border-radius: 3px; background: none; color: #fff; font: inherit; caret-color: var(--you); }
@@ -130,6 +144,8 @@ h2 { margin: 14px 0 6px; color: var(--muted); font-size: 13px; font-weight: 600;
 .sug { position: absolute; inset: 0; overflow: hidden; color: #6b7589; white-space: pre; pointer-events: none; }
 .sug b { visibility: hidden; font-weight: inherit; }
 .sug kbd { margin-left: 10px; padding: 1px 6px; border-radius: 5px; background: #222835; color: #a4adbf; font: 500 10.5px var(--font-sans); }
+.tells { flex: 0 0 100%; height: 16px; overflow: hidden; color: #a4adbf; font: 12px/16px var(--font-sans); text-overflow: ellipsis; white-space: nowrap; }
+.tells:not(:empty)::before { content: "\21b5  " / ""; color: #6b7589; } /* what Enter will do. The / "" keeps screen readers quiet */
 
 /* The board */
 .board { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: hidden auto; scrollbar-width: thin; }
@@ -320,6 +336,8 @@ h2 { margin: 14px 0 6px; color: var(--muted); font-size: 13px; font-weight: 600;
   .legend { gap: 4px; padding-top: 8px; font-size: 11.5px; }
   .coach { padding: 16px 20px 14px; }
   h1 { font-size: 25px; }
+  .play h2 { margin: 9px 0 5px; }
+  .chips button { padding-block: 4px; }
   .coach p { font-size: 15px; }
   .term { flex-basis: 170px; }
   .banner { padding: 7px 10px; }
@@ -333,6 +351,7 @@ h2 { margin: 14px 0 6px; color: var(--muted); font-size: 13px; font-weight: 600;
   .lane { padding: 5px; }
   .ginner { margin: 3px 0; }
   .term { flex-basis: 150px; }
+  .line { padding-block: 7px 5px; }
   .mark { padding-block: 0; }
   .side .doc:has(.clash) { flex-basis: 98px; }
   .known { gap: 4px; }
