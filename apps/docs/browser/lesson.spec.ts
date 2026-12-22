@@ -201,3 +201,21 @@ test("the page says that it is a simulator, at every width", async ({ page }) =>
     expect((await page.locator(".th").boundingBox())!.height).toBeLessThan(45); // one line
   }
 });
+
+test("Enter goes on when the focus is nowhere, as after a click on the empty board", async ({ page }) => {
+  const nowhere = () => page.evaluate(() => (document.activeElement as HTMLElement).blur()); // Safari does this for every clicked button
+  await open(page);
+  await showMe(page);
+  await nowhere();
+  await page.waitForTimeout(700);
+  await page.keyboard.press("Enter");
+  await onStep(page, 1);
+  await expect(page.locator("#in")).toBeFocused();
+  await showMe(page);
+  await page.click('[data-a="over"]');
+  await nowhere();
+  await page.waitForTimeout(700);
+  await page.keyboard.press("Enter"); // a question is open, so nothing behind it moves
+  await page.locator('.ask [value="no"]').click();
+  await onStep(page, 1);
+});
