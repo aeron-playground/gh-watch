@@ -29,8 +29,7 @@ const PINNED = {
     assert.equal(r.code, 1); // git merges this cleanly into docs/guide.md
     assert.match(text(r), /^CONFLICT \(modify\/delete\): docs\/setup\.md/m);
   },
-  "Files in conflict in a diff.": () => {
-    assert.equal(said(world([...clash, "git merge fix"]), "git diff"), "* Unmerged path README.md");
+  "Merge commits show no diff.": () => {
     const shown = said(world([...forked, "git merge fix"]), "git show HEAD");
     assert.match(shown, /^Merge: /m);
     assert.doesNotMatch(shown, /^diff /m);

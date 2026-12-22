@@ -149,8 +149,8 @@ export function diffLines(a: string[], b: string[], method: "myers" | "histogram
   return edits;
 }
 
-const CONTEXT = 3;
-const range = (start: number, count: number) => (count === 0 ? `${start},0` : count === 1 ? `${start + 1}` : `${start + 1},${count}`);
+export const CONTEXT = 3;
+export const range = (start: number, count: number) => (count === 0 ? `${start},0` : count === 1 ? `${start + 1}` : `${start + 1},${count}`);
 
 // Git shows the nearest earlier line that starts like a heading or a function, cut to 80 bytes.
 function sectionLine(a: string[], before: number): string {

@@ -1,4 +1,5 @@
 import { fail, parseArgs, type Ctx, type Line } from "../cli.ts";
+import { combinedDiff } from "../combined.ts";
 import { hunkText, splitLines } from "../difflines.ts";
 import { blobId, blobText, byteOrder, filesAt } from "../objects.ts";
 import { matchPaths } from "../paths.ts";
@@ -21,6 +22,15 @@ export function fileDiff(ctx: Ctx, path: string, a: string | null, b: string | n
   out.push(line(a === null ? "--- /dev/null" : `--- a/${path}`), line(b === null ? "+++ /dev/null" : `+++ b/${path}`));
   for (const h of hunks) out.push(line(h, h[0] === "+" ? "added" : h[0] === "-" ? "removed" : h[0] === "@" ? "dim" : undefined));
   return out;
+}
+
+// The "diff --cc" block of a file in conflict that both sides still have.
+function conflictDiff(ctx: Ctx, path: string, ours: string, theirs: string): Line[] {
+  const store = ctx.world.objects, now = Object.hasOwn(ctx.work.files, path) ? ctx.work.files[path] : null;
+  const head = [`diff --cc ${path}`, `index ${short(store, ours)},${short(store, theirs)}..0000000`];
+  if (now === null) return [...head, "deleted file mode 100644,100644", `--- a/${path}`, "+++ /dev/null"].map((l) => line(l));
+  const parts = combinedDiff(blobText(store, ours), blobText(store, theirs), now);
+  return [...[...head, `--- a/${path}`, `+++ b/${path}`].map((l) => line(l)), ...parts.map((l) => line(l, l[0] === "@" ? "dim" : /^ ?\+/.test(l) ? "added" : /^ ?-/.test(l) ? "removed" : undefined))];
 }
 
 type Side = Record<string, string | null>; // path -> text, or null for a path in conflict
@@ -48,13 +58,18 @@ function workSide(ctx: Ctx, marked = true): Side {
   return out;
 }
 
-// Prints the difference between two sides, for the paths asked for.
-export function printDiff(ctx: Ctx, from: Side, to: Side, specs: string[]): void {
+// Prints the difference between two sides, for the paths asked for. With both, a file in conflict shows its two sides.
+export function printDiff(ctx: Ctx, from: Side, to: Side, specs: string[], both = false): void {
   let paths = [...new Set([...Object.keys(from), ...Object.keys(to)])];
   if (specs.length) { const picked = new Set(specs.flatMap((s) => matchPaths(s, paths))); paths = paths.filter((p) => picked.has(p)); }
   for (const p of paths.sort(byteOrder)) {
     const a = Object.hasOwn(from, p) ? from[p] : undefined, b = Object.hasOwn(to, p) ? to[p] : undefined;
-    if (a === null || b === null) { ctx.out(`* Unmerged path ${p}`); continue; }
+    if (a === null || b === null) {
+      const { ours, theirs } = ctx.work.index[p] ?? {};
+      if (both && ours && theirs) for (const l of conflictDiff(ctx, p, ours, theirs)) ctx.out(l.spans);
+      else ctx.out(`* Unmerged path ${p}`);
+      continue;
+    }
     for (const l of fileDiff(ctx, p, a ?? null, b ?? null)) ctx.out(l.spans);
   }
 }
@@ -67,5 +82,5 @@ export function diff(ctx: Ctx, argv: string[]): void {
   if (opts["--staged"]) return printDiff(ctx, treeSide(ctx, ids[0] ?? headId(ctx.repo)), indexSide(ctx), files);
   if (ids.length === 2) return printDiff(ctx, treeSide(ctx, ids[0]), treeSide(ctx, ids[1]), files);
   if (ids.length === 1) return printDiff(ctx, treeSide(ctx, ids[0]), workSide(ctx, false), files); // against a commit, git diffs a conflict as text
-  printDiff(ctx, indexSide(ctx), workSide(ctx), files);
+  printDiff(ctx, indexSide(ctx), workSide(ctx), files, true);
 }
