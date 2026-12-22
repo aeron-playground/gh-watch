@@ -28,6 +28,12 @@ for (const [width, height] of [[1532, 748], [1280, 720], [1904, 1000]]) {
   });
 }
 
+test("in a low window you see at once where to type", async ({ page }) => { // a 1920x1080 screen at 150% zoom
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await open(page);
+  await expect(page.locator("form.line")).toBeInViewport({ ratio: 1 });
+});
+
 test.describe("on a phone", () => {
   test.use({ hasTouch: true });
   test("the lesson can be finished with taps and Show me", async ({ page }) => {

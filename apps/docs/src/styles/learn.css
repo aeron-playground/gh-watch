@@ -15,7 +15,7 @@ body {
   display: flex;
   flex-direction: column;
   height: 100%;
-  min-height: 640px;
+  min-height: 600px;
   margin: 0;
   background: var(--bg);
   color: var(--ink);
@@ -267,7 +267,7 @@ h2 { margin: 14px 0 6px; color: var(--muted); font-size: 13px; font-weight: 600;
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-/* A short window: everything a little smaller, so the three places fit. The same height is in board.ts. */
+/* A short window: everything a little smaller, so it fits. The same height is in board.ts. */
 @media (max-height: 829px) {
   :root { --r: 13px; }
   header { height: 52px; }
