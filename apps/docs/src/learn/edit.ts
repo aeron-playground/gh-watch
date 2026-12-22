@@ -19,6 +19,7 @@ export function createEdit(root: HTMLElement, page: Page): Edit {
   // Puts a text in the field, with the cursor at the first conflict.
   function show(text: string): void {
     area.value = text;
+    keep();
     const at = Math.max(0, area.value.search(/^<{7} /m)), above = area.value.slice(0, at).split("\n").length - 1;
     area.focus();
     area.setSelectionRange(at, at);
@@ -36,6 +37,7 @@ export function createEdit(root: HTMLElement, page: Page): Edit {
     const r = area.value === start || text === file ? null : page.save(path, text);
     no.textContent = r?.code ? r.lines.map((l) => l.spans.map((s) => s.text).join("")).join(" ") : "";
     if (!r?.code) start = area.value;
+    keep();
     return !r?.code;
   }
 
@@ -46,7 +48,6 @@ export function createEdit(root: HTMLElement, page: Page): Edit {
   });
   box.querySelector("form")!.addEventListener("submit", (e) => { if ((e.submitter as HTMLButtonElement).value && !save()) e.preventDefault(); });
   box.addEventListener("close", () => {
-    keep();
     if (box.returnValue) page.saved();
     else root.querySelector<HTMLElement>("[data-edit]")?.focus();
   });
