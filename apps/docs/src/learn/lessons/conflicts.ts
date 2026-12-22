@@ -64,6 +64,7 @@ export const CONFLICTS: Lesson = {
   id: "conflicts",
   version: 1,
   title: "Fix a conflict",
+  then: { id: "playground", name: "Open the playground" },
   chapters: ["Two people, one line", "The rebase stops", "Fix it", "The other way: merge"],
   scenario: LUMEN_CLONED,
   setup: [

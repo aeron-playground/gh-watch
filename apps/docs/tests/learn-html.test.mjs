@@ -165,10 +165,10 @@ test("the first board is only a picture: the app brings what drags, menus and to
   assert.match(visibleText(html), /quick-start/);
 });
 
-test("the last card leads to the next lesson, when there is one", () => {
+test("the last card leads on: to the next lesson, or to the playground", () => {
   const end = (lesson) => { const p = play(lesson, lesson.steps.length - 1); for (const i of ownInputs(p)) put(p, i); return coachCard(p); };
   assert.match(end(FIRST), /<a class="pill" href="\.\.\/conflicts\/">Lesson 2: Fix a conflict<\/a>/);
   assert.equal(FIRST.then.name, `Lesson 2: ${CONFLICTS.title}`);
   assert.equal(FIRST.then.id, CONFLICTS.id);
-  assert.doesNotMatch(end(CONFLICTS), /<a /);
+  assert.match(end(CONFLICTS), /<a class="pill" href="\.\.\/playground\/">Open the playground<\/a>/);
 });

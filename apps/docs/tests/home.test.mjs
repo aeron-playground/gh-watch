@@ -44,12 +44,13 @@ test("no mockup leftovers and no promises we cannot keep", () => {
 
 test("the lesson is one click away, and Learn is not soon any more", () => {
   assert.ok(html.includes('href="/gh-watch/learn/first-contribution/"'));
+  assert.ok(html.includes('href="/gh-watch/learn/playground/"'));
   assert.doesNotMatch(visibleText(element(html, "nav")), /soon/);
 });
 
 test("the home page loads no code of the lessons", () => {
   const root = fileURLToPath(dist("")), everywhere = scriptsOf(root, "changelog/index.html"); // shared by all pages
-  const lesson = scriptsOf(root, "learn/first-contribution/index.html");
+  const lesson = ["first-contribution", "conflicts", "playground"].flatMap((id) => scriptsOf(root, `learn/${id}/index.html`));
   assert.ok(lesson.length > 4);
   assert.deepEqual(scriptsOf(root, "index.html").filter((f) => lesson.includes(f) && !everywhere.includes(f)), []);
 });

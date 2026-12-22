@@ -17,10 +17,9 @@ for (const [i, lesson] of [FIRST, CONFLICTS].entries()) {
   });
 }
 
-test("only the playground is not ready, and says so", () => {
-  assert.equal(main.match(/\bsoon\b/g).length, 1);
-  assert.match(main, /Playground soon/);
-  assert.doesNotMatch(html, /href="[^"]*learn\/playground/);
+test("the playground can be opened, and nothing is soon any more", () => {
+  assert.match(element(html, "main"), /<a[^>]*href="\/gh-watch\/learn\/playground\/"[^>]*>Open the playground<\/a>/);
+  assert.doesNotMatch(main, /\bsoon\b/);
 });
 
 test("it is honest about the simulator", () => {
