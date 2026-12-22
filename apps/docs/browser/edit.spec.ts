@@ -99,6 +99,19 @@ test("words that were saved, or given up, do not come back after a reload", asyn
   }
 });
 
+test("given-up words are forgotten at once, not when the window closes", async ({ page }) => {
+  await start(page);
+  await pen(page).click();
+  await area(page).fill("not these words\n");
+  await cancel(page);
+  await pen(page).click();
+  await page.getByRole("button", { name: "Show the file instead" }).click();
+  await page.reload(); // the window is still open
+  await pen(page).click();
+  await expect(area(page)).toHaveValue(/License: MIT/);
+  await expect(page.locator("dialog.edit .old")).toBeHidden();
+});
+
 test("the window works when the browser refuses to keep anything", async ({ page }) => {
   await page.addInitScript(() => { Storage.prototype.setItem = () => { throw new Error("full"); }; });
   const errors = await start(page);

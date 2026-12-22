@@ -91,19 +91,18 @@ for (const [name, press] of [["a chapter button", '[data-ch="2"]'], ["Restart th
 test("a rebase glides: the copies start at the old commits", async ({ page }) => {
   await open(page);
   await goTo(page, "rebase");
-  const moved = await page.evaluate(async () => {
+  const moved = await page.evaluate(() => { // one task: no frame can pass in between
     const at = (el: Element) => { const r = el.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; };
     const mine = [...document.querySelectorAll<HTMLElement>("#laptop .commit.you")], ids = mine.map((el) => el.dataset.id), old = mine.map(at);
     const input = document.querySelector<HTMLInputElement>("#in")!;
     input.value = "git rebase upstream/main";
     input.form!.requestSubmit();
-    await new Promise((r) => setTimeout(r, 0));
     const fresh = () => [...document.querySelectorAll<HTMLElement>("#laptop .commit.you")].filter((el) => !ids.includes(el.dataset.id));
     return { ids, old, start: fresh().map(at) };
   });
   expect(moved.start).toHaveLength(2);
   for (const i of [0, 1]) {
-    expect(Math.abs(moved.start[i][0] - moved.old[i][0])).toBeLessThan(40);
+    expect(Math.abs(moved.start[i][0] - moved.old[i][0])).toBeLessThan(3);
     const copy = page.locator("#laptop .commit.you").nth(2 + i);
     await expect.poll(async () => Math.round((await copy.boundingBox())!.x)).toBeGreaterThan(moved.start[i][0] + 100);
   }
