@@ -85,23 +85,29 @@ export function merge3(base: string[], ours: string[], theirs: string[], oursNam
   return { lines, conflicts };
 }
 
-// Resolves every conflict block in a file's text by keeping our half, their half, or both.
-export function pickSide(text: string, side: "ours" | "theirs" | "both"): string {
-  const lines = text.split("\n");
-  const out: string[] = [];
-  for (let i = 0; i < lines.length; i++) {
-    if (!lines[i].startsWith("<<<<<<<")) { out.push(lines[i]); continue; }
-    let mid = -1, end = -1;
-    for (let j = i + 1; j < lines.length; j++) {
-      if (lines[j].startsWith("<<<<<<<")) break;
-      if (mid < 0 && lines[j] === "=======") mid = j;
-      else if (mid >= 0 && lines[j].startsWith(">>>>>>>")) { end = j; break; }
-    }
-    // A block that is not complete is left as it is.
-    if (end < 0) { out.push(lines[i]); continue; }
-    if (side !== "theirs") out.push(...lines.slice(i + 1, mid));
-    if (side !== "ours") out.push(...lines.slice(mid + 1, end));
-    i = end;
-  }
-  return out.join("\n");
+// A conflict in a file's text: the numbers of its first and last marker line, and the lines of both sides.
+export interface Block { from: number; to: number; top: string[]; bottom: string[] }
+
+// Every conflict that has all three of its marker lines.
+export function conflictBlocks(text: string): Block[] {
+  const lines = text.split("\n"), out: Block[] = [];
+  let from = -1, mid = -1;
+  lines.forEach((l, i) => {
+    if (l.startsWith("<<<<<<<")) { from = i; mid = -1; }
+    else if (from >= 0 && mid < 0 && l === "=======") mid = i;
+    else if (mid >= 0 && l.startsWith(">>>>>>>")) { out.push({ from, to: i, top: lines.slice(from + 1, mid), bottom: lines.slice(mid + 1, i) }); from = mid = -1; }
+  });
+  return out;
+}
+
+// Solves the conflicts in a text by keeping our side, their side, or both. With only, just that one.
+export function pickSide(text: string, side: "ours" | "theirs" | "both", only?: number): string {
+  const lines = text.split("\n"), out: string[] = [];
+  let at = 0;
+  conflictBlocks(text).forEach((b, i) => {
+    if (only !== undefined && i !== only) return;
+    out.push(...lines.slice(at, b.from), ...(side === "theirs" ? [] : b.top), ...(side === "ours" ? [] : b.bottom));
+    at = b.to + 1;
+  });
+  return [...out, ...lines.slice(at)].join("\n");
 }

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { merge3, pickSide } from "./helpers/sim.mjs";
+import { conflictBlocks, merge3, pickSide } from "./helpers/sim.mjs";
 
 const L = (n) => Array.from({ length: n }, (_, i) => `line ${i + 1}`);
 const put = (lines, edits) => lines.map((l, i) => edits[i + 1] ?? l);
@@ -30,4 +30,16 @@ test("one side changes a line and the other leaves the file alone", () => {
   assert.deepEqual(run({ 5: "x" }, {}), { lines: put(L(20), { 5: "x" }), conflicts: 0 });
   assert.deepEqual(run({}, { 5: "x" }), { lines: put(L(20), { 5: "x" }), conflicts: 0 });
   assert.deepEqual(run({}, {}), { lines: L(20), conflicts: 0 });
+});
+const TWO = "a\n<<<<<<< HEAD\no1\n=======\nt1\nt2\n>>>>>>> fix\nb\n<<<<<<< HEAD\n=======\nt3\n>>>>>>> fix\nc\n";
+test("conflictBlocks lists each whole block with both sides", () => {
+  assert.deepEqual(conflictBlocks(TWO), [{ from: 1, to: 6, top: ["o1"], bottom: ["t1", "t2"] }, { from: 8, to: 11, top: [], bottom: ["t3"] }]);
+  assert.deepEqual(conflictBlocks("no markers\n"), []);
+  assert.deepEqual(conflictBlocks("<<<<<<< HEAD\no1\n=======\nt1\n"), [], "a block without its end is not one");
+  assert.deepEqual(conflictBlocks(`<<<<<<< HEAD\nhalf\n${TWO}`).map((b) => b.from), [3, 10], "a new start line begins again");
+});
+test("pickSide can solve one block and leave the others", () => {
+  assert.equal(pickSide(TWO, "ours", 0), TWO.replace("<<<<<<< HEAD\no1\n=======\nt1\nt2\n>>>>>>> fix\n", "o1\n"));
+  assert.equal(pickSide(TWO, "theirs", 1), TWO.replace("<<<<<<< HEAD\n=======\nt3\n>>>>>>> fix\n", "t3\n"));
+  assert.equal(pickSide(TWO, "both", 5), TWO);
 });
