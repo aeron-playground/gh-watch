@@ -33,4 +33,5 @@ export interface Lesson {
   scenario: Scenario;
   setup?: Input[]; // work that is already done when the lesson begins
   steps: Step[];
+  then?: { id: string; name: string }; // the lesson after this one
 }

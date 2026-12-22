@@ -221,3 +221,13 @@ test("Enter goes on when the focus is nowhere, as after a click on the empty boa
   await page.locator('.ask [value="no"]').click();
   await onStep(page, 1);
 });
+
+test("the end of lesson 1 leads to lesson 2", async ({ page }) => {
+  await open(page);
+  await goTo(page, "cleanup");
+  await showMe(page);
+  await expect(won(page)).toContainText("You did it");
+  await page.getByRole("link", { name: "Lesson 2: Fix a conflict" }).click();
+  await ready(page);
+  await expect(title(page)).toHaveText("Open your pull request");
+});

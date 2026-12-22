@@ -43,6 +43,7 @@ export const FIRST: Lesson = {
   title: "Your first contribution",
   chapters: ["Get your own copy", "Make a change", "Share it", "Change your PR", "Keep up", "Merged"],
   scenario: LUMEN,
+  then: { id: "conflicts", name: "Lesson 2: Fix a conflict" },
   steps: [
     {
       id: "fork", chapter: 0, title: "Fork the project",
