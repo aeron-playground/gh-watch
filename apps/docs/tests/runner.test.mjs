@@ -73,6 +73,18 @@ test("next replays the lesson when even that is not enough", () => {
   assert.equal(offPath(p), null);
 });
 
+test("next puts the world back when the next step's own command would fail there", () => {
+  const spare = (n) => laptop(n).labels.find((l) => l.name === "spare")?.id;
+  const lesson = { ...TOY, steps: [TOY.steps[0], { id: "s", chapter: 1, title: "Spare", text: "", command: "git branch spare", needs: [], goal: (n) => spare(n) === laptop(n).head.id, after: "" }] };
+  const p = play(lesson);
+  line(p, "git switch -c mine");
+  line(p, "git branch spare HEAD~1"); // now "git branch spare" says it exists
+  assert.equal(next(p), "put-back");
+  assert.equal(spare(now(p)), undefined);
+  for (const i of ownInputs(p)) put(p, i);
+  assert.notEqual(p.won, null);
+});
+
 test("next before a win, or after the last step, changes nothing", () => {
   const p = play(TOY);
   next(p);

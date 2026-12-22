@@ -53,16 +53,25 @@ export const offPath = (p: Play): string | null => {
   return say && named(say, n.branch);
 };
 
+const done = (s: Step, n: Now): boolean => s.goal(n) && unmet(s, n) === null;
 function judge(p: Play): void {
-  const n = now(p), s = stepOf(p);
-  if (p.won === null && s.goal(n) && unmet(s, n) === null) p.won = snapshot(p.world);
+  if (p.won === null && done(stepOf(p), now(p))) p.won = snapshot(p.world);
+}
+const record = (i: Input, r: Result): Ran => ({ line: typeof i === "string" ? i : "", code: r.code, events: r.events });
+
+// Rehearses the step's own way and takes it back. So after Restart, Show me always wins.
+function winnable(w: World, s: Step): boolean {
+  if (s.command && !loaded(named(s.command, "x"))) return true; // cannot be tried yet
+  const here = snapshot(w), ran = inputsOf(s, look(w, [])).map((i) => record(i, run(w, i))), won = done(s, look(w, ran));
+  restore(w, here);
+  return won;
 }
 
 // Begins a step in the world as it is. False when the step cannot begin there.
 function begin(p: Play, step: number): boolean {
   const s = p.lesson.steps[step], w = p.world;
   for (const a of s.before?.(look(w, [])) ?? []) if (act(w, a).code !== 0) return false;
-  if (unmet(s, look(w, [])) !== null) return false;
+  if (unmet(s, look(w, [])) !== null || !(done(s, look(w, [])) || winnable(w, s))) return false;
   Object.assign(p, { step, ran: [], start: snapshot(w), won: null, already: false });
   judge(p);
   p.already = p.won !== null;
@@ -83,7 +92,7 @@ export function play(lesson: Lesson, step = 0): Play {
 
 export function put(p: Play, input: Input): Result {
   const r = run(p.world, input);
-  p.ran.push({ line: typeof input === "string" ? input : "", code: r.code, events: r.events });
+  p.ran.push(record(input, r));
   judge(p);
   return r;
 }
