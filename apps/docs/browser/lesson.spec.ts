@@ -6,6 +6,7 @@ const command = (i: number, branch = "fix-typo") => STEPS[i].command?.replaceAll
 test("lesson 1 by typing", async ({ page }) => {
   test.slow();
   const errors = await open(page);
+  expect(await page.evaluate(() => [innerWidth, innerHeight])).toEqual([1532, 748]); // a device profile can change it
   for (let i = 0; i < STEPS.length; i++) {
     await onStep(page, i);
     await expect(title(page)).toHaveText(STEPS[i].title);
