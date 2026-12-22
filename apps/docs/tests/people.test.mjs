@@ -25,6 +25,7 @@ const withPr = () => { const w = changed("git switch -c quick"); run(w, "git pus
 
 test("in any world a button either works or says what to do first", () => {
   const seen = Object.fromEntries(DEEDS.map((d) => [d, [0, 0]]));
+  let offered = 0;
   for (let seed = 1; seed <= 40; seed++) {
     const r = rng(seed), w = createWorld(WALK_SEED);
     for (let k = 0; k < 60; k++) {
@@ -43,11 +44,18 @@ test("in any world a button either works or says what to do first", () => {
         assert.match(d.say, /^(Jonas|Mira) .*[.?!`]$/, at);
         const res = act(JSON.parse(JSON.stringify(w)), d.action);
         assert.equal(res.code, 0, `${at}: ${text(res)}`);
+        for (const [, line] of d.say.matchAll(/`([^`]+)`/g)) { // a command that the page offers must work
+          const tried = JSON.parse(JSON.stringify(w));
+          act(tried, d.action);
+          assert.equal(exec(tried, line).code, 0, `${at}: ${line}`);
+          offered++;
+        }
         works.push(d.action);
       }
       act(w, r.pick(works)); // and life goes on after one of them
     }
   }
+  assert.ok(offered > 100, `only ${offered} commands offered`);
   for (const [what, [works]] of Object.entries(seen)) assert.ok(works > 10, `${what} worked only ${works} times`);
 });
 
@@ -121,7 +129,7 @@ test("the terminal says what they did, and what you can do now", () => {
   assert.equal(said("ask"), "Mira asks for a change: Can you add a line to the docs about this?");
   assert.equal(said("squash"), "Mira merged your pull request. All its commits are one new commit on main now.");
   const v = withPr();
-  assert.equal(press(v, "same-line").say, "Jonas changed README.md at the same place as you. Fetch it, then merge or rebase, and you get a conflict to solve.");
+  assert.equal(press(v, "same-line").say, "Jonas changed README.md at the same place as you. `git fetch upstream` gets it. Merge it then, and you get a conflict to solve.");
   assert.equal(press(v, "close").say, "Mira closed your pull request.");
   assert.equal(press(withPr(), "merge").say, "Mira merged your pull request. Your commits are on main now, with one extra commit that joins them.");
   assert.equal(press(withPr(), "rebase").say, "Mira merged your pull request. Your commits are on main now, as new copies.");
@@ -144,4 +152,13 @@ test("a pull request that merges but does not rebase: the button looks open, and
   for (const d of ["merge", "squash", "rebase"]) assert.ok(ready(n, d), d);
   assert.equal(ask(w, "rebase").why, "One of your commits does not fit on main by itself. Merge or Squash works here.");
   press(w, "squash");
+});
+
+test("the page offers the fetch that brings Jonas's commit, and stays silent when none does", () => {
+  const PUSHED = "Jonas pushed a commit to the original project.", of = (...inputs) => { const w = createWorld(LUMEN); for (const i of inputs) run(w, i); return ask(w, "push").say; };
+  assert.equal(of(), PUSHED);
+  assert.equal(of("gh repo fork lumen-dev/lumen --clone"), PUSHED); // still outside the folder
+  assert.equal(of("gh repo fork lumen-dev/lumen --clone", "cd lumen"), `${PUSHED} \`git fetch upstream\` gets it.`);
+  assert.equal(of("git clone https://github.com/lumen-dev/lumen.git", "cd lumen"), `${PUSHED} \`git fetch origin\` gets it.`);
+  assert.equal(of("gh repo fork lumen-dev/lumen", "git clone https://github.com/you/lumen.git", "cd lumen"), PUSHED);
 });

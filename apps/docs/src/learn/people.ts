@@ -1,5 +1,5 @@
 // The other people of the playground. Jonas works on the same project, and Mira looks after your pull request.
-import { ORIGINAL, act, blobText, diffLines, filesAt, headId, laptopOf, mergeBases, snapshot, splitLines, wouldConflict, type Action, type World } from "@gh-watch/git-sim/start";
+import { ORIGINAL, WORK_DIR, act, blobText, diffLines, filesAt, headId, laptopOf, mergeBases, slugOf, snapshot, splitLines, wouldConflict, type Action, type World } from "@gh-watch/git-sim/start";
 import type { Now } from "./lesson.ts";
 
 export type Deed = "push" | "same-line" | "comment" | "ask" | "merge" | "squash" | "rebase" | "close";
@@ -26,6 +26,12 @@ function after(w: World, a: Action): World | string {
   return r.code === 0 ? copy : r.lines[0].spans.map((s) => s.text).join("");
 }
 
+// The command that brings what Jonas pushed. Nothing when you have no remote for it, or stand outside the folder.
+function getIt(w: World): string {
+  const remote = w.cwd === WORK_DIR && Object.entries(laptopOf(w)?.remotes ?? {}).find(([, url]) => slugOf(url) === ORIGINAL)?.[0];
+  return remote ? ` \`git fetch ${remote}\` gets it.` : "";
+}
+
 // Jonas's own words for a line.
 function reword(line: string, prose: boolean): string {
   if (line.includes("Jonas")) return line.replace("Jonas", "Jonas again");
@@ -46,7 +52,7 @@ function sameLine(w: World): Answer {
       if (same >= 0 || lines[at]?.includes("Jonas")) lines[at] = reword(lines[at], prose);
       else lines.splice(at, 0, prose ? "Jonas added this line." : "// Jonas added this line");
       const action = jonas(`Change a line of ${path}`, path, lines.join("\n") + "\n"), next = after(w, action);
-      if (typeof next !== "string" && wouldConflict(next, head, mainOf(next))) return { action, name: `Jonas's change of ${path}`, say: `Jonas changed ${path} at the same place as you. Fetch it, then merge or rebase, and you get a conflict to solve.` };
+      if (typeof next !== "string" && wouldConflict(next, head, mainOf(next))) return { action, name: `Jonas's change of ${path}`, say: `Jonas changed ${path} at the same place as you.${getIt(w)} Merge it then, and you get a conflict to solve.` };
     }
   }
   return { why: FIRST };
@@ -57,8 +63,7 @@ function push(w: World): Answer {
   const taken = { ...filesAt(w.objects, mainOf(w)), ...laptopOf(w)?.work?.files };
   let k = 1;
   while (Object.hasOwn(taken, `docs/tip-${k}.md`)) k++;
-  const say = "Jonas pushed a commit to the original project." + (laptopOf(w) ? " `git fetch upstream` gets it." : "");
-  return { action: jonas(`Add tip ${k}`, `docs/tip-${k}.md`, `Tip ${k}, by Jonas.\n`), name: "Jonas's push", say };
+  return { action: jonas(`Add tip ${k}`, `docs/tip-${k}.md`, `Tip ${k}, by Jonas.\n`), name: "Jonas's push", say: `Jonas pushed a commit to the original project.${getIt(w)}` };
 }
 
 function mira(w: World, what: Exclude<Deed, "push" | "same-line">): Answer {
