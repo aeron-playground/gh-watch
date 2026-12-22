@@ -50,8 +50,8 @@ export function createFiles(root: HTMLElement, store: Store): Files {
       shown = path;
     }
     if (!active) return false;
-    const { file, drag, keep } = active.dataset;
-    const again = [...side.querySelectorAll<HTMLElement>("[data-file], [data-drag], [data-keep], .doc")].find((el) => (keep ? el.dataset.keep : file ? el.dataset.file === file : drag ? el.dataset.drag === drag : active.matches(".doc") && el.matches(".doc")));
+    const { file, drag, keep, edit } = active.dataset;
+    const again = [...side.querySelectorAll<HTMLElement>("[data-file], [data-drag], [data-keep], [data-edit], .doc")].find((el) => (edit ? el.dataset.edit : keep ? el.dataset.keep : file ? el.dataset.file === file : drag ? el.dataset.drag === drag : active.matches(".doc") && el.matches(".doc")));
     again?.focus({ preventScroll: true });
     return !again;
   }

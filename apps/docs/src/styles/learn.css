@@ -194,6 +194,9 @@ h2 { margin: 14px 0 6px; color: var(--muted); font-size: 13px; font-weight: 600;
 .say { flex: none; max-width: 46%; margin: 0; padding: 7px 11px; border-radius: 10px; background: #fff; line-height: 1.35; }
 .laptop .side { flex: 3 0 auto; display: grid; max-height: 158px; } /* the file view starts small and grows into free room */
 .files { display: grid; grid-template-columns: minmax(0, 620px) minmax(130px, 190px) minmax(130px, 190px); gap: 8px; }
+.pen { position: absolute; top: 0; right: 0; padding: 3px 10px; border: 0; border-radius: 99px; background: #e6e6e0; font: 600 12px var(--font-sans); }
+.pen:hover { background: var(--ink); color: #fff; }
+.file:has(.pen) .tabs { margin-right: 54px; }
 .tabs { display: flex; gap: 4px; margin-bottom: 5px; overflow-x: auto; scrollbar-width: none; }
 .tabs button { flex: none; padding: 3px 8px; border: 0; border-radius: 7px; background: none; color: var(--muted); font: 500 12px var(--mono); }
 .tabs button:hover:enabled { background: var(--bg); }
@@ -203,7 +206,7 @@ h2 { margin: 14px 0 6px; color: var(--muted); font-size: 13px; font-weight: 600;
 .tabs .changed { background: var(--sun); color: #6b4e00; }
 .tabs .staged { background: #ffe3cc; color: #8a3c00; }
 .tabs .conflict, .tabs .deleted { background: var(--rose); color: #9c1f18; }
-.file { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.file { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .doc { --pad: 9px; flex: 1 0 58px; max-height: 102px; padding: var(--pad) 11px; border-radius: 12px; background: var(--bg); font: 12px/1.75 var(--mono); overflow: auto; overflow-wrap: anywhere; scrollbar-width: thin; }
 .doc .fresh { margin: 0 -5px; padding: 0 5px; border-radius: 5px; background: #dff3e2; color: #17642a; }
 .doc button { padding: 0 2px; border: 0; border-radius: 4px; background: #fbdcd6; color: #b3261e; font: inherit; text-decoration: underline wavy var(--red) 1px; text-underline-offset: 3px; }
@@ -265,6 +268,14 @@ h2 { margin: 14px 0 6px; color: var(--muted); font-size: 13px; font-weight: 600;
 .ask form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 .ask button { padding: 10px 16px; border: 0; border-radius: 99px; background: #e6e6e0; font-size: 14.5px; font-weight: 500; }
 .ask button:first-child { background: var(--blue); color: #fff; }
+.edit { width: min(720px, 100vw - 24px); max-width: none; max-height: calc(100dvh - 16px); padding: 20px; }
+.edit form { flex-direction: column; flex-wrap: nowrap; gap: 10px; margin: 0; }
+.edit h2 { margin: 0; font: 600 15px var(--mono); }
+.edit textarea { height: min(340px, 100dvh - 170px); padding: 11px 13px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); font: 13px/1.65 var(--mono); outline-offset: -1px; resize: none; }
+.edit form div { display: flex; gap: 8px; }
+.edit .old button { padding: 3px 10px; background: #e6e6e0; color: var(--ink); font-size: 13px; }
+.edit .no { color: #9c1f18; }
+.edit .no:empty { display: none; }
 
 /* Motion */
 .fly, .ripple, .bit { position: fixed; z-index: 40; border-radius: 50%; pointer-events: none; }

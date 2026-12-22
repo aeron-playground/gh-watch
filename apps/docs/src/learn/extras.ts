@@ -1,12 +1,13 @@
 // The parts of the page that can come a moment later: dragging, menus, tooltips, shows and the arrow.
+import type { Action, Result } from "@gh-watch/git-sim/start";
 import { createArrow } from "./arrow.ts";
 import type { Board } from "./board.ts";
 import { menuFor } from "./choices.ts";
 import { keepAction } from "./conflict.ts";
 import { createDrag, spotOf } from "./drag.ts";
+import { createEdit } from "./edit.ts";
 import { createEffects } from "./effects.ts";
 import type { Now, Step } from "./lesson.ts";
-import type { Action } from "@gh-watch/git-sim/start";
 import { createMenu } from "./menu.ts";
 import { dropCommand } from "./moves.ts";
 import { named } from "./runner.ts";
@@ -23,7 +24,9 @@ interface Page {
   now(): Now;
   asked(): Step | null; // the step, while it still wants something
   run(line: string): void;
-  act(a: Action): void;
+  act(a: Action): Result;
+  stop(): void; // ends a Show me that still types
+  focus(): void; // back to the terminal
   file(): string; // the open file
   fill(line: string): void;
 }
@@ -51,6 +54,7 @@ export function createExtras(root: HTMLElement, page: Page): Extras {
     drop: page.run,
     missed: arrow.soon,
   });
+  const edit = createEdit(root, { save: (path, text) => page.act({ type: "edit", path, text }), saved: page.focus });
   arrow.soon();
   return {
     before(c) {
@@ -62,8 +66,9 @@ export function createExtras(root: HTMLElement, page: Page): Extras {
       return () => { show(); arrow.soon(); };
     },
     touch(el) {
-      const { keep, drag: thing } = el.dataset;
-      if (keep) page.act(keepAction(page.now(), page.file(), keep));
+      const { keep, drag: thing, edit: path } = el.dataset;
+      if (path) { page.stop(); edit.open(path, page.now().w.repos.laptop.work!.files[path]); }
+      else if (keep) page.act(keepAction(page.now(), page.file(), keep));
       else if (!thing || !menu.open(el)) tips.show(el);
     },
     finale: effects.finale,
