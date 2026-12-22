@@ -1,0 +1,256 @@
+// The lesson's memory: runs commands in order, keeps the terminal's lines, undoes, and saves in the browser.
+import { ENGINE_VERSION, HOME, loaded, restore, snapshot, view, type Action, type Line, type Result, type Span, type View, type World } from "@gh-watch/git-sim/start";
+import type { complete, hintFor } from "@gh-watch/git-sim/help";
+import type { Lesson } from "./lesson.ts";
+import { chapterStart, needsMore, next, now, play, put, restart, type Play } from "./runner.ts";
+
+export type Row = Line | { kind: "cmd"; prompt: string; spans: Span[] };
+export interface Change { result: Result | null; before: View; after: View; quiet: boolean; line: string } // quiet: nothing to animate
+export interface More { hintFor: typeof hintFor; complete: typeof complete } // the second download
+export type Disk = Pick<Storage, "getItem" | "setItem">;
+export interface Store {
+  readonly play: Play;
+  readonly rows: Row[];
+  readonly history: string[];
+  help(): More | null; // null until the second download is here
+  run(line: string): Promise<Result>;
+  act(a: Action): Result;
+  undo(): boolean;
+  canUndo(): boolean;
+  restart(): void;
+  next(): Promise<void>;
+  goChapter(i: number): Promise<void>;
+  startOver(): void;
+  on(f: (c: Change) => void): void;
+}
+
+const KEY = "gh-watch:learn";
+const MAX_ROWS = 200, MAX_UNDO = 100, MAX_HISTORY = 100;
+const OFFLINE = "The rest of the simulator did not load. Check your connection and try again.";
+const note = (text: string): Line => ({ kind: "note", spans: [{ text }] });
+
+interface Saved {
+  version: number; engine: number; step: number; world: string; objects: World["objects"];
+  start: string; won: string | null; already: boolean; ran: Play["ran"]; rows: Row[]; history: string[];
+}
+
+// Every command moves the simulator's clock, so a change is a change in anything else.
+const still = (snap: string): string => snap.replace(/"clock":\d+/, "");
+const isObject = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
+
+// Every lesson's saved data. Anything that is not ours, or not readable, counts as nothing.
+function readAll(disk: Disk | null): Record<string, unknown> {
+  try {
+    const all: unknown = JSON.parse(disk?.getItem(KEY) ?? "null");
+    return isObject(all) && all.v === 1 && isObject(all.lessons) ? all.lessons : {};
+  } catch {
+    return {};
+  }
+}
+function writeAll(disk: Disk | null, lessons: Record<string, unknown>): void {
+  try {
+    disk?.setItem(KEY, JSON.stringify({ v: 1, lessons }));
+  } catch { /* blocked or full: the lesson goes on without saving */ }
+}
+
+const isRow = (r: unknown): boolean => isObject(r) && typeof r.kind === "string" && Array.isArray(r.spans) && r.spans.every((s) => isObject(s) && typeof s.text === "string");
+
+// The saved play, or null when any part of it does not hold up.
+function revive(lesson: Lesson, s: Saved): Play | null {
+  try {
+    if (![s.world, s.start, s.won ?? ""].every((x) => typeof x === "string") || !Array.isArray(s.ran)) return null;
+    if (!s.rows.every(isRow) || !s.history.every((h) => typeof h === "string")) return null;
+    const p = play(lesson);
+    p.world.objects = s.objects;
+    for (const snap of [s.start, s.won ?? s.start, s.world]) { // each one must be a world the board can draw
+      restore(p.world, snap);
+      Object.assign(p, { step: s.step, ran: s.ran, start: s.start, won: s.won, already: s.already });
+      lesson.steps[s.step].goal(now(p));
+    }
+    return p;
+  } catch {
+    return null;
+  }
+}
+
+// The folder and branch in front of a command, like ~/lumen (main).
+export function promptOf(w: World, v: View): string {
+  const laptop = v.repos.find((r) => r.place === "laptop"), folder = w.cwd.replace(HOME, "~");
+  return laptop && folder !== "~" ? `${folder} (${laptop.head.branch ?? laptop.head.id.slice(0, 7)})` : folder;
+}
+
+export async function createStore(lesson: Lesson, disk: Disk | null, more: () => Promise<More>): Promise<Store> {
+  let help: More | null = null;
+  const getHelp = async (): Promise<More> => (help ??= await more());
+
+  const old = readAll(disk)[lesson.id] as Saved | undefined;
+  const oldStep = isObject(old) && Number.isInteger(old.step) && lesson.steps[old.step] ? old.step : -1;
+  const same = oldStep >= 0 && old!.version === lesson.version && old!.engine === ENGINE_VERSION;
+  let p = same ? revive(lesson, old!) : null;
+  let rows: Row[] = p ? old!.rows : [], history: string[] = p ? old!.history : [];
+  if (!same && oldStep > 0) { // made by an older version: do the same steps again
+    try {
+      if (needsMore(lesson, oldStep)) await getHelp();
+      p = play(lesson, oldStep);
+      rows = [note(`This lesson got an update, so your steps were played again up to step ${oldStep + 1}.`)];
+    } catch {
+      disk = null; // keep the old progress for the next visit
+      rows = [note(`The rest of the simulator did not load, so you start at step 1 for now. Reload the page to go back to step ${oldStep + 1}.`)];
+    }
+  }
+  const state: Play = p ?? play(lesson);
+
+  let seen: View = view(state.world); // the world as the page last saw it
+  let undos: Pick<Play, "ran" | "won" | "already">[] = [], worlds: string[] = [], names: string[] = [];
+  let era = 0; // goes up when the world is replaced, so a command that waited is dropped
+  let last: Promise<unknown> = Promise.resolve(), waiting = 0;
+  const listeners: ((c: Change) => void)[] = [];
+
+  function say(...lines: Row[]): void {
+    rows.push(...lines);
+    if (rows.length > MAX_ROWS) rows.splice(0, rows.length - MAX_ROWS);
+  }
+  function save(): void {
+    const { step, world, start, won, already, ran } = state;
+    const mine: Saved = { version: lesson.version, engine: ENGINE_VERSION, step, world: snapshot(world), objects: world.objects, start, won, already, ran, rows, history };
+    writeAll(disk, { ...readAll(disk), [lesson.id]: mine });
+  }
+  function tell(result: Result | null, line = "", quiet = true): void {
+    const before = seen;
+    seen = view(state.world);
+    save();
+    for (const f of listeners) f({ result, before, after: seen, quiet, line });
+  }
+  function fresh(): void {
+    era++;
+    undos = [];
+    worlds = [];
+    names = [];
+  }
+  // Runs one input, and remembers the way back when it changed something.
+  function change(input: string | Action, name: string): Result {
+    const { ran, won, already } = state, world = snapshot(state.world), kept = [...ran];
+    const r = put(state, input);
+    if (still(world) !== still(snapshot(state.world)) || won !== state.won) {
+      undos.push({ ran: kept, won, already });
+      worlds.push(world);
+      names.push(name);
+      for (const list of [undos, worlds, names]) if (list.length > MAX_UNDO) list.shift();
+    }
+    return r;
+  }
+
+  async function runOne(line: string, born: number): Promise<Result> {
+    if (era !== born) return { lines: [], events: [], code: 1 };
+    say({ kind: "cmd", prompt: promptOf(state.world, seen), spans: [{ text: line }] });
+    if (line && line !== history.at(-1)) history.push(line);
+    if (history.length > MAX_HISTORY) history.shift();
+    if (!loaded(line)) {
+      if (!help) tell(null); // the line is on screen while it waits
+      try {
+        if (!help) await getHelp();
+      } catch {
+        const r: Result = { lines: [note(OFFLINE)], events: [], code: 1 };
+        say(...r.lines);
+        tell(r, line);
+        return r;
+      }
+      if (era !== born) return { lines: [], events: [], code: 1 };
+    }
+    const r = change(line, line);
+    if (r.events.some((e) => e.type === "clear")) rows.length = 0;
+    say(...r.lines);
+    const hint = help?.hintFor(state.world, line, r);
+    if (hint) say(hint);
+    tell(r, line, false);
+    if (r.code !== 0 && !help) { // the way out of the error comes as soon as it is here
+      const late = await getHelp().then((h) => h.hintFor(state.world, line, r), () => null);
+      if (late && era === born) {
+        say(late);
+        tell(null);
+      }
+    }
+    return r;
+  }
+
+  const jump = (step: number): void => { Object.assign(state, play(lesson, step)); };
+
+  return {
+    play: state,
+    get rows() { return rows; },
+    get history() { return history; },
+    help: () => help,
+    run(text) {
+      const line = text.trim(), born = era;
+      const job = waiting ? last.then(() => runOne(line, born)) : runOne(line, born);
+      waiting++;
+      last = job.finally(() => { waiting--; });
+      return job;
+    },
+    act(a) {
+      const r = change(a, a.type === "edit" ? `your edit of ${a.path}` : "");
+      say(...r.lines);
+      tell(r, "", false);
+      return r;
+    },
+    canUndo: () => worlds.length > 0,
+    undo() {
+      const world = worlds.pop(), name = names.pop(), rest = undos.pop();
+      if (world === undefined) return false;
+      restore(state.world, world);
+      Object.assign(state, rest);
+      say(note(`Undo: took back ${name}`));
+      tell(null);
+      return true;
+    },
+    restart() {
+      restart(state);
+      fresh();
+      say(note("This step starts again. Everything is as it was at its beginning."));
+      tell(null);
+    },
+    async next() {
+      const from = state.step, born = era;
+      let how = next(state);
+      if (how === "wait") {
+        try {
+          await getHelp();
+        } catch {
+          say(note(OFFLINE));
+          return tell(null);
+        }
+        if (era !== born || state.step !== from) return;
+        how = next(state);
+      }
+      if (state.step === from) return;
+      fresh();
+      if (how === "put-back") say(note("The next step needs your project as it was when you finished the last one, so it was put back."));
+      if (how === "replayed") say(note("The next step could not start from your project, so the lesson was played again up to here."));
+      tell(null);
+    },
+    async goChapter(i) {
+      const step = chapterStart(lesson, i), born = era;
+      if (needsMore(lesson, step)) {
+        try {
+          await getHelp();
+        } catch {
+          say(note(OFFLINE));
+          return tell(null);
+        }
+        if (era !== born) return;
+      }
+      jump(step);
+      fresh();
+      say(note(`Chapter ${i + 1}: ${lesson.chapters[i]}. The steps before it are done for you.`));
+      tell(null);
+    },
+    startOver() {
+      jump(0);
+      fresh();
+      rows = [];
+      history = [];
+      tell(null);
+    },
+    on(f) { listeners.push(f); },
+  };
+}

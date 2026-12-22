@@ -1,5 +1,5 @@
 // Walks a learner through a lesson: begins a step, runs inputs, sees the win, and always finds a way back.
-import { act, createWorld, exec, restore, snapshot, view, type Result, type World } from "@gh-watch/git-sim/start";
+import { act, createWorld, exec, loaded, restore, snapshot, view, type Result, type World } from "@gh-watch/git-sim/start";
 import type { Input, Lesson, Now, Ran, Step } from "./lesson.ts";
 
 export interface Play {
@@ -95,14 +95,21 @@ export function restart(p: Play): void {
   judge(p);
 }
 
+// Whether playing the lesson up to this step needs commands that are not loaded yet.
+export const needsMore = (lesson: Lesson, step: number): boolean => lesson.steps.slice(0, step).some((s) => s.command && !loaded(named(s.command, "x")));
+
 // Goes to the next step. When the learner's world cannot carry it, uses the won one, and then a clean replay.
-export function next(p: Play): "ok" | "put-back" | "replayed" {
+export function next(p: Play): "ok" | "put-back" | "replayed" | "wait" { // wait: the replay needs commands that are not loaded
   const to = p.step + 1, won = p.won;
   if (won === null || to >= p.lesson.steps.length) return "ok";
   const here = snapshot(p.world);
   if (begin(p, to)) return "ok";
   restore(p.world, won);
   if (won !== here && begin(p, to)) return "put-back";
+  if (needsMore(p.lesson, to)) {
+    restore(p.world, here);
+    return "wait";
+  }
   Object.assign(p, play(p.lesson, to));
   return "replayed";
 }

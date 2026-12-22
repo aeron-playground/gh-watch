@@ -1,0 +1,285 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { FIRST } from "../src/learn/lessons/first-contribution.ts";
+import { now, offPath, ownInputs, stepOf } from "../src/learn/runner.ts";
+import { createStore } from "../src/learn/store.ts";
+import { suggest, tab } from "../src/learn/suggest.ts";
+
+const KEY = "gh-watch:learn";
+const more = async () => { await import("@gh-watch/git-sim/later"); return import("@gh-watch/git-sim/help"); };
+const memory = (start = {}) => { const m = new Map(Object.entries(start)); return { m, getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v) }; };
+const text = (r) => r.spans.map((s) => s.text).join("");
+const lines = (s, kind) => s.rows.filter((r) => !kind || r.kind === kind).map(text);
+const showMe = async (s) => { for (const i of ownInputs(s.play)) { if (typeof i === "string") await s.run(i); else s.act(i); } };
+const upTo = async (s, id) => { while (stepOf(s.play).id !== id) { await showMe(s); await s.next(); } };
+const saved = (st) => JSON.parse(st.getItem(KEY));
+const put = (st, change) => { const all = saved(st); change(all.lessons[FIRST.id], all); st.setItem(KEY, JSON.stringify(all)); };
+const RERUN = /played again/;
+
+// Runs code in a new process, where the second part of the simulator is not loaded yet.
+const GATE = `
+  import { FIRST } from "./src/learn/lessons/first-contribution.ts";
+  import { createStore } from "./src/learn/store.ts";
+  let open; const gate = new Promise((ok) => { open = ok; });
+  const more = async () => { await gate; await import("@gh-watch/git-sim/later"); return import("@gh-watch/git-sim/help"); };
+  const offline = () => Promise.reject(new Error("offline"));`;
+const fresh = (code, ...args) => JSON.parse(execFileSync(process.execPath, ["--input-type=module", "-e", GATE + code, ...args], { cwd: new URL("..", import.meta.url), encoding: "utf8" }));
+
+// This one comes first: once the second part is here, it stays for the whole file.
+test("a failed download changes nothing and says so, and the next try works", async () => {
+  let tries = 0;
+  const s = await createStore(FIRST, null, () => (tries++ ? more() : Promise.reject(new Error("offline"))));
+  const before = JSON.stringify(now(s.play).v);
+  const r = await s.run("git log");
+  assert.equal(r.code, 1);
+  assert.deepEqual(lines(s), ["git log", "The rest of the simulator did not load. Check your connection and try again."]);
+  assert.equal(JSON.stringify(now(s.play).v), before);
+  assert.deepEqual(s.play.ran, []);
+  assert.equal((await s.run("git log")).code, 128);
+  assert.equal(tries, 2);
+});
+
+test("a command runs at once, and one from the second part waits its turn", () => {
+  const out = fresh(`
+    const s = await createStore(FIRST, null, more), out = [];
+    const names = () => s.rows.filter((r) => r.kind === "cmd").map((r) => r.spans[0].text);
+    s.run("gh repo fork lumen-dev/lumen --clone && cd lumen");
+    out.push(s.play.won !== null); // true in the same tick
+    const late = s.run("git log --oneline"), after = s.run("git switch -c mine");
+    await new Promise((ok) => setTimeout(ok, 20));
+    out.push(names());
+    open();
+    out.push((await late).code, (await after).code, names());
+    console.log(JSON.stringify(out));`);
+  const first = "gh repo fork lumen-dev/lumen --clone && cd lumen";
+  assert.deepEqual(out, [true, [first, "git log --oneline"], 0, 0, [first, "git log --oneline", "git switch -c mine"]]);
+});
+
+test("a command that waits is dropped when the step is restarted", () => {
+  const out = fresh(`
+    const s = await createStore(FIRST, null, more), late = s.run("gh repo fork lumen-dev/lumen; gh pr list");
+    s.restart(); open(); await late;
+    console.log(JSON.stringify([s.play.ran.length, s.play.won]));`);
+  assert.deepEqual(out, [0, null]);
+});
+
+test("a reload comes back to the same step, world and lines, and goes on", async () => {
+  const st = memory(), a = await createStore(FIRST, st, more);
+  await upTo(a, "review");
+  await a.run("git status");
+  const b = await createStore(FIRST, st, more);
+  assert.equal(stepOf(b.play).id, "review");
+  assert.deepEqual(now(b.play).v, now(a.play).v);
+  assert.deepEqual(b.rows, a.rows);
+  assert.deepEqual(b.history, a.history);
+  b.restart();
+  await showMe(b);
+  assert.notEqual(b.play.won, null);
+  await upTo(b, "cleanup");
+  assert.equal(offPath(b.play), null);
+});
+
+test("a won step is still won after a reload", async () => {
+  const st = memory(), a = await createStore(FIRST, st, more);
+  await showMe(a);
+  const b = await createStore(FIRST, st, more);
+  assert.notEqual(b.play.won, null);
+  assert.equal(b.play.step, 0);
+  await b.next();
+  assert.equal(b.play.step, 1);
+});
+
+for (const [what, change] of [["lesson", (l) => { l.version = 0; }], ["engine", (l) => { l.engine = 1; }]]) {
+  test(`a new ${what} version plays the lesson again up to the same step and says so`, async () => {
+    const st = memory(), a = await createStore(FIRST, st, more);
+    await upTo(a, "rebase");
+    put(st, change);
+    const b = await createStore(FIRST, st, more);
+    assert.equal(stepOf(b.play).id, "rebase");
+    assert.equal(offPath(b.play), null);
+    assert.match(lines(b, "note").at(-1), RERUN);
+    assert.doesNotMatch(lines(await createStore(FIRST, st, more), "note").slice(0, -1).join(), RERUN);
+  });
+}
+
+test("old progress that cannot be played again offline is kept, not lost", async () => {
+  const st = memory(), a = await createStore(FIRST, st, more);
+  await upTo(a, "rebase");
+  put(st, (l) => { l.version = 0; });
+  const old = st.getItem(KEY);
+  const out = fresh(`
+    let data = process.argv[1];
+    const st = { getItem: () => data, setItem: (k, v) => { data = v; } }, s = await createStore(FIRST, st, offline);
+    await s.run("gh repo fork lumen-dev/lumen");
+    console.log(JSON.stringify([s.play.step, s.play.won !== null, s.rows[0].spans[0].text, data]));`, old);
+  assert.deepEqual([out[0], out[1], out[3]], [0, true, old]);
+  assert.match(out[2], /step 15/);
+});
+
+const JUNK = ["{", "null", "[]", '"x"', "{}", '{"v":2}', '{"v":1}', '{"v":1,"lessons":null}', `{"v":1,"lessons":{"${FIRST.id}":7}}`, `{"v":1,"lessons":{"${FIRST.id}":{"version":1,"engine":2,"step":3}}}`];
+for (const junk of JUNK) {
+  test(`junk in storage starts fresh: ${junk}`, async () => {
+    const st = memory({ [KEY]: junk }), s = await createStore(FIRST, st, more);
+    assert.deepEqual([s.play.step, s.rows.length], [0, 0]);
+    await showMe(s);
+    assert.equal((await createStore(FIRST, st, more)).play.won !== null, true);
+  });
+}
+
+test("a saved lesson with one broken part starts fresh", async () => {
+  const st = memory(), a = await createStore(FIRST, st, more);
+  await upTo(a, "commit");
+  const good = st.getItem(KEY);
+  for (const [name, bad] of Object.entries({ step: 99, world: "{", start: 5, won: 5, ran: "x", rows: [{ kind: "out" }], history: [1], objects: {} })) {
+    st.setItem(KEY, good);
+    put(st, (l) => { l[name] = bad; });
+    const b = await createStore(FIRST, st, more);
+    assert.equal(b.play.step, 0, name);
+  }
+});
+
+test("a storage that throws still plays", async () => {
+  const no = () => { throw new Error("blocked"); };
+  for (const st of [null, { getItem: no, setItem: no }, { getItem: () => null, setItem: no }]) {
+    const s = await createStore(FIRST, st, more);
+    await showMe(s);
+    await s.next();
+    assert.equal(s.play.step, 1);
+  }
+});
+
+test("only 200 lines are kept", async () => {
+  const st = memory(), s = await createStore(FIRST, st, more);
+  for (let i = 0; i < 130; i++) await s.run(`echo line ${i}`);
+  assert.equal(s.rows.length, 200);
+  assert.equal(lines(s).at(-1), "line 129");
+  assert.equal(saved(st).lessons[FIRST.id].rows.length, 200);
+});
+
+test("undo goes back one change, and not past the step's start", async () => {
+  const s = await createStore(FIRST, null, more);
+  await upTo(s, "branch");
+  assert.equal(s.canUndo(), false);
+  assert.equal(s.undo(), false);
+  const start = now(s.play).v;
+  await s.run("touch a.txt");
+  const one = now(s.play).v;
+  await s.run("git status"); // changes nothing, so undo skips it
+  await s.run("git add a.txt");
+  assert.equal(s.undo(), true);
+  assert.deepEqual(now(s.play).v, one);
+  assert.equal(s.undo(), true);
+  assert.deepEqual(now(s.play).v, start);
+  assert.deepEqual(s.play.ran, []);
+  assert.equal(s.canUndo(), false);
+  assert.match(lines(s, "note").at(-1), /^Undo: took back/);
+});
+
+test("undo of the winning command takes the win back", async () => {
+  const s = await createStore(FIRST, null, more);
+  await upTo(s, "look");
+  await s.run("git status"); // wins without changing the project
+  assert.notEqual(s.play.won, null);
+  s.undo();
+  assert.equal(s.play.won, null);
+  await showMe(s);
+  await s.next();
+  assert.equal(s.canUndo(), false);
+});
+
+test("two lines sent at once run in order", async () => {
+  const s = await createStore(FIRST, null, more);
+  await Promise.all(["gh repo fork lumen-dev/lumen", "git clone https://github.com/you/lumen.git", "cd lumen", "git log --oneline"].map((l) => s.run(l)));
+  assert.equal(now(s.play).v.cwd, "/home/you/lumen");
+  assert.deepEqual(s.play.ran.map((r) => r.code), [0, 0, 0, 0]);
+});
+
+test("an error is followed by its hint line", async () => {
+  const s = await createStore(FIRST, null, more);
+  await s.run("git status");
+  assert.deepEqual(s.rows.map((r) => r.kind), ["cmd", "err", "hint"]);
+  await s.run("git status"); // the hints are here now, so this one is whole in the same tick
+  s.run("git status");
+  await 0;
+  assert.equal(s.rows.length, 9);
+});
+
+test("the prompt shows the folder and the branch", async () => {
+  const s = await createStore(FIRST, null, more);
+  await upTo(s, "cd");
+  await s.run("cd lumen");
+  await s.run("git switch --detach HEAD~1");
+  await s.run("pwd");
+  const id = now(s.play).v.repos.find((r) => r.place === "laptop").head.id.slice(0, 7);
+  assert.deepEqual(s.rows.filter((r) => r.kind === "cmd").slice(-3).map((r) => r.prompt), ["~", "~/lumen (main)", `~/lumen (${id})`]);
+});
+
+test("clear empties the lines, and history keeps each line once in a row", async () => {
+  const s = await createStore(FIRST, null, more);
+  await s.run("ls");
+  await s.run("ls");
+  await s.run("  ");
+  await s.run("clear");
+  assert.deepEqual(s.rows, []);
+  assert.deepEqual(s.history, ["ls", "clear"]);
+});
+
+test("an edit prints a note, and tells listeners what changed", async () => {
+  const s = await createStore(FIRST, null, more), seen = [];
+  await upTo(s, "typo");
+  s.on((c) => seen.push(c));
+  await showMe(s);
+  assert.equal(lines(s).at(-1), "You edited README.md: 1 line changed");
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].quiet, false);
+  assert.notDeepEqual(seen[0].before, seen[0].after);
+  s.undo();
+  assert.deepEqual([seen[1].quiet, seen[1].result], [true, null]);
+  assert.deepEqual(seen[1].after, seen[0].before);
+});
+
+test("restart, chapters and start over", async () => {
+  const st = memory({ other: "1" }), s = await createStore(FIRST, st, more);
+  await s.goChapter(4);
+  assert.equal(stepOf(s.play).id, "fetch");
+  assert.equal(offPath(s.play), null);
+  await s.run("cd ~");
+  s.restart();
+  assert.equal(offPath(s.play), null);
+  assert.equal(s.canUndo(), false);
+  const all = saved(st);
+  all.lessons.second = { step: 1 };
+  st.setItem(KEY, JSON.stringify(all));
+  s.startOver();
+  assert.deepEqual([s.play.step, s.rows, s.history], [0, [], []]);
+  assert.deepEqual(saved(st).lessons.second, { step: 1 });
+  assert.equal((await createStore(FIRST, st, more)).play.step, 0);
+});
+
+test("next says so when it had to put the project back", async () => {
+  const s = await createStore(FIRST, null, more);
+  await upTo(s, "commit");
+  await showMe(s);
+  await s.run("git switch main");
+  await s.next();
+  assert.equal(stepOf(s.play).id, "push");
+  assert.match(lines(s, "note").at(-1), /put back/);
+});
+
+test("the grey text is the step's command first, then the newest line that fits", () => {
+  const h = ["git switch -c a", "git status", "git switch main"];
+  assert.equal(suggest("", "git add README.md", h), "");
+  assert.equal(suggest("git", "git add README.md", h), "git add README.md");
+  assert.equal(suggest("git s", "git add README.md", h), "git switch main");
+  assert.equal(suggest("git switch main", undefined, h), "");
+  assert.equal(suggest("cd", undefined, h), "");
+});
+
+test("Tab finishes a word, or goes as far as the names agree", () => {
+  assert.deepEqual(tab("git sw", { start: 4, options: ["switch"] }), { text: "git switch ", list: [] });
+  assert.deepEqual(tab("cat do", { start: 4, options: ["docs/"] }), { text: "cat docs/", list: [] });
+  assert.deepEqual(tab("git re", { start: 4, options: ["remote", "remove"] }), { text: "git remo", list: [] });
+  assert.deepEqual(tab("git remo", { start: 4, options: ["remote", "remove"] }), { text: "git remo", list: ["remote", "remove"] });
+  assert.deepEqual(tab("git zz", { start: 4, options: [] }), { text: "git zz", list: [] });
+});
