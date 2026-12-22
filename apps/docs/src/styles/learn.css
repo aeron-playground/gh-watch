@@ -120,7 +120,7 @@ h2 { margin: 14px 0 6px; color: var(--muted); font-size: 13px; font-weight: 600;
 .status span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .status b { color: #fff; font-weight: 600; }
 .status code { font-size: 11.5px; }
-.line { flex: none; display: flex; align-items: baseline; gap: 8px; padding: 9px 18px 15px; border-top: 1px solid #1f2530; }
+.line { flex: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; padding: 9px 18px 7px; border-top: 1px solid #1f2530; }
 .line label { max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .field { position: relative; flex: 1; min-width: 0; display: flex; }
 .line input { flex: 1; min-width: 0; padding: 0; border: 0; border-radius: 3px; background: none; color: #fff; font: inherit; caret-color: var(--you); }
@@ -130,6 +130,8 @@ h2 { margin: 14px 0 6px; color: var(--muted); font-size: 13px; font-weight: 600;
 .sug { position: absolute; inset: 0; overflow: hidden; color: #6b7589; white-space: pre; pointer-events: none; }
 .sug b { visibility: hidden; font-weight: inherit; }
 .sug kbd { margin-left: 10px; padding: 1px 6px; border-radius: 5px; background: #222835; color: #a4adbf; font: 500 10.5px var(--font-sans); }
+.tells { flex: 0 0 100%; height: 16px; overflow: hidden; color: #a4adbf; font: 12px/16px var(--font-sans); text-overflow: ellipsis; white-space: nowrap; }
+.tells:not(:empty)::before { content: "\21b5  " / ""; color: #6b7589; } /* what Enter will do. The / "" keeps screen readers quiet */
 
 /* The board */
 .board { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: hidden auto; scrollbar-width: thin; }
@@ -333,6 +335,7 @@ h2 { margin: 14px 0 6px; color: var(--muted); font-size: 13px; font-weight: 600;
   .lane { padding: 5px; }
   .ginner { margin: 3px 0; }
   .term { flex-basis: 150px; }
+  .line { padding-block: 7px 5px; }
   .mark { padding-block: 0; }
   .side .doc:has(.clash) { flex-basis: 98px; }
   .known { gap: 4px; }

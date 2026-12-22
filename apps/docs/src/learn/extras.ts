@@ -7,6 +7,7 @@ import { keepAction } from "./conflict.ts";
 import { createDrag, spotOf } from "./drag.ts";
 import { createEdit } from "./edit.ts";
 import { createEffects } from "./effects.ts";
+import { createExplain } from "./explain.ts";
 import type { Now, Step } from "./lesson.ts";
 import { createMenu } from "./menu.ts";
 import { dropCommand } from "./moves.ts";
@@ -18,6 +19,7 @@ export interface Extras {
   before(c: Change): () => void; // closes what is open, looks at the old picture, and gives back the show for the new one
   touch(el: HTMLElement): void; // a press on something of the board: what it does, its menu, or else its tooltip
   finale(): void;
+  typed(line: string): void; // says what this line would do
 }
 interface Page {
   board: Board;
@@ -72,5 +74,6 @@ export function createExtras(root: HTMLElement, page: Page): Extras {
       else if (!thing || !menu.open(el)) tips.show(el);
     },
     finale: effects.finale,
+    typed: createExplain(root, () => page.now().w).update,
   };
 }

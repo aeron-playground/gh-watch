@@ -43,6 +43,7 @@ export async function start(root: HTMLElement, lesson: Lesson, early: () => Earl
       return true;
     },
     calm,
+    typed: (line) => extras?.typed(line),
   });
   const coach = createCoach(root, store), board = createBoard(root, store), files = createFiles(root, store);
   const asked = () => (play.won === null ? stepOf(play) : null); // the step, while it still wants something
@@ -161,6 +162,7 @@ export async function start(root: HTMLElement, lesson: Lesson, early: () => Earl
       file: files.shown,
     });
     if (late) files.use(late.conflictHTML);
+    terminal.hint();
   };
   attach();
   store.load().catch(() => {}); // the store asks again when it needs it

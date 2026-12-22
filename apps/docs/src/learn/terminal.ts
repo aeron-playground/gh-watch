@@ -12,11 +12,13 @@ export interface Terminal {
   perform(line: string, fast?: boolean): Promise<Result>; // types the line in front of the learner, then runs it. fast: only runs it
   hurry(drop?: boolean): void; // ends a line that is being typed: runs it now, or drops it
   focus(): void;
+  hint(): void; // says again what fits the typed line
 }
 export interface TerminalOptions {
   command(): string | undefined; // what the step asks for, while it is not done
   goOn(): boolean; // an empty Enter. False when there is nothing to go on to
   calm(): boolean; // the visitor asked for less motion
+  typed(line: string): void; // the learner's line is another one now
 }
 
 const PASTE_LINES = 50;
@@ -38,6 +40,7 @@ export function createTerminal(root: HTMLElement, store: Store, o: TerminalOptio
   function hint(): void {
     const s = hurry ? "" : suggestion();
     grey.innerHTML = s ? `<b>${esc(input.value)}</b>${esc(s.slice(input.value.length))}<kbd>Tab</kbd>` : "";
+    o.typed(hurry ? "" : input.value);
   }
   function set(text: string): void {
     input.value = text;
@@ -165,6 +168,7 @@ export function createTerminal(root: HTMLElement, store: Store, o: TerminalOptio
       input.setSelectionRange(at, at);
     },
     perform,
+    hint,
     hurry: (drop) => hurry?.(drop),
     focus() { if (fine.matches) input.focus({ preventScroll: true }); }, // on a phone this would open the keyboard
   };

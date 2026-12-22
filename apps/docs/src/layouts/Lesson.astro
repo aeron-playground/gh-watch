@@ -47,7 +47,8 @@ const start = play(lesson), { w, v } = now(start);
           <div class="status" hidden></div>
           <form class="line" onsubmit="return false">
             <label for="in">{promptOf(w, v)} $</label>
-            <span class="field"><span class="sug" aria-hidden="true"></span><input id="in" aria-label="Type a command" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="type the command here" /></span>
+            <span class="field"><span class="sug" aria-hidden="true"></span><input id="in" aria-label="Type a command" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="type the command here" aria-describedby="tells" /></span>
+            <span class="tells" id="tells"></span>
           </form>
         </section>
       </div>
