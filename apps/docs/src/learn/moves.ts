@@ -3,16 +3,11 @@
 import { isAncestor, slugOf, urlOf, FORK, ORIGINAL, type RepoView } from "@gh-watch/git-sim/start";
 import type { Now, Step } from "./lesson.ts";
 import { named } from "./runner.ts";
+import { finishLine, isStaged, waits } from "./state.ts";
 
 // what: repo:original, repo:fork, ref:fork:<name>, ref:laptop:<name>, commit:<id>, file:<path>, staged:<path>
 // onto: place:original, place:fork, place:laptop, staged, changed, next, dot:<id>, label:<name>
 type Place = RepoView["place"];
-type FileState = RepoView["files"][number];
-export const inConflict = (r: RepoView, f: FileState): boolean => r.op?.paths.includes(f.path) ?? false;
-export const waits = (r: RepoView, f: FileState): boolean => f.y !== " " || inConflict(r, f); // a change that is not staged
-export const isStaged = (r: RepoView, f: FileState): boolean => f.x !== " " && f.x !== "?" && !inConflict(r, f);
-export const finishLine = (kind: string): string => (kind === "merge" ? "git commit --no-edit" : `git ${kind} --continue`);
-
 export const place = (n: Now, p: Place): RepoView | undefined => n.v.repos.find((r) => r.place === p);
 export const short = (id: string): string => id.slice(0, 7);
 const SLUG = { original: ORIGINAL, fork: FORK };

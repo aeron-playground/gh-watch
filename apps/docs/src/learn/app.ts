@@ -1,12 +1,10 @@
 // The lesson page at work: one store, and three parts that draw themselves from it.
 import { createBoard } from "./board.ts";
 import { createCoach } from "./coach.ts";
-import { createDrag } from "./drag.ts";
 import type { Extras } from "./extras.ts";
 import { createFiles } from "./files.ts";
 import type { Lesson } from "./lesson.ts";
 import { calm, endEffects } from "./motion.ts";
-import { dropCommand } from "./moves.ts";
 import { named, now, ownInputs, stepOf } from "./runner.ts";
 import { createStore, type Change, type Disk } from "./store.ts";
 import { createSteps } from "./steps.ts";
@@ -48,21 +46,6 @@ export async function start(root: HTMLElement, lesson: Lesson, _early: Early = {
   const asked = () => (play.won === null ? stepOf(play) : null); // the step, while it still wants something
   const run = (line: string) => { turn++; void terminal.perform(line); };
   const steps = createSteps(root);
-  // What the step wants dragged, and where to.
-  function wanted(): { what: string; onto: string } | null {
-    const d = asked()?.drag, { branch } = now(play);
-    return d ? { what: named(d.what, branch), onto: named(d.onto, branch) } : null;
-  }
-  const drag = createDrag(root, {
-    command: (what, onto) => dropCommand(now(play), asked(), what, onto),
-    best(what) {
-      const want = wanted();
-      return want?.what === what ? want.onto : null;
-    },
-    begin() { extras?.tips.hide(); extras?.arrow.hide(); },
-    drop(line) { terminal.focus(); run(line); },
-    missed: () => extras?.arrow.soon(),
-  });
   const undo = root.querySelector<HTMLButtonElement>('[data-a="undo"]')!;
 
   function draw(c: Change | null): void {
@@ -77,10 +60,6 @@ export async function start(root: HTMLElement, lesson: Lesson, _early: Early = {
 
   let was = play.won !== null;
   store.on((c) => {
-    drag.cancel();
-    extras?.menu.close();
-    extras?.tips.hide();
-    extras?.arrow.hide();
     if (c.how !== "note") { board.finish(); endEffects(); } // a new change never waits for the last one's motion
     const show = extras?.before(c), won = play.won !== null && !was;
     if (won) wonAt = performance.now();
@@ -88,7 +67,6 @@ export async function start(root: HTMLElement, lesson: Lesson, _early: Early = {
     draw(c);
     show?.();
     if (won && last() && c.how === "run") extras?.finale();
-    extras?.arrow.soon();
     if (c.result?.fill) terminal.fill(c.result.fill);
     const failed = play.ran.filter((r) => r.code !== 0).length;
     if (c.result?.code && play.won === null && failed >= 2 && nudged !== play.step) {
@@ -122,10 +100,10 @@ export async function start(root: HTMLElement, lesson: Lesson, _early: Early = {
     if (button.isConnected) button.textContent = "Copy";
   }
 
-  // A press on something of the board: its menu, or else its tooltip.
+  // A press on something of the board. Before the extras are here, it waits for them.
   function touch(el: HTMLElement): void {
-    if (extras) return void ((el.dataset.drag && extras.menu.open(el)) || extras.tips.show(el));
-    store.load().then(() => { if (extras && el.isConnected) touch(el); }, () => {});
+    if (extras) extras.touch(el);
+    else store.load().then(() => { if (el.isConnected) extras?.touch(el); }, () => {});
   }
 
   const acts: Record<string, (el: HTMLElement) => void> = {
@@ -159,12 +137,8 @@ export async function start(root: HTMLElement, lesson: Lesson, _early: Early = {
   terminal.focus();
   attach = () => {
     extras ??= late && late.createExtras(root, {
-      board, asked, wanted, now: () => now(play),
-      pick(c) {
-        terminal.focus();
-        if (c.fill) terminal.fill(c.command);
-        else run(c.command);
-      },
+      board, asked, now: () => now(play), fill: terminal.fill,
+      run(line) { terminal.focus(); run(line); },
     });
   };
   attach();

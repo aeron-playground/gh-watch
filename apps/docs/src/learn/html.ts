@@ -2,7 +2,7 @@
 import { blobText, diffLines, filesAt, slugOf, splitLines, type PrView, type RepoView, type View } from "@gh-watch/git-sim/start";
 import type { Now, Step } from "./lesson.ts";
 import { ROOMY, TIGHT, boardPlan, edge, keyOf, tagsOf, type Picture, type Tag } from "./graph.ts";
-import { finishLine, inConflict, isStaged, waits } from "./moves.ts";
+import { finishLine, inConflict, isStaged, waits } from "./state.ts";
 import { named, now, offPath, stepOf, type Play } from "./runner.ts";
 
 export type Place = RepoView["place"];

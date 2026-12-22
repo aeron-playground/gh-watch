@@ -1,7 +1,8 @@
 // What the menu of each thing offers. Every choice is one command line.
 import type { RepoView } from "@gh-watch/git-sim/start";
 import type { Now, Step } from "./lesson.ts";
-import { dropCommand, has, hasMarks, inConflict, isStaged, place, prLine, remoteOf, short, unsaved, waits } from "./moves.ts";
+import { dropCommand, has, hasMarks, place, prLine, remoteOf, short, unsaved } from "./moves.ts";
+import { inConflict, isStaged, waits } from "./state.ts";
 
 export interface Choice { say: string; command: string; fill?: true } // fill: only put it in the input
 
