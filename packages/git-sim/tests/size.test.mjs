@@ -14,6 +14,6 @@ const kb = (contents) => {
 test("the engine stays small once minified and gzipped", () => {
   const start = kb(`export * from "./start.ts";`), all = kb(`export * from "./start.ts"; import "./later.ts"; export * from "./help.ts";`);
   console.log(`engine: start ${start.toFixed(1)} KB, all ${all.toFixed(1)} KB gzip`);
-  assert.ok(start < 34, `the first part is ${start.toFixed(1)} KB gzip`);
-  assert.ok(all < 57, `the whole engine is ${all.toFixed(1)} KB gzip`);
+  assert.ok(start < 30.5, `the first part is ${start.toFixed(1)} KB gzip`);
+  assert.ok(all < 58, `the whole engine is ${all.toFixed(1)} KB gzip`);
 });

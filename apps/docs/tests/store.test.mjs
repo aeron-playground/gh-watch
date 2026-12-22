@@ -56,6 +56,14 @@ test("a command runs at once, and one from the second part waits its turn", () =
   assert.deepEqual(out, [true, [first, "git log --oneline"], 0, 0, [first, "git log --oneline", "git switch -c mine"]]);
 });
 
+test("both lessons begin with the first download only", () => {
+  const out = fresh(`
+    const { CONFLICTS } = await import("./src/learn/lessons/conflicts.ts"), out = [];
+    for (const lesson of [FIRST, CONFLICTS]) out.push((await createStore(lesson, null, offline)).play.step);
+    console.log(JSON.stringify(out));`);
+  assert.deepEqual(out, [0, 0]);
+});
+
 test("a command that waits is dropped when the step is restarted", () => {
   const out = fresh(`
     const s = await createStore(FIRST, null, more), late = s.run("gh repo fork lumen-dev/lumen; gh pr list");

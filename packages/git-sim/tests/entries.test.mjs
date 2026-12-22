@@ -11,9 +11,9 @@ const alone = (code) => JSON.parse(execFileSync(process.execPath, ["--input-type
 test("start runs step 1 without the later commands", () => {
   const r = alone(`
     const s = await import(dist + "start.mjs"), w = s.createWorld(GITHUB);
-    const lines = ["git clone https://github.com/you/lumen.git && cd lumen", "git status; ls", "git rebase main", "gh pr create --fill", "help", "git dif", "git log | cat", "git status && git merge main"];
+    const lines = ["git clone https://github.com/you/lumen.git && cd lumen", "git status; ls", "git rebase main", "gh pr create --fill", "help", "git dif", "git log | cat", "git status && git merge main", "git push -u origin fix", "git fetch upstream", "git branch"];
     say({ code: s.exec(w, "gh repo fork lumen-dev/lumen").code, fork: "you/lumen" in w.repos, ready: lines.map((l) => s.loaded(l)) });`);
-  assert.deepEqual(r, { code: 0, fork: true, ready: [true, true, false, false, false, false, false, false] });
+  assert.deepEqual(r, { code: 0, fork: true, ready: [true, true, false, false, false, false, false, false, true, false, false] });
 });
 
 test("later adds every other command", () => {
