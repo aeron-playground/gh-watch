@@ -1,6 +1,5 @@
 import { nearest, parseLine, type Line, type Result, type Span } from "./cli.ts";
 import type { ErrCode } from "./errors.ts";
-import { conflictBlocks } from "./merge3.ts";
 import { blobText } from "./objects.ts";
 import { inProject, laptopOf } from "./places.ts";
 import { headBranch } from "./refs.ts";
@@ -239,9 +238,10 @@ function spans(text: string): Span[] {
 // Git takes marker lines like any other text, so a beginner can commit them without a word from git.
 function leftMarkers(w: World, words: string[]): Line | null {
   if (words[0] !== "git" || (words[1] !== "add" && words[1] !== "commit")) return null;
-  const index = laptopOf(w)?.work?.index ?? {}, id = (p: string) => index[p].id;
-  const path = Object.keys(index).find((p) => id(p) && conflictBlocks(blobText(w.objects, id(p)!)).length);
-  return path ? { kind: "hint", spans: [{ text: `${path} still has the marker lines of the conflict. Git does not check that, so take them out.` }] } : null;
+  const { index = {}, files = {} } = laptopOf(w)?.work ?? {}, torn = (text = "") => /^(<{7}|>{7}) /m.test(text);
+  const path = Object.keys(index).find((p) => index[p].id && torn(blobText(w.objects, index[p].id)));
+  return path ? { kind: "hint", spans: spans(torn(files[path]) ? `${path} still has the marker lines of the conflict. Git does not check that, so take them out.`
+    : `Git still has an older copy of ${path}, with the marker lines. \`git add ${path}\` gives it the file as it is now.`) } : null;
 }
 
 // A way out of an error: what it means, then what to type. After a success, only a word about leftover markers.
