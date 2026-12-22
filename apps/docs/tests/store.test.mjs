@@ -258,6 +258,32 @@ test("restart, chapters and start over", async () => {
   assert.equal((await createStore(FIRST, st, more)).play.step, 0);
 });
 
+test("Undo takes back a jump to another chapter, with your own work", async () => {
+  const s = await createStore(FIRST, null, more), here = () => JSON.stringify([s.play.step, now(s.play).v, s.play.ran, s.play.won]);
+  await upTo(s, "branch");
+  await s.run("git switch -c my-fix");
+  await s.next();
+  await s.run("sed -i 's/Lumne/Lumen/' README.md");
+  const mine = here();
+  await s.goChapter(1);
+  assert.match(lines(s, "note").at(-1), /Undo/);
+  await s.goChapter(4); // only looking around, so the way back stays the same
+  assert.equal(s.canUndo(), true);
+  s.undo();
+  assert.equal(here(), mine);
+  assert.match(lines(s, "note").at(-1), /step 6/);
+  await s.goChapter(4);
+  await s.run("cd ~");
+  s.undo(); // first your last command, then the jump
+  assert.equal(stepOf(s.play).id, "fetch");
+  s.undo();
+  assert.equal(here(), mine);
+  await s.goChapter(4);
+  await showMe(s);
+  await s.next();
+  assert.equal(s.canUndo(), false);
+});
+
 test("next says so when it had to put the project back", async () => {
   const s = await createStore(FIRST, null, more);
   await upTo(s, "commit");

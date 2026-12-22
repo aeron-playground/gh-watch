@@ -119,6 +119,7 @@ export async function createStore(lesson: Lesson, disk: Disk | null, more: () =>
 
   let seen: View = view(state.world); // the world as the page last saw it
   let undos: Pick<Play, "ran" | "won" | "already">[] = [], worlds: string[] = [], names: string[] = [];
+  let back: { was: Play; undos: typeof undos; worlds: string[]; names: string[] } | null = null; // from before a chapter jump
   let warned = false; // about saving, once is enough
   let era = 0; // goes up when the world is replaced, so a command that waited is dropped
   let last: Promise<unknown> = Promise.resolve(), waiting = 0;
@@ -146,6 +147,7 @@ export async function createStore(lesson: Lesson, disk: Disk | null, more: () =>
     undos = [];
     worlds = [];
     names = [];
+    back = null;
   }
   // Runs one input, and remembers the way back when it changed something.
   function change(input: string | Action, name: string): Result {
@@ -201,6 +203,17 @@ export async function createStore(lesson: Lesson, disk: Disk | null, more: () =>
   }
 
   const jump = (step: number): void => { Object.assign(state, play(lesson, step)); };
+  // Takes back a jump to a chapter, with everything the learner had before it.
+  function unjump(): boolean {
+    if (!back) return false;
+    era++;
+    Object.assign(state, back.was);
+    ({ undos, worlds, names } = back);
+    back = null;
+    add(note(`Undo: took back the jump. You are at step ${state.step + 1} again.`));
+    tell("jump");
+    return true;
+  }
 
   return {
     play: state,
@@ -221,10 +234,10 @@ export async function createStore(lesson: Lesson, disk: Disk | null, more: () =>
       tell("run", r);
       return r;
     },
-    canUndo: () => worlds.length > 0,
+    canUndo: () => worlds.length > 0 || back !== null,
     undo() {
       const world = worlds.pop(), name = names.pop(), rest = undos.pop();
-      if (world === undefined) return false;
+      if (world === undefined) return unjump();
       restore(state.world, world);
       Object.assign(state, rest);
       add(note(`Undo: took back ${name}`));
@@ -268,9 +281,11 @@ export async function createStore(lesson: Lesson, disk: Disk | null, more: () =>
         }
         if (era !== born) return;
       }
+      const from = back && !worlds.length ? back : { was: { ...state }, undos, worlds, names }; // only looked around: keep the first
       jump(step);
       fresh();
-      add(note(`Chapter ${i + 1}: ${lesson.chapters[i]}. The steps before it are done for you.`));
+      back = from;
+      add(note(`Chapter ${i + 1}: ${lesson.chapters[i]}. The steps before it are done for you. Undo takes you back to where you were.`));
       tell("jump");
     },
     startOver() {
