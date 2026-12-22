@@ -35,7 +35,7 @@ const POP = [{ scale: 0 }, { scale: 1.2, offset: 0.6 }, { scale: 1 }], SHOW = [{
 export function createBoard(root: HTMLElement, store: Store): Board {
   const board = root.querySelector<HTMLElement>(".board")!, short = matchMedia(SHORT);
   const lanes = new Map<Place, Lane>();
-  let widths = new Map<string, number>(), room = 0;
+  let widths = new Map<string, number>(), room = 0, left = 0; // left: where the graphs are scrolled to
   const things = new Map<string, HTMLElement>(); // every commit and label, by "place key"
   let began = "", keep = new Set<string>(); // the laptop's commits when the step began
 
@@ -61,7 +61,12 @@ export function createBoard(root: HTMLElement, store: Store): Board {
     if (!live) return void lanes.delete(p);
     const scroll = el.querySelector<HTMLElement>(".gscroll")!, inner = el.querySelector<HTMLElement>(".ginner")!;
     lanes.set(p, { el, inner, scroll, svg: inner.querySelector("svg")!, commits: new Map(), tags: new Map(), next: new Map(), lines: new Map() });
-    scroll.addEventListener("scroll", () => { for (const l of lanes.values()) if (l.scroll !== scroll) l.scroll.scrollLeft = scroll.scrollLeft; }, { passive: true });
+    scroll.addEventListener("scroll", () => { if (Math.abs(scroll.scrollLeft - left) > 1) slide(scroll.scrollLeft); }, { passive: true }); // not for an echo of slide
+  }
+  // Scrolls every graph to the same place.
+  function slide(to: number): void {
+    left = to;
+    for (const l of lanes.values()) l.scroll.scrollLeft = to;
   }
 
   function remember(n: Now): void {
@@ -139,8 +144,7 @@ export function createBoard(root: HTMLElement, store: Store): Board {
     const moved = c?.result?.events.findLast((e): e is Moved => e.type === "ref" && !!e.to);
     const r = n.v.repos.find((r) => r.name === (moved?.repo ?? "laptop")), pic = r && plan.get(r.place), at = pic?.dots.get(moved?.to ?? r!.head.id);
     if (!at || pic!.width <= room) return;
-    const { scroll } = lanes.get(r!.place)!, left = scroll.scrollLeft; // the other places scroll with it
-    scroll.scrollLeft = at.x + 200 > left + room ? at.x + 200 - room : at.x - 80 < left ? at.x - 80 : left;
+    slide(at.x + 200 > left + room ? at.x + 200 - room : at.x - 80 < left ? at.x - 80 : left);
   }
 
   function draw(n: Now, c: Change | null): void {

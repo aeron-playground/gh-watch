@@ -244,6 +244,30 @@ test("after a press with the mouse, a command can follow at once", async ({ page
   }
 });
 
+test("two scrolls in one moment: the last one wins, in every graph", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    const press = (sel: string) => document.querySelector<HTMLElement>(sel)!.click();
+    for (let k = 0; k < 12; k++) press('[data-deed="push"]'); // scrolls to the new commits
+    press('[data-a="undo"]'); // and back to your own
+  });
+  await page.evaluate(() => new Promise((done) => { let k = 0; const next = () => (++k > 10 ? done(null) : requestAnimationFrame(next)); next(); }));
+  const at = await page.evaluate(() => [...document.querySelectorAll(".gscroll")].map((el) => { const dot = el.parentElement!.querySelectorAll(".commit:not(.next)")[2].getBoundingClientRect(), box = el.getBoundingClientRect(); return dot.left >= box.left && dot.right <= box.right; }));
+  expect(at).toEqual([true, true, true]); // the third commit is the one you stand on
+});
+
+test("a scroll by hand moves all three graphs", async ({ page }) => {
+  await open(page);
+  for (let k = 0; k < 12; k++) await chip(page, "Push a commit").click();
+  const lefts = () => page.evaluate(() => [...document.querySelectorAll(".gscroll")].map((el) => Math.round(el.scrollLeft)));
+  await expect.poll(async () => new Set(await lefts()).size).toBe(1);
+  const [before] = await lefts();
+  await page.locator("#fork .gscroll").hover();
+  await page.mouse.wheel(-150, 0);
+  await expect.poll(async () => (await lefts())[1]).toBeLessThan(before);
+  await expect.poll(async () => new Set(await lefts()).size).toBe(1);
+});
+
 for (const [width, height] of [[1532, 748], [1280, 720], [390, 844]]) {
   test(`the commit that just came is always in the picture at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
