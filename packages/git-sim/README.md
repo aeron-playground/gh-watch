@@ -2,6 +2,8 @@
 
 A git simulator, checked against real git. It runs in the browser with no server, and every command it knows is tested side by side with real git.
 
+The lesson pages of the gh-watch website use it: see `apps/docs/src/learn/`.
+
 ## What it covers
 
 A project on a pretend GitHub, your fork of it, and your laptop, with these commands:

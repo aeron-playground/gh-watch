@@ -1,0 +1,63 @@
+// The parts of the page that can come a moment later: dragging, menus, tooltips, shows and the arrow.
+import { createArrow } from "./arrow.ts";
+import type { Board } from "./board.ts";
+import { menuFor } from "./choices.ts";
+import { createDrag, spotOf } from "./drag.ts";
+import { createEffects } from "./effects.ts";
+import type { Now, Step } from "./lesson.ts";
+import { createMenu } from "./menu.ts";
+import { dropCommand } from "./moves.ts";
+import { named } from "./runner.ts";
+import type { Change } from "./store.ts";
+import { createTips } from "./tips.ts";
+
+export interface Extras {
+  before(c: Change): () => void; // closes what is open, looks at the old picture, and gives back the show for the new one
+  touch(el: HTMLElement): void; // a press on something of the board: its menu, or else its tooltip
+  finale(): void;
+}
+interface Page {
+  board: Board;
+  now(): Now;
+  asked(): Step | null; // the step, while it still wants something
+  run(line: string): void;
+  fill(line: string): void;
+}
+
+export function createExtras(root: HTMLElement, page: Page): Extras {
+  // What the step wants dragged, and where to.
+  function wanted(): { what: string; onto: string } | null {
+    const d = page.asked()?.drag, { branch } = page.now();
+    return d ? { what: named(d.what, branch), onto: named(d.onto, branch) } : null;
+  }
+  const effects = createEffects(root, page.board), tips = createTips(root);
+  const menu = createMenu(root, { choices: (what) => menuFor(page.now(), what, page.asked()), pick: (c) => (c.fill ? page.fill : page.run)(c.command) });
+  const arrow = createArrow(root, () => {
+    const want = root.matches(".dragging") ? null : wanted();
+    const from = want && root.querySelector(`.board [data-drag="${want.what}"]`), to = want && spotOf(root, want.onto);
+    return from && to ? [from, to] : null;
+  });
+  const drag = createDrag(root, {
+    command: (what, onto) => dropCommand(page.now(), page.asked(), what, onto),
+    best(what) {
+      const want = wanted();
+      return want?.what === what ? want.onto : null;
+    },
+    begin() { tips.hide(); arrow.hide(); },
+    drop: page.run,
+    missed: arrow.soon,
+  });
+  arrow.soon();
+  return {
+    before(c) {
+      drag.cancel();
+      menu.close();
+      tips.hide();
+      arrow.hide();
+      const show = effects.before(c);
+      return () => { show(); arrow.soon(); };
+    },
+    touch(el) { if (!el.dataset.drag || !menu.open(el)) tips.show(el); },
+    finale: effects.finale,
+  };
+}

@@ -1,0 +1,55 @@
+import { expect, test, type Page } from "@playwright/test";
+import { STEPS, next, onStep, open, showMe, won } from "./page.ts";
+
+// What does not fit: how many pixels the board, a graph, the coach and the page are too big.
+const tooBig = (page: Page) => page.evaluate(() => {
+  const over = (sel: string) => Math.max(0, ...[...document.querySelectorAll(sel)].map((el) => el.scrollHeight - el.clientHeight));
+  return { board: over(".board"), graph: over(".gscroll"), side: over(".side"), coach: over(".coach"), page: document.documentElement.scrollWidth - innerWidth };
+});
+
+for (const [width, height] of [[1532, 748], [1280, 720], [1904, 1000]]) {
+  test(`every step fits at ${width}x${height}`, async ({ page }) => {
+    test.slow();
+    await page.setViewportSize({ width, height });
+    await open(page);
+    const bad: string[] = [];
+    const look = async (when: string) => {
+      const over = await tooBig(page);
+      if (Object.values(over).some((x) => x > 0)) bad.push(`${when}: ${JSON.stringify(over)}`);
+    };
+    for (let i = 0; i < STEPS.length; i++) {
+      await onStep(page, i);
+      await look(STEPS[i].id);
+      await showMe(page);
+      await look(`${STEPS[i].id}, won`);
+      if (i < STEPS.length - 1) await next(page);
+    }
+    expect(bad).toEqual([]);
+  });
+}
+
+test("in a low window you see at once where to type", async ({ page }) => { // a 1920x1080 screen at 150% zoom
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await open(page);
+  await expect(page.locator("form.line")).toBeInViewport({ ratio: 1 });
+});
+
+test.describe("on a phone", () => {
+  test.use({ hasTouch: true });
+  test("the lesson can be finished with taps and Show me", async ({ page }) => {
+    test.slow();
+    await page.setViewportSize({ width: 390, height: 844 });
+    const errors = await open(page), wide: string[] = [];
+    expect((await page.locator(".home").boundingBox())!.height).toBeLessThan(50); // the logo is one line
+    for (let i = 0; i < STEPS.length; i++) {
+      await onStep(page, i);
+      await page.locator('[data-a="show"]').tap();
+      await expect(won(page)).toBeVisible();
+      if ((await tooBig(page)).page > 0) wide.push(STEPS[i].id);
+      if (i < STEPS.length - 1) await page.locator('[data-a="next"]').tap();
+    }
+    await expect(won(page)).toContainText("You did it");
+    expect(wide).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+});

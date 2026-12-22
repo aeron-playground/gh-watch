@@ -1,0 +1,67 @@
+---
+// A lesson page. Step 1 and the first board are drawn here, so they show before any script runs.
+import Logo from "../components/Logo.astro";
+import Meta from "../components/Meta.astro";
+import type { Lesson } from "../learn/lesson.ts";
+import { coachCard, firstBoard, progressHTML } from "../learn/html.ts";
+import { now, play } from "../learn/runner.ts";
+import { page } from "../lib/links.ts";
+import "../styles/tokens.css";
+import "../styles/learn.css";
+
+interface Props { lesson: Lesson; description: string }
+const { lesson, description } = Astro.props;
+const start = play(lesson);
+---
+<!doctype html>
+<html lang="en">
+  <head><Meta title={`${lesson.title}: learn git by doing it | gh-watch`} {description} /></head>
+  <body id="learn" data-lesson={lesson.id}>
+    <noscript><p class="nojs">This lesson needs JavaScript. Please turn it on and reload the page.</p></noscript>
+    <header>
+      <div>
+        <a class="home" href={page("")} aria-label="gh-watch home"><Logo badge="dot" /></a>
+        <a class="crumb" href={page("learn/")}>Learn git</a>
+      </div>
+      <div class="modes">
+        <button type="button" class="on" aria-pressed="true">Guided lesson</button>
+        <button type="button" disabled>Playground <span class="soon">soon</span></button>
+      </div>
+      <div class="end">
+        <p class="honest">A git simulator that runs in your browser, checked against real git</p>
+        <button type="button" class="over" data-a="over">Start over</button>
+      </div>
+    </header>
+    <main>
+      <div class="left">
+        <section class="coach" aria-label="The lesson">
+          <div class="prog" set:html={progressHTML(start)} />
+          <div class="cbody" set:html={coachCard(start)} />
+          <p class="said" aria-live="polite"></p>
+        </section>
+        <section class="term" aria-label="Terminal">
+          <div class="th"><b>Git simulator</b><span>type, or drag on the board</span><button type="button" data-a="undo" data-tip="Take back your last change. Only this simulator can do that, git cannot." disabled>Undo</button></div>
+          <div class="log" role="log" aria-label="Terminal output" tabindex="0"><div class="note">This is a simulator. Type help to see what it knows.</div></div>
+          <div class="banner" role="status" hidden></div>
+          <div class="status" hidden></div>
+          <form class="line" onsubmit="return false">
+            <label for="in">~ $</label>
+            <span class="field"><span class="sug" aria-hidden="true"></span><input id="in" aria-label="Type a command" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="type the command here" /></span>
+          </form>
+        </section>
+      </div>
+      <div class="board" role="group" aria-label="The three places: the original project, your fork, your laptop" set:html={firstBoard(now(start))} />
+    </main>
+    <dialog class="ask" aria-labelledby="ask">
+      <h2 id="ask">Start this lesson again?</h2>
+      <p>You go back to step 1. Your work in this simulator is gone then, and Undo cannot bring it back.</p>
+      <form method="dialog">
+        <button value="no" autofocus>No, keep my work</button>
+        <button value="yes">Yes, start over</button>
+      </form>
+    </dialog>
+    <script>
+      import "../learn/boot.ts";
+    </script>
+  </body>
+</html>

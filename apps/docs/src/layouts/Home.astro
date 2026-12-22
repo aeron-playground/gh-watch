@@ -1,28 +1,13 @@
 ---
-import { Font } from "astro:assets";
+import Meta from "../components/Meta.astro";
 import "../styles/tokens.css";
 import "../styles/home.css";
-import { page } from "../lib/links.ts";
 
-const title = "gh-watch: every repo you care about, one click away";
-const description = "See new pull requests, merges and issues for up to 20 GitHub repos and people, right from your Omarchy bar.";
-const url = new URL(Astro.url.pathname, Astro.site);
+interface Props { title: string; description: string }
+const { title, description } = Astro.props;
 ---
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
-    <meta name="description" content={description} />
-    <link rel="canonical" href={url} />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content={url} />
-    <meta name="theme-color" content="#f3f3f0" />
-    <Font cssVariable="--font-sans" preload />
-    <link rel="icon" href={page("favicon.svg")} type="image/svg+xml" />
-  </head>
+  <head><Meta {title} {description} /></head>
   <body><slot /></body>
 </html>

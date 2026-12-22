@@ -94,10 +94,12 @@ function repoView(w: World, name: string): RepoView {
   return view;
 }
 
-// What the board draws: each repo's commits, labels, files and state, as plain data.
 const RANK = { original: 0, fork: 1, laptop: 2 };
 
-export function view(w: World): { repos: RepoView[]; prs: PrView[]; cwd: string } {
+// What the board draws: each repo's commits, labels, files and state, as plain data.
+export interface View { repos: RepoView[]; prs: PrView[]; cwd: string }
+
+export function view(w: World): View {
   const prs = w.github.prs.map((p) => ({ number: p.number, title: p.title, state: p.state, by: p.by, head: `${p.head.repo.split("/")[0]}:${p.head.branch}`, base: p.base.branch,
     commits: prCommits(w, p), mergeable: p.state === "open" && prMergeable(w, p), reviews: p.reviews.map((r) => ({ ...r })) }));
   const repos = Object.keys(w.repos).map((name) => repoView(w, name)).sort((a, b) => RANK[a.place] - RANK[b.place]);

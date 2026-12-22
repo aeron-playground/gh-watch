@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { dist, element, read, visibleText } from "./dist.mjs";
+import { scriptsOf } from "../scripts/budget.mjs";
 import { filesIn } from "../scripts/html.mjs";
 
 const html = read("index.html");
@@ -38,7 +39,19 @@ test("no mockup leftovers and no promises we cannot keep", () => {
     "requests when nothing changed"]) {
     assert.ok(!text.includes(bad), bad);
   }
-  assert.ok(text.includes("Follow along on GitHub"));
+  assert.ok(!text.includes("Coming soon"));
+});
+
+test("the lesson is one click away, and Learn is not soon any more", () => {
+  assert.ok(html.includes('href="/gh-watch/learn/first-contribution/"'));
+  assert.doesNotMatch(visibleText(element(html, "nav")), /soon/);
+});
+
+test("the home page loads no code of the lessons", () => {
+  const root = fileURLToPath(dist("")), everywhere = scriptsOf(root, "changelog/index.html"); // shared by all pages
+  const lesson = scriptsOf(root, "learn/first-contribution/index.html");
+  assert.ok(lesson.length > 4);
+  assert.deepEqual(scriptsOf(root, "index.html").filter((f) => lesson.includes(f) && !everywhere.includes(f)), []);
 });
 
 test("the page works before any script runs", () => {

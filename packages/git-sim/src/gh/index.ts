@@ -1,7 +1,6 @@
 import { fail, nearest, type TopHandler } from "../cli.ts";
 import { LOGIN } from "../world.ts";
-import { pr } from "./pr.ts";
-import { repo } from "./repo.ts";
+import { REPO, repo } from "./repo.ts";
 
 const auth: TopHandler = (env, argv) => {
   if (argv.length !== 1 || argv[0] !== "status") fail("sim.not-supported", 2, "The simulator's gh auth knows only: gh auth status");
@@ -9,11 +8,9 @@ const auth: TopHandler = (env, argv) => {
   env.out(`  ✓ Logged in to github.com account ${LOGIN} (in this simulator)`);
 };
 
-export { SUBS as PR_WORDS } from "./pr.ts";
-export { REPO as REPO_WORDS } from "./repo.ts";
-
-// Pretend gh: what gh does, done inside the simulator. The real gh never runs.
-export const GH: Record<string, TopHandler> = { repo, auth, pr };
+// Pretend gh: what gh does, done inside the simulator. The real gh never runs. later.ts adds pr.
+export const GH: Record<string, TopHandler> = { repo, auth };
+export const GH_WORDS: Record<string, string[]> = { repo: Object.keys(REPO), auth: ["status"] }; // what help lists
 
 export const gh: TopHandler = (env, argv) => {
   const [sub, ...rest] = argv;
