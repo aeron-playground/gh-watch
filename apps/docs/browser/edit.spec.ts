@@ -76,6 +76,42 @@ test("words for a file that changed meanwhile do not come back", async ({ page }
   await expect(area(page)).toHaveValue(/License: MIT[^]*more\n$/);
 });
 
+test("saving without a real change does not leave words behind", async ({ page }) => {
+  await start(page);
+  await pen(page).click();
+  await area(page).fill((await area(page).inputValue()).trimEnd()); // only the last line break is gone
+  await save(page);
+  await pen(page).click();
+  await expect(page.locator("dialog.edit .old")).toBeHidden();
+});
+
+test("words that were saved, or given up, do not come back after a reload", async ({ page }) => {
+  await start(page);
+  for (const [text, end] of [["saved words\n", save], ["other words\n", async () => { await page.getByRole("button", { name: "Cancel" }).click(); await pen(page).click(); await page.getByRole("button", { name: "Show the file instead" }).click(); await cancel(page); }]] as const) {
+    await pen(page).click();
+    await area(page).fill(text);
+    await end(page);
+    await page.reload();
+    await pen(page).click();
+    await expect(page.locator("dialog.edit .old")).toBeHidden();
+    await expect(area(page)).toHaveValue("saved words\n");
+    await cancel(page);
+  }
+});
+
+test("the window works when the browser refuses to keep anything", async ({ page }) => {
+  await page.addInitScript(() => { Storage.prototype.setItem = () => { throw new Error("full"); }; });
+  const errors = await start(page);
+  await pen(page).click();
+  await area(page).fill("only for now\n");
+  await cancel(page);
+  await pen(page).click();
+  await expect(area(page)).toHaveValue("only for now\n");
+  await save(page);
+  await expect(file(page)).toHaveText("only for now");
+  expect(errors).toEqual([]);
+});
+
 test("each file keeps its own words", async ({ page }) => {
   await start(page);
   await pen(page).click();
@@ -96,6 +132,9 @@ test("your own words end a conflict, and a reload with the window open keeps it"
   await page.reload();
   await expect(page.locator("#laptop [data-keep]")).toHaveCount(3);
   await pen(page).click();
+  await expect(area(page)).toHaveValue("half done\n"); // nobody loses words to a reload
+  await expect(page.locator("dialog.edit .old")).toBeVisible();
+  await page.getByRole("button", { name: "Show the file instead" }).click();
   await expect(area(page)).toHaveValue(/^<<<<<<< HEAD\nmine\n=======\ntheirs\n>>>>>>> theirs\n$/);
   await area(page).fill("<b>mine and theirs</b>");
   await save(page);
