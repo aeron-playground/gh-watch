@@ -40,6 +40,7 @@ function inputsOf(s: Step, n: Now): Input[] {
     const { path, from, to } = s.edit, file = n.v.repos.find((r) => r.place === "laptop") && n.w.repos.laptop.work?.files[path];
     if (file?.includes(from)) out.push({ type: "edit", path, text: file.replace(from, to) });
   }
+  if (s.fix) out.push(...s.fix(n));
   if (s.command) out.push(named(s.command, n.branch));
   return out;
 }
@@ -83,9 +84,19 @@ function begin(p: Play, step: number): boolean {
   return true;
 }
 
+// The world a lesson begins with. A setup may stop at a conflict, but it may not fail.
+function begun(lesson: Lesson): World {
+  const world = createWorld(lesson.scenario);
+  lesson.setup?.forEach((input, i) => {
+    const r = run(world, input);
+    if (r.code !== 0 && !r.events.some((e) => e.type === "conflict")) throw new Error(`line ${i + 1} of the setup of ${lesson.id} failed`);
+  });
+  return world;
+}
+
 // Starts a lesson at any step, by doing every step before it the lesson's own way.
 export function play(lesson: Lesson, step = 0): Play {
-  const world = createWorld(lesson.scenario);
+  const world = begun(lesson);
   for (const s of lesson.steps.slice(0, step)) {
     for (const a of s.before?.(look(world, [])) ?? []) act(world, a);
     for (const i of inputsOf(s, look(world, []))) run(world, i);
@@ -110,7 +121,8 @@ export function restart(p: Play): void {
 }
 
 // Whether playing the lesson up to this step needs commands that are not loaded yet.
-export const needsMore = (lesson: Lesson, step: number): boolean => lesson.steps.slice(0, step).some((s) => s.command && !loaded(named(s.command, "x")));
+export const needsMore = (lesson: Lesson, step: number): boolean =>
+  [...(lesson.setup ?? []), ...lesson.steps.slice(0, step).map((s) => s.command)].some((l) => typeof l === "string" && !loaded(named(l, "x")));
 
 // Goes to the next step, from the learner's world, or else the won one, or else a clean replay.
 export function next(p: Play): "ok" | "put-back" | "replayed" | "wait" { // wait: the replay needs commands that are not loaded

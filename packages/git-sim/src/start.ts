@@ -8,6 +8,8 @@ export { act, exec, parseLine } from "./cli.ts";
 export type { Action, Event, Line, Result, Span, Tone } from "./cli.ts";
 export { diffLines, splitLines } from "./difflines.ts";
 export { GIT } from "./git/index.ts";
+export { conflictBlocks, pickSide } from "./merge3.ts";
+export type { Block } from "./merge3.ts";
 export { filesAt, blobText, commitAt } from "./objects.ts";
 export { laptopOf, slugOf, urlOf } from "./places.ts";
 export { headId } from "./refs.ts";

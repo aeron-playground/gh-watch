@@ -1,5 +1,6 @@
 // Where everything on the board goes: columns, rows, labels and lines. Only numbers, no page.
 import type { RepoView, View } from "@gh-watch/git-sim/start";
+import { isStaged } from "./state.ts";
 
 export interface Sizes {
   r: number; // a dot's radius
@@ -144,7 +145,7 @@ export function picture(r: RepoView, ids: string[], depth: Map<string, number>, 
 }
 
 // Whether something waits for the next commit. Files in conflict do not count.
-export const staged = (r: RepoView): boolean => r.files.some((f) => f.x !== " " && f.x !== "?" && !r.op?.paths.includes(f.path));
+export const staged = (r: RepoView): boolean => r.files.some(isStaged);
 
 // The pictures of all places, with shared columns and one width, so they line up and scroll together.
 export function boardPlan(v: Pick<View, "repos">, o: { keep: Set<string>; room: number; sizes: Sizes; wide: (t: Tag, place: RepoView["place"]) => number }): Map<RepoView["place"], Picture> {
@@ -158,6 +159,7 @@ export function boardPlan(v: Pick<View, "repos">, o: { keep: Set<string>; room: 
 
 // The line from parent a to child b. A merge's second line (late) stays on a's row until the end.
 export function edge(a: Point, b: Point, gap: number, late: boolean): string {
+  if (a.y === b.y) return `M${a.x} ${a.y}H${b.x}`;
   const from = late ? b.x - gap : a.x, to = from + gap, mid = (from + to) / 2;
   return `M${a.x} ${a.y}L${from} ${a.y}C${mid} ${a.y} ${mid} ${b.y} ${to} ${b.y}L${b.x} ${b.y}`;
 }

@@ -4,43 +4,42 @@ import "@gh-watch/git-sim/later";
 import Footer from "../../components/home/Footer.astro";
 import Nav from "../../components/home/Nav.astro";
 import Home from "../../layouts/Home.astro";
+import { CONFLICTS } from "../../learn/lessons/conflicts.ts";
 import { FIRST } from "../../learn/lessons/first-contribution.ts";
 import { page } from "../../lib/links.ts";
 
 const known = ["clone", ...Object.keys(GIT)]; // from the simulator itself, so the list is never out of date
-const later = [
-  ["Lesson 2: Fix a conflict", "A teammate changed the same line as you. Read the markers, pick the words, and go on."],
-  ["Playground", "No steps, no goal. Try any command, and see what it does to the commits."],
+const lessons = [
+  { lesson: FIRST, text: "You find a typo in somebody's project, and you fix it." },
+  { lesson: CONFLICTS, text: "A teammate changed the same line as you. You read the markers, choose the words, and finish it in two ways." },
 ];
 ---
 <Home
   title="Learn git by doing it | gh-watch"
-  description="Free lessons in your browser. Type git commands or drag commits, and see what each one does, from a fork to a merged pull request."
+  description="Free lessons in your browser. Type git commands or drag commits, and see what each one does, from your first fork to your first conflict."
 >
   <Nav />
   <main class="wrap">
     <h1>Learn git by doing it</h1>
     <p class="lede">Type a command or drag a commit, and see what it does. You practise in a git simulator that runs in your browser, checked against real git. Nothing on GitHub or on your computer changes.</p>
 
-    <section class="lesson">
-      <div class="top">
-        <div>
-          <h2>Lesson 1: {FIRST.title}</h2>
-          <p>You find a typo in somebody's project, and you fix it. {FIRST.steps.length} short steps, and the page remembers where you stopped.</p>
+    {lessons.map(({ lesson, text }, i) => (
+      <section class="lesson">
+        <div class="top">
+          <div>
+            <h2>Lesson {i + 1}: {lesson.title}</h2>
+            <p>{text} {lesson.steps.length} short steps, and the page remembers where you stopped.</p>
+          </div>
+          <a class="pill blue" href={page(`learn/${lesson.id}/`)}>Start lesson {i + 1}</a>
         </div>
-        <a class="pill blue" href={page(`learn/${FIRST.id}/`)}>Start the lesson</a>
-      </div>
-      <ol>{FIRST.chapters.map((name) => <li>{name}</li>)}</ol>
-    </section>
+        <ol style={`--n: ${lesson.chapters.length}`}>{lesson.chapters.map((name) => <li>{name}</li>)}</ol>
+      </section>
+    ))}
 
-    <div class="later">
-      {later.map(([name, text]) => (
-        <section>
-          <h2>{name} <span class="soon">soon</span></h2>
-          <p>{text}</p>
-        </section>
-      ))}
-    </div>
+    <section class="later">
+      <h2>Playground <span class="soon">soon</span></h2>
+      <p>No steps, no goal. Try any command, and see what it does to the commits.</p>
+    </section>
 
     <section class="knows">
       <h2>What the simulator knows</h2>
@@ -60,11 +59,12 @@ const later = [
   section p { max-width: 68ch; margin: 0; color: var(--body); font-size: 16px; line-height: 1.5; }
 
   .lesson { padding: clamp(22px, 3vw, 34px); border-radius: 32px; background: var(--sky); }
+  .lesson + .lesson { margin-top: 14px; background: var(--mint); }
   .top { display: flex; align-items: center; justify-content: space-between; gap: 20px 32px; }
   .lesson h2 { font-size: clamp(26px, 3vw, 34px); }
 
   /* The chapters, drawn like the commits in the lesson */
-  ol { display: grid; grid-template-columns: repeat(6, 1fr); margin: 26px 0 0; padding: 26px 10px 20px; border-radius: 22px; background: #fff; list-style: none; }
+  ol { display: grid; grid-template-columns: repeat(var(--n), 1fr); margin: 26px 0 0; padding: 26px 10px 20px; border-radius: 22px; background: #fff; list-style: none; }
   li { font-size: 15px; font-weight: 500; }
   ol li { --c: #f5781f; position: relative; padding: 42px 6px 0; text-align: center; }
   ol li::before { content: ""; position: absolute; z-index: 1; top: 0; left: calc(50% - 14px); width: 28px; height: 28px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 4px #fff; }
@@ -72,8 +72,7 @@ const later = [
   ol li:first-child { --c: var(--blue); }
   ol li:last-child::before { background: #fff; box-shadow: inset 0 0 0 6px var(--blue), 0 0 0 4px #fff; }
 
-  .later { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
-  .later section { padding: 22px clamp(22px, 3vw, 34px) 24px; border-radius: 32px; border: 2px dashed #c4c4bc; }
+  .later { margin-top: 14px; padding: 22px clamp(22px, 3vw, 34px) 24px; border-radius: 32px; border: 2px dashed #c4c4bc; }
   .soon { display: inline-block; margin-left: 4px; padding: 3px 9px; border-radius: 99px; background: var(--sun); color: #6b4e00; font-size: 12px; font-weight: 600; letter-spacing: 0; vertical-align: 4px; }
 
   .knows { margin-top: 44px; padding-inline: clamp(4px, 3vw, 34px); }
@@ -85,7 +84,6 @@ const later = [
 
   @media (max-width: 860px) {
     .top { flex-direction: column; align-items: flex-start; }
-    .later { grid-template-columns: 1fr; }
     ol { grid-template-columns: 1fr; gap: 16px; padding: 22px 20px; }
     ol li { padding: 3px 0 3px 44px; text-align: left; }
     ol li::before { left: 0; }

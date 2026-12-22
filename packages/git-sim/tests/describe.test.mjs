@@ -60,17 +60,19 @@ test("describe names merges, conflicts, refusals and pull requests", () => {
   assert.equal(describe(world([...PUSHED, "gh pr create --fill"], CLONED), "gh pr merge 1 --merge"), "Merges pull request #1.");
 });
 
-test("describe takes under 5 ms with 200 commits", () => {
+test("describe takes under 5 ms with 200 commits, in the best of three rounds", () => {
   const w = bigWorld();
   exec(w, "git switch -c side HEAD~5");
   act(w, { type: "edit", path: "side.txt", text: "side\n" }); // a new file, so the rebase has no conflict
   exec(w, 'git add side.txt && git commit -m "Side"');
   assert.equal(describe(w, "git rebase main"), "Copies your 1 commit onto main.");
   for (let i = 0; i < 20; i++) describe(w, "git rebase main"); // the engine compiles new code over its first calls
-  const took = [];
-  for (let i = 0; i < 30; i++) { const t = performance.now(); describe(w, "git rebase main"); took.push(performance.now() - t); }
-  took.sort((a, b) => a - b);
-  assert.ok(took[15] < 5, `median ${took[15].toFixed(2)} ms`);
+  const round = () => { // the middle one of 30 calls
+    const took = Array.from({ length: 30 }, () => { const t = performance.now(); describe(w, "git rebase main"); return performance.now() - t; });
+    return took.sort((a, b) => a - b)[15];
+  };
+  const best = Math.min(round(), round(), round()); // a busy machine can spoil a round, slow code spoils all three
+  assert.ok(best < 5, `median ${best.toFixed(2)} ms`);
 });
 
 test("describe quotes the part of a chain that stops", () => {

@@ -75,7 +75,7 @@ export function laneHTML(n: Now, place: Place, graph: string, side: string): str
 const guess = (t: Tag): number => Math.min(230, 7.2 * t.name.length + 20 + (t.here ? 40 : 0)); // before the page can measure a label
 
 function graphHTML(r: RepoView, pic: Picture, cls: string): string {
-  const pos = (p: { x: number; y: number }) => ` style="left:${p.x}px;top:${p.y}px"`;
+  const pos = (p: { x: number; y: number }) => ` style="left:${Math.round(p.x)}px;top:${Math.round(p.y)}px"`;
   const put = (html: string, p: { x: number; y: number }) => html.replace(" class=", `${pos(p)} class=`);
   const lines = r.commits.flatMap((c) => c.parents.map((p, i) => [pic.dots.get(p), pic.dots.get(c.id), i > 0] as const))
     .map(([a, b, late]) => (a && b ? `<path class="e" d="${edge(a, b, pic.gap, late)}"/>` : "")).join("");
@@ -85,13 +85,14 @@ function graphHTML(r: RepoView, pic: Picture, cls: string): string {
 }
 
 // The board before any script runs, for both window heights. The styles show one of them.
+// It is only a picture: the app draws it again, with all that drags, menus and tooltips need.
 export function firstBoard(n: Now): string {
   const plans = ([["roomy", ROOMY], ["snug", TIGHT]] as const).map(([cls, sizes]) => [cls, boardPlan(n.v, { keep: new Set(), room: 860, sizes, wide: guess })] as const);
   return PLACES.map((place) => {
     const r = n.v.repos.find((x) => x.place === place);
     const graph = r ? plans.map(([cls, all]) => graphHTML(r, all.get(place)!, cls)).join("") : "";
     const side = place === "original" ? prCard(n) : place === "laptop" && r ? filesPanel(n, "README.md") : "";
-    return `<section class="lane ${place}${r ? "" : " empty"}" id="${place}" data-drop="place:${place}" aria-label="${LANES[place].name.replace("<wbr>", "")}">${laneHTML(n, place, graph, side)}</section>`;
+    return `<section class="lane ${place}${r ? "" : " empty"}" id="${place}" data-drop="place:${place}" aria-label="${LANES[place].name.replace("<wbr>", "")}">${laneHTML(n, place, graph, side).replace(/ data-[a-z]+="[^"]*"/g, "")}</section>`;
   }).join("");
 }
 
@@ -103,7 +104,7 @@ export function prCard(n: Now): string {
   const p = shownPr(n.v), last = p?.reviews.at(-1);
   if (!p) return "";
   const say = last ? `${n.w.people[last.by]?.name ?? last.by}: ${last.text}` : "";
-  return `<div class="pr"><div class="info"><div class="top"><span class="st ${p.state}">${STATE[p.state]}</span><b data-tip="${esc(p.title)}">${esc(p.title)}</b><span class="num">Pull request #${p.number}</span></div>` +
+  return `<div class="pr"><div class="info"><div class="top"><span class="st ${p.state}">${STATE[p.state]}</span>${p.state === "open" && !p.mergeable ? '<span class="st torn" data-tip="GitHub cannot merge this alone. The branch and main changed the same lines.">Conflicts</span>' : ""}<b data-tip="${esc(p.title)}">${esc(p.title)}</b><span class="num">Pull request #${p.number}</span></div>` +
     `<small>From <code>${esc(p.head)}</code> into <code>${esc(p.base)}</code>, <span class="count">${plural(p.commits.length, "commit")}</span></small></div>${say ? `<p class="say">${esc(say)}</p>` : ""}</div>`;
 }
 
@@ -112,7 +113,7 @@ export function prCard(n: Now): string {
 type FileState = RepoView["files"][number];
 
 export function badge(r: RepoView, f: FileState): string {
-  if (inConflict(r, f)) return "conflict";
+  if (inConflict(f)) return "conflict";
   if (f.x === "D" || f.y === "D") return "deleted";
   if (f.x === "?" || f.x === "A") return "new";
   return f.y !== " " ? "changed" : f.x !== " " ? "staged" : "";
@@ -139,7 +140,8 @@ function docHTML(n: Now, r: RepoView, path: string, fix?: Step["edit"]): string 
   }).join("");
 }
 
-export function filesPanel(n: Now, open: string, fix?: Step["edit"]): string {
+// conflict: draws a file with conflicts, once that part of the page is here.
+export function filesPanel(n: Now, open: string, fix?: Step["edit"], conflict?: (n: Now, text: string) => string | null): string {
   const r = n.v.repos.find((x) => x.place === "laptop"), files = n.w.repos.laptop?.work?.files;
   if (!r || !files) return "";
   const path = Object.hasOwn(files, open) ? open : Object.hasOwn(files, "README.md") ? "README.md" : (Object.keys(files).sort()[0] ?? "");
@@ -148,10 +150,10 @@ export function filesPanel(n: Now, open: string, fix?: Step["edit"]): string {
     return `<button type="button" data-file="${esc(f.path)}" aria-pressed="${f.path === path}" data-tip="${esc(f.path)}"${Object.hasOwn(files, f.path) ? "" : " disabled"}>` +
       `<span>${esc(f.path.slice(cut))}</span>${state ? ` <i class="${state}">${state}</i>` : ""}</button>`;
   };
-  const chip = (kind: string) => (f: FileState) => `<button type="button" class="chip${kind === "staged" ? " st" : ""}${inConflict(r, f) ? " torn" : ""}" data-drag="${kind}:${esc(f.path)}" data-tip="${esc(f.path)}">${esc(f.path.slice(f.path.lastIndexOf("/") + 1))}</button>`;
-  return `<div class="files"><div class="file"><div class="tabs">${r.files.map(tab).join("")}</div><div class="doc" tabindex="0" aria-label="${esc(path)}">${docHTML(n, r, path, fix)}</div></div>` +
-    `<div class="zone" data-drop="changed"><small>Changed</small>${r.files.filter((f) => waits(r, f)).map(chip("file")).join("")}</div>` +
-    `<div class="zone staged" data-drop="staged"><small>Staged</small>${r.files.filter((f) => isStaged(r, f)).map(chip("staged")).join("")}</div></div>`;
+  const chip = (kind: string) => (f: FileState) => `<button type="button" class="chip${kind === "staged" ? " st" : ""}${inConflict(f) ? " torn" : ""}" data-drag="${kind}:${esc(f.path)}" data-tip="${esc(f.path)}">${esc(f.path.slice(f.path.lastIndexOf("/") + 1))}</button>`;
+  return `<div class="files"><div class="file"><div class="tabs">${r.files.map(tab).join("")}</div>${path ? `<button type="button" class="pen" data-edit="${esc(path)}">Edit</button>` : ""}<div class="doc" tabindex="0" aria-label="${esc(path)}">${conflict?.(n, files[path] ?? "") ?? docHTML(n, r, path, fix)}</div></div>` +
+    `<div class="zone" data-drop="changed"><small>Changed</small>${r.files.filter((f) => waits(f)).map(chip("file")).join("")}</div>` +
+    `<div class="zone staged" data-drop="staged"><small>Staged</small>${r.files.filter((f) => isStaged(f)).map(chip("staged")).join("")}</div></div>`;
 }
 
 /* The status line and the banner */
@@ -165,11 +167,11 @@ export function statusLine(v: View): string {
   const link = branch === undefined ? "" : !t ? ", not linked to a branch on GitHub" : t.gone ? ", its branch on GitHub is gone"
     : `, ${t.ahead && t.behind ? `${t.ahead} ahead of and ${t.behind} behind` : t.ahead ? `${t.ahead} ahead of` : t.behind ? `${t.behind} behind` : "up to date with"} ${up}`;
   const count = (test: (f: FileState) => boolean, word: string) => { const n = r.files.filter(test).length; return n ? [`${plural(n, "file")} ${word}`] : []; };
-  const files = [...count((f) => inConflict(r, f), "in conflict"), ...count((f) => isStaged(r, f), "staged"), ...count((f) => waits(r, f) && !inConflict(r, f), "changed")];
+  const files = [...count((f) => inConflict(f), "in conflict"), ...count((f) => isStaged(f), "staged"), ...count((f) => waits(f) && !inConflict(f), "changed")];
   return `<span>${where}${link}, ${files.join(", ") || "nothing changed"}</span>`;
 }
 
-const wayOut = (command: string): string => `<button type="button" data-run="${esc(command)}">${esc(command)}</button>`;
+const wayOut = (command: string, tip = ""): string => `<button type="button" data-run="${esc(command)}"${tip ? ` data-tip="${tip}"` : ""}>${esc(command)}</button>`;
 // What is half done, and the ways out of it. Empty when all is well.
 export function banner(n: Now): string {
   const r = n.v.repos.find((x) => x.place === "laptop");
@@ -177,11 +179,11 @@ export function banner(n: Now): string {
   if (r.op) {
     const { kind, paths } = r.op, go = finishLine(kind);
     const text = paths.length ? `${paths.map((p) => `<code>${esc(p)}</code>`).join(", ")} was changed in two ways. Stop here to go back to where you were.` : "Everything is ready. Finish it, or stop it.";
-    return `<p><b>The ${kind} is not finished.</b> ${text}</p><div>${paths.length ? "" : wayOut(go)}${wayOut(`git ${kind} --abort`)}</div>`;
+    return `<p><b>The ${kind} is not finished.</b><span class="roomy"> ${text}</span></p>${paths.length ? "" : wayOut(go, "Finish it. Everything is ready.")}${wayOut(`git ${kind} --abort`, "Stop, and go back to where you were.")}`;
   }
   if (r.head.branch !== undefined) return "";
   const back = r.labels.some((l) => l.kind === "local" && l.name === n.branch) ? n.branch : "main";
-  return `<p><b>You are on a commit, not on a branch.</b> New commits here have no label, so they are easy to lose.</p><div>${wayOut(`git switch ${back}`)}</div>`;
+  return `<p><b>You are on a commit, not on a branch.</b> New commits here have no label, so they are easy to lose.</p>${wayOut(`git switch ${back}`)}`;
 }
 
 /* The coach */
@@ -197,13 +199,14 @@ const learned = (p: Play): string[] => [...new Set(p.lesson.steps.flatMap((s) =>
 
 function wonHTML(p: Play, n: Now): string {
   const s = stepOf(p), after = p.lesson.steps[p.step + 1];
-  const refused = !!s.refused && p.ran.some((r) => r.events.some((e) => e.type === "rejected"));
-  const title = refused ? "Rejected, as planned" : p.already ? "You did this one already" : after ? "What just happened" : "You did it";
+  const saw = (type: string) => p.ran.some((r) => r.events.some((e) => e.type === type));
+  const refused = !!s.refused && saw("rejected"), stopped = !!s.stops && saw("conflict");
+  const title = refused ? "Rejected, as planned" : stopped ? "Stopped, as planned" : p.already ? "You did this one already" : after ? "What just happened" : "You did it";
   const go = after ? `<button type="button" class="pill" data-a="next">${after.chapter === s.chapter ? `Next: ${after.title}` : `Chapter ${after.chapter + 1}: ${p.lesson.chapters[after.chapter]}`}<kbd>Enter</kbd></button>`
-    : '<button type="button" class="pill" data-ch="0">Do it again</button>';
-  return `<div class="won${refused ? " no" : ""}"><b>${ICON.check}${title}</b><p>${tell(typeof s.after === "string" ? s.after : s.after(n), n.branch)}</p></div>` +
+    : p.lesson.then ? `<a class="pill" href="../${p.lesson.then.id}/">${p.lesson.then.name}</a><button type="button" class="link" data-ch="0">Do it again</button>` : '<button type="button" class="pill" data-ch="0">Do it again</button>';
+  return `<div class="won${refused || stopped ? " no" : ""}"><b>${ICON.check}${title}</b><p>${tell(typeof s.after === "string" ? s.after : s.after(n), n.branch)}</p></div>` +
     (after ? "" : `<h2>Commands you know now</h2><ul class="known">${learned(p).map((c) => `<li><code>${esc(c)}</code></li>`).join("")}</ul>`) +
-    `<div class="row">${go}<button type="button" class="link" data-a="restart">Restart this step</button></div>`;
+    `<div class="row">${go}${!after && p.lesson.then ? "" : '<button type="button" class="link" data-a="restart">Restart this step</button>'}</div>`;
 }
 
 function taskHTML(p: Play, n: Now): string {

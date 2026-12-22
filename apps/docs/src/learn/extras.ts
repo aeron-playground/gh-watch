@@ -1,8 +1,11 @@
 // The parts of the page that can come a moment later: dragging, menus, tooltips, shows and the arrow.
+import type { Action, Result } from "@gh-watch/git-sim/start";
 import { createArrow } from "./arrow.ts";
 import type { Board } from "./board.ts";
 import { menuFor } from "./choices.ts";
+import { keepAction } from "./conflict.ts";
 import { createDrag, spotOf } from "./drag.ts";
+import { createEdit } from "./edit.ts";
 import { createEffects } from "./effects.ts";
 import type { Now, Step } from "./lesson.ts";
 import { createMenu } from "./menu.ts";
@@ -13,7 +16,7 @@ import { createTips } from "./tips.ts";
 
 export interface Extras {
   before(c: Change): () => void; // closes what is open, looks at the old picture, and gives back the show for the new one
-  touch(el: HTMLElement): void; // a press on something of the board: its menu, or else its tooltip
+  touch(el: HTMLElement): void; // a press on something of the board: what it does, its menu, or else its tooltip
   finale(): void;
 }
 interface Page {
@@ -21,6 +24,10 @@ interface Page {
   now(): Now;
   asked(): Step | null; // the step, while it still wants something
   run(line: string): void;
+  act(a: Action): Result;
+  stop(): void; // ends a Show me that still types
+  focus(): void; // back to the terminal
+  file(): string; // the open file
   fill(line: string): void;
 }
 
@@ -47,6 +54,7 @@ export function createExtras(root: HTMLElement, page: Page): Extras {
     drop: page.run,
     missed: arrow.soon,
   });
+  const edit = createEdit(root, { save: (path, text) => page.act({ type: "edit", path, text }), saved: page.focus });
   arrow.soon();
   return {
     before(c) {
@@ -57,7 +65,12 @@ export function createExtras(root: HTMLElement, page: Page): Extras {
       const show = effects.before(c);
       return () => { show(); arrow.soon(); };
     },
-    touch(el) { if (!el.dataset.drag || !menu.open(el)) tips.show(el); },
+    touch(el) {
+      const { keep, drag: thing, edit: path } = el.dataset;
+      if (path) { page.stop(); edit.open(path, page.now().w.repos.laptop.work!.files[path]); }
+      else if (keep) page.act(keepAction(page.now(), page.file(), keep));
+      else if (!thing || !menu.open(el)) tips.show(el);
+    },
     finale: effects.finale,
   };
 }

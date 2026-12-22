@@ -1,21 +1,7 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
-import { STEPS, enterTo, goTo, nth, onStep, open, out, showMe, title, won, next } from "./page.ts";
+import { expect, test, type Page } from "@playwright/test";
+import { STEPS, enterTo, goTo, middle, nth, onStep, open, out, pick, showMe, spot, tabTo, thing, title, won, next } from "./page.ts";
 
-const thing = (page: Page, what: string) => page.locator(`[data-drag="${what}"]`);
 const menu = (page: Page) => page.getByRole("menu");
-function spot(page: Page, onto: string): Locator {
-  const [, kind, name] = /^(\w+):?(.*)$/.exec(onto)!;
-  if (kind === "place") return page.locator(`#${name}`);
-  return kind === "label" ? page.locator(`#laptop .tag[data-name="${name}"]`) : page.locator(`[data-drop="${kind}"]`);
-}
-const middle = async (l: Locator) => { const b = (await l.boundingBox())!; return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
-async function pick(page: Page, what: string, to: Locator): Promise<void> {
-  const a = await middle(thing(page, what)), b = await middle(to);
-  await page.mouse.move(a.x, a.y);
-  await page.mouse.down();
-  await page.mouse.move(a.x + 12, a.y + 4);
-  await page.mouse.move(b.x, b.y, { steps: 4 });
-}
 const branch = (text: string) => text.replaceAll("{branch}", "fix-typo");
 
 test("lesson 1 by dragging", async ({ page }) => {
@@ -37,15 +23,6 @@ test("lesson 1 by dragging", async ({ page }) => {
   await expect(page.locator(".carry, .tip, .target")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
-
-// Presses Tab until the wanted element has the focus.
-async function tabTo(page: Page, sel: string): Promise<void> {
-  for (let i = 0; i < 60; i++) {
-    if (await page.evaluate((s) => !!document.activeElement?.matches(s), sel)) return;
-    await page.keyboard.press("Tab");
-  }
-  throw new Error(`Tab never reached ${sel}`);
-}
 
 test("lesson 1 by keyboard only", async ({ page }) => {
   test.slow();

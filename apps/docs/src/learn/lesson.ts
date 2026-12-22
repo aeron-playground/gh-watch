@@ -15,12 +15,23 @@ export interface Step {
   command?: string;
   parts?: [string, string][]; // the command's words, and what each one means
   edit?: { path: string; from: string; to: string }; // a typo that one click fixes
+  fix?: (n: Now) => (Action | string)[]; // what Show me does before the command, if there is one
   drag?: { say: string; what: string; onto: string }; // tokens as in moves.ts
   before?: (n: Now) => Action[]; // what other people do before the step begins
   needs: Need[]; // what must stay true for the step to make sense
   goal: Check;
   after: string | ((n: Now) => string);
   refused?: true; // the step's command is meant to fail
+  stops?: true; // the step's command is meant to stop at a conflict
 }
 
-export interface Lesson { id: string; version: number; title: string; chapters: string[]; scenario: Scenario; steps: Step[] }
+export interface Lesson {
+  id: string;
+  version: number;
+  title: string;
+  chapters: string[];
+  scenario: Scenario;
+  setup?: Input[]; // work that is already done when the lesson begins
+  steps: Step[];
+  then?: { id: string; name: string }; // the lesson after this one
+}

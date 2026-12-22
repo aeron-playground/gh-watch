@@ -1,5 +1,6 @@
 import { nearest, parseLine, type Line, type Result, type Span } from "./cli.ts";
 import type { ErrCode } from "./errors.ts";
+import { blobText } from "./objects.ts";
 import { inProject, laptopOf } from "./places.ts";
 import { headBranch } from "./refs.ts";
 import { SHELL_COMMANDS } from "./shell.ts";
@@ -234,10 +235,19 @@ function spans(text: string): Span[] {
   return text.split("`").map((t, i): Span => (i % 2 ? { text: t, tone: "cmd" } : { text: t })).filter((s) => s.text);
 }
 
-// A way out of an error: what it means, then what to type. Null after a success.
+// Git takes marker lines like any other text, so a beginner can commit them without a word from git.
+function leftMarkers(w: World, words: string[]): Line | null {
+  if (words[0] !== "git" || (words[1] !== "add" && words[1] !== "commit")) return null;
+  const { index = {}, files = {} } = laptopOf(w)?.work ?? {}, torn = (text = "") => /^(<{7}|>{7}) /m.test(text);
+  const path = Object.keys(index).find((p) => index[p].id && torn(blobText(w.objects, index[p].id)));
+  return path ? { kind: "hint", spans: spans(torn(files[path]) ? `${path} still has the marker lines of the conflict. Git does not check that, so take them out.`
+    : `Git still has an older copy of ${path}, with the marker lines. \`git add ${path}\` gives it the file as it is now.`) } : null;
+}
+
+// A way out of an error: what it means, then what to type. After a success, only a word about leftover markers.
 export function hintFor(w: World, line: string, r: Result): Line | null {
-  if (r.code === 0) return null;
   const parsed = parseLine(line);
+  if (r.code === 0) return "err" in parsed ? null : parsed.parts.map((p) => leftMarkers(w, p.words)).find((h) => h) ?? null;
   const first = "err" in parsed ? undefined : parsed.parts.find((p) => p.words[0] === "git" || p.words[0] === "gh"); // for a result without at
   const words = "err" in parsed ? [] : (r.at ? parsed.parts[r.at.part]?.words : first?.words) ?? parsed.parts[0]?.words ?? [];
   const laptop = laptopOf(w), index = laptop?.work?.index ?? {};

@@ -1,8 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import "@gh-watch/git-sim/later";
+import { CONFLICTS } from "../src/learn/lessons/conflicts.ts";
 import { FIRST } from "../src/learn/lessons/first-contribution.ts";
-import { banner, coachCard, esc, filesPanel, firstBoard, prCard, statusLine, whoHTML } from "../src/learn/html.ts";
+import { banner, coachCard, esc, filesPanel, firstBoard, prCard, statusLine, tagHTML, whoHTML } from "../src/learn/html.ts";
+import { tagsOf } from "../src/learn/graph.ts";
 import { next, now, ownInputs, play, put, stepOf } from "../src/learn/runner.ts";
 import { visibleText } from "./dist.mjs";
 
@@ -20,7 +22,7 @@ test("what a learner types is shown as text, never as HTML", () => {
   assert.equal(n.v.prs[0].title, "<b>&'");
   put(p, edit("notes.txt", "<u>hello</u>\n"));
   for (const html of [prCard(n), statusLine(n.v), coachCard(p), firstBoard(now(p)), filesPanel(now(p), "notes.txt"), whoHTML(n, "laptop")]) {
-    assert.doesNotMatch(html, /<b>&|<u>/);
+    assert.doesNotMatch(html, /<b>(&'|&amp;&#39;)|<u>/);
   }
   assert.match(prCard(n), /&lt;b&gt;&amp;&#39;/);
   assert.match(filesPanel(now(p), "notes.txt"), /&lt;u&gt;hello&lt;\/u&gt;/);
@@ -30,7 +32,8 @@ test("what a learner types is shown as text, never as HTML", () => {
 const LONG = "a-very-long-branch-name-that-somebody-really-picked-one-day-ok";
 test("a long branch name keeps its full text in the tooltip", () => {
   const p = at("push", `git switch -c ${LONG}`);
-  assert.match(firstBoard(now(p)), new RegExp(`data-name="${LONG}"[^>]*data-tip="[^"]*${LONG}`));
+  const r = now(p).v.repos.find((x) => x.place === "laptop"), tag = tagsOf(r).find((t) => t.name === LONG);
+  assert.match(tagHTML(tag, "laptop"), new RegExp(`data-name="${LONG}"[^>]*data-tip="[^"]*${LONG}`));
   assert.match(statusLine(now(p).v), new RegExp(`<b[^>]*data-tip="${LONG}"`));
 });
 
@@ -91,6 +94,13 @@ test("a won step says what happened and offers the next one", () => {
   assert.match(visibleText(coachCard(q)), /You did this one already/);
 });
 
+test("a command that is meant to stop gets a title that says so", () => {
+  const clash = { type: "push", by: "jonas", repo: "lumen-dev/lumen", branch: "main", message: "Y", files: { "README.md": "y\n" } };
+  const step = { ...FIRST.steps[nth("fetch")], id: "stop", chapter: 0, needs: [], before: undefined, stops: true, command: "git rebase upstream/main", goal: (n) => !!n.v.repos.find((r) => r.place === "laptop").op };
+  const lesson = { ...FIRST, scenario: { ...FIRST.scenario, start: "cloned" }, steps: [step], setup: ["git switch -c mine", { type: "edit", path: "README.md", text: "x\n" }, "git commit -am X", clash, "git fetch upstream"] };
+  assert.match(visibleText(coachCard(showMe(play(lesson)))), /Stopped, as planned/);
+});
+
 test("off the path, the coach says what is wrong and offers a restart", () => {
   const html = coachCard(at("upstream", "cd ~"));
   assert.match(html, /class="off"/);
@@ -146,4 +156,19 @@ test("the first board draws the original's commits, and two empty places", () =>
   assert.match(visibleText(html), /Your fork goes here/);
   assert.match(visibleText(html), /Nothing cloned yet/);
   assert.match(html, /id="original"[^>]*data-drop="place:original"/);
+});
+
+test("the first board is only a picture: the app brings what drags, menus and tooltips need", () => {
+  const html = firstBoard(now(play(CONFLICTS)));
+  assert.equal([...html.matchAll(/ data-[a-z]+="/g)].length, 3); // the three places themselves
+  assert.match(html, /aria-label="Commit [0-9a-f]{7}: Say how to start fast"/);
+  assert.match(visibleText(html), /quick-start/);
+});
+
+test("the last card leads to the next lesson, when there is one", () => {
+  const end = (lesson) => { const p = play(lesson, lesson.steps.length - 1); for (const i of ownInputs(p)) put(p, i); return coachCard(p); };
+  assert.match(end(FIRST), /<a class="pill" href="\.\.\/conflicts\/">Lesson 2: Fix a conflict<\/a>/);
+  assert.equal(FIRST.then.name, `Lesson 2: ${CONFLICTS.title}`);
+  assert.equal(FIRST.then.id, CONFLICTS.id);
+  assert.doesNotMatch(end(CONFLICTS), /<a /);
 });

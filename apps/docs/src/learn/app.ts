@@ -131,7 +131,7 @@ export async function start(root: HTMLElement, lesson: Lesson, early: () => Earl
     fix() { turn++; const input = ownInputs(play)[0]; if (input && typeof input !== "string") store.act(input); },
   };
   root.addEventListener("click", (e) => {
-    const el = (e.target as Element).closest<HTMLElement>("[data-a], [data-ch], [data-cmd], [data-run], [data-file], [data-drag], [data-tip]");
+    const el = (e.target as Element).closest<HTMLElement>("[data-a], [data-ch], [data-cmd], [data-run], [data-file], [data-keep], [data-edit], [data-drag], [data-tip]");
     if (!el) return;
     const { a, ch, cmd, run: way, file } = el.dataset;
     if (a) acts[a]?.(el);
@@ -156,7 +156,11 @@ export async function start(root: HTMLElement, lesson: Lesson, early: () => Earl
     extras ??= late && late.createExtras(root, {
       board, asked, now: () => now(play), fill: terminal.fill,
       run(line) { terminal.focus(); run(line); },
+      act(a) { stop(); return store.act(a); },
+      stop, focus: terminal.focus,
+      file: files.shown,
     });
+    if (late) files.use(late.conflictHTML);
   };
   attach();
   store.load().catch(() => {}); // the store asks again when it needs it

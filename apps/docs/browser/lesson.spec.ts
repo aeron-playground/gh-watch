@@ -174,7 +174,7 @@ test("Undo takes back the last change, and is off when there is nothing to undo"
 
 test("the Learn page leads into the lesson, and the lesson leads back", async ({ page }) => {
   await page.goto("/gh-watch/learn/");
-  await page.getByRole("link", { name: "Start the lesson" }).click();
+  await page.getByRole("link", { name: "Start lesson 1" }).click();
   await ready(page);
   await onStep(page, 0);
   await page.getByRole("link", { name: "Learn git" }).click();
@@ -220,4 +220,14 @@ test("Enter goes on when the focus is nowhere, as after a click on the empty boa
   await page.keyboard.press("Enter"); // a question is open, so nothing behind it moves
   await page.locator('.ask [value="no"]').click();
   await onStep(page, 1);
+});
+
+test("the end of lesson 1 leads to lesson 2", async ({ page }) => {
+  await open(page);
+  await goTo(page, "cleanup");
+  await showMe(page);
+  await expect(won(page)).toContainText("You did it");
+  await page.getByRole("link", { name: "Lesson 2: Fix a conflict" }).click();
+  await ready(page);
+  await expect(title(page)).toHaveText("Open your pull request");
 });

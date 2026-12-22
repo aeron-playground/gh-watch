@@ -42,7 +42,7 @@ Run `pnpm build` and then `pnpm test`. The tests need git 2.40 or newer. The scr
 - **No editor.** `git commit` and `git commit --amend` without a message stop with a note. Real git opens a text editor.
 - **Squash needs a message.** After `git merge --squash`, `git commit` needs `-m`.
 - **No rename detection.** A moved file shows as one deleted file and one new file. In a merge, cherry-pick or rebase, git follows a moved file and brings the other side's changes into it. The simulator sees a file deleted on one side and changed on the other, and stops with a conflict.
-- **Files in conflict in a diff.** For a file with conflict markers, git's plain `git diff` shows both sides at once (`diff --cc`). The simulator prints `* Unmerged path <file>`, the line git prints for `git diff --staged`. `git diff HEAD` shows the markers, as in git. `git show` of a merge prints no diff, where git shows the lines a conflict fix changed.
+- **Merge commits show no diff.** `git show` of a merge prints no diff, where git shows the lines a conflict fix changed.
 - **No hint lines.** Git's own `hint:` lines and the long detached HEAD advice are not printed.
 - **Plain names only.** File and branch names use letters, digits, dot, dash, underscore and slash. A file cannot be called `.gitignore`, `.gitattributes` or `.gitmodules`, or use a name like `constructor` that the engine keeps for itself.
 - **Clean text only.** Files end with a newline and have no Windows line ends. A file has at most 400 lines.

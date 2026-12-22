@@ -31,5 +31,6 @@ export type { PrView, RepoView, Track as TrackView } from "./view.ts";
 export { headMoved, mergeTrees, prCommits, prFor, prMergeable, tipOf } from "./github.ts";
 export { closePr, mergePr } from "./github.ts";
 export type { CloseAction, MergeAction, ReviewAction } from "./github.ts";
-export { merge3, pickSide } from "./merge3.ts";
+export { combinedDiff } from "./combined.ts";
+export { conflictBlocks, merge3, pickSide } from "./merge3.ts";
 export { loaded } from "./start.ts";

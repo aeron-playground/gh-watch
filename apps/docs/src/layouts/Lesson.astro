@@ -5,13 +5,14 @@ import Meta from "../components/Meta.astro";
 import type { Lesson } from "../learn/lesson.ts";
 import { coachCard, firstBoard, progressHTML } from "../learn/html.ts";
 import { now, play } from "../learn/runner.ts";
+import { promptOf } from "../learn/store.ts";
 import { page } from "../lib/links.ts";
 import "../styles/tokens.css";
 import "../styles/learn.css";
 
 interface Props { lesson: Lesson; description: string }
 const { lesson, description } = Astro.props;
-const start = play(lesson);
+const start = play(lesson), { w, v } = now(start);
 ---
 <!doctype html>
 <html lang="en">
@@ -45,7 +46,7 @@ const start = play(lesson);
           <div class="banner" role="status" hidden></div>
           <div class="status" hidden></div>
           <form class="line" onsubmit="return false">
-            <label for="in">~ $</label>
+            <label for="in">{promptOf(w, v)} $</label>
             <span class="field"><span class="sug" aria-hidden="true"></span><input id="in" aria-label="Type a command" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="type the command here" /></span>
           </form>
         </section>
@@ -60,8 +61,6 @@ const start = play(lesson);
         <button value="yes">Yes, start over</button>
       </form>
     </dialog>
-    <script>
-      import "../learn/boot.ts";
-    </script>
+    <slot />
   </body>
 </html>

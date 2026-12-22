@@ -2,21 +2,25 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { GIT } from "@gh-watch/git-sim/start";
 import "@gh-watch/git-sim/later";
+import { CONFLICTS } from "../src/learn/lessons/conflicts.ts";
 import { FIRST } from "../src/learn/lessons/first-contribution.ts";
 import { element, read, visibleText } from "./dist.mjs";
 
 const html = read("learn/index.html"), main = visibleText(element(html, "main"));
 
-test("lesson 1 can be started, and shows its chapters", () => {
-  assert.ok(element(html, "main").includes('href="/gh-watch/learn/first-contribution/"'));
-  assert.ok(main.includes(FIRST.title));
-  assert.ok(main.includes(`${FIRST.steps.length} short steps`));
-  for (const c of FIRST.chapters) assert.ok(main.includes(c), c);
-});
+for (const [i, lesson] of [FIRST, CONFLICTS].entries()) {
+  test(`lesson ${i + 1} can be started, and shows its chapters`, () => {
+    assert.match(element(html, "main"), new RegExp(`<a[^>]*href="/gh-watch/learn/${lesson.id}/"[^>]*>Start lesson ${i + 1}</a>`));
+    assert.ok(main.includes(`Lesson ${i + 1}: ${lesson.title}`));
+    assert.ok(main.includes(`${lesson.steps.length} short steps`));
+    for (const c of lesson.chapters) assert.ok(main.includes(c), c);
+  });
+}
 
-test("lesson 2 and the playground are not ready, and say so", () => {
-  assert.equal(main.match(/\bsoon\b/g).length, 2);
-  assert.doesNotMatch(html, /href="[^"]*learn\/(conflicts|playground)/);
+test("only the playground is not ready, and says so", () => {
+  assert.equal(main.match(/\bsoon\b/g).length, 1);
+  assert.match(main, /Playground soon/);
+  assert.doesNotMatch(html, /href="[^"]*learn\/playground/);
 });
 
 test("it is honest about the simulator", () => {
