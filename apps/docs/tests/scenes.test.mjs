@@ -46,9 +46,9 @@ test("of two starts that wait for the download, the last press wins", () => {
     const s = await openPlayground(null, more), to = (id) => enter(s, SCENES.find((x) => x.scene === id)), out = [];
     const first = to("pr"), second = to("conflict");
     open(); await first; await second;
-    out.push(s.play.lesson.scene, s.rows.length);
+    out.push(s.play.lesson.scene, ...s.rows.map((r) => r.spans[0].text));
     console.log(JSON.stringify(out));`], { cwd: new URL("..", import.meta.url), encoding: "utf8" }));
-  assert.deepEqual(out, ["conflict", 1]);
+  assert.deepEqual(out, ["conflict", "One moment, this start is still loading.", "One moment, this start is still loading.", "A new start: A conflict. Undo takes you back."]);
 });
 
 test("each scene is what its name says", async () => {
@@ -174,6 +174,34 @@ test("starting over goes back to where the scene began, and Undo brings your wor
   assert.equal(notes(s).at(-1), "A new start: Your lesson. Undo takes you back.");
   s.undo();
   same(s, work);
+});
+
+test("after clear, a new start still has a way back, also after a reload", async () => {
+  const from = memory(), lesson = await createStore(FIRST, from, more);
+  await showMe(lesson);
+  const ways = { scene: (s) => enter(s, scene("branch")), over: again, copy: (s) => copied(s, savedWorld(FIRST.id, from)) };
+  for (const [name, go] of Object.entries(ways)) for (const reload of [false, true]) {
+    const st = memory(), at = `${name}, ${reload ? "after a reload" : "in one visit"}`;
+    let s = await open(st);
+    for (const line of ["git switch -c mine", "echo hi > work.md && git add . && git commit -m work", "clear"]) await s.run(line);
+    if (reload) s = await open(st);
+    const work = seen(s);
+    await go(s);
+    assert.match(notes(s).at(-1), / Undo takes you back\.$/, at);
+    assert.ok(s.undo(), at);
+    same(s, work);
+  }
+});
+
+test("clear and a reload keep the chosen start", async () => {
+  const st = memory(), a = await open(st);
+  await enter(a, scene("conflict"));
+  await a.run("clear");
+  const b = await open(st);
+  assert.equal(b.play.lesson.scene, "conflict");
+  assert.deepEqual(b.rows, []);
+  await b.run("git status");
+  assert.equal(saved(st).playground.scene, "conflict");
 });
 
 test("a reload keeps the scene, the world and the terminal", async () => {

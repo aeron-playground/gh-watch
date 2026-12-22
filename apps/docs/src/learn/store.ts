@@ -28,7 +28,8 @@ export interface Store {
   next(): Promise<void>;
   goChapter(i: number): Promise<void>;
   startOver(): void;
-  enter(p: Play, text: string): void; // another start for the playground
+  enter(p: Play, text: string, first?: boolean): void; // another start for the playground. first: a new visit, with nothing to go back to
+  revived: boolean; // the play came back from an earlier visit
   saved(): boolean; // false when the browser does not keep the work
   say(text: string): void; // a note in the terminal. Words in backticks become a command to press
   on(f: (c: Change) => void): void;
@@ -37,7 +38,7 @@ export interface Store {
 const KEY = "gh-watch:learn";
 const MAX_ROWS = 200, MAX_UNDO = 100, MAX_HISTORY = 100;
 const OFFLINE = "The rest of the simulator did not load. Check your internet connection. Then try again, or reload the page. Your progress is saved.";
-const NOT_SAVED = "Your browser could not save your progress. Keep this page open, because a reload goes back to an earlier step.";
+const NOT_SAVED = "Your browser could not save your progress. Keep this page open, because a reload goes back to an earlier point.";
 const note = (text: string): Line => ({ kind: "note", spans: [{ text }] });
 
 export interface Saved {
@@ -306,10 +307,10 @@ export async function createStore(lesson: Lesson, disk: Disk | null, more: () =>
       history = [];
       tell("jump");
     },
-    enter(p, text) {
-      const was = rows.length ? { was: { ...state }, undos, worlds, names, back } : null; // nothing done yet: nothing to keep
-      land(p, was, was ? `${text} Undo takes you back.` : text);
+    enter(p, text, first) {
+      land(p, first ? null : { was: { ...state }, undos, worlds, names, back }, first ? text : `${text} Undo takes you back.`);
     },
+    revived: p !== null,
     saved: () => kept,
     say(text) {
       add({ kind: "note", spans: text.split("`").map((text, i) => (i % 2 ? { text, tone: "cmd" } : { text })) });

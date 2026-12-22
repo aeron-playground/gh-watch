@@ -49,10 +49,11 @@ export function savedWorld(id: string, disk: Disk | null): SavedWorld | null {
 
 let turn = 0; // of two starts that wait for the download, only the last one counts
 
-// Goes to another start. from: a world to begin with, in place of the scene's own.
-export async function enter(store: Store, to: Lesson, from?: SavedWorld | null, text = `A new start: ${to.title}.`): Promise<void> {
+// Goes to another start. from: a world to begin with, in place of the scene's own. first: nothing was done in this visit yet.
+export async function enter(store: Store, to: Lesson, from?: SavedWorld | null, text = `A new start: ${to.title}.`, first = false): Promise<void> {
   const mine = ++turn;
   if (!from && needsMore(to, 0)) {
+    if (!store.help()) store.say("One moment, this start is still loading.");
     try {
       await store.load();
     } catch {
@@ -67,18 +68,18 @@ export async function enter(store: Store, to: Lesson, from?: SavedWorld | null, 
     restore(p.world, from.world);
     p.start = snapshot(p.world);
   }
-  store.enter(p, text);
+  store.enter(p, text, first);
 }
 
-export const copied = (store: Store, from: SavedWorld): Promise<void> => enter(store, YOURS, from, "This is a copy of your lesson. Nothing you do here changes the lesson.");
+export const copied = (store: Store, from: SavedWorld, first = false): Promise<void> => enter(store, YOURS, from, "This is a copy of your lesson. Nothing you do here changes the lesson.", first);
 export const again = (store: Store): Promise<void> => enter(store, store.play.lesson, { world: store.play.start, objects: store.play.world.objects });
 
 // The playground as it was left. from: the lesson that the visitor comes from, copied on the first visit.
 export async function openPlayground(disk: Disk | null, more: () => Promise<More>, from?: string | null): Promise<Store> {
   const old = saved("playground", disk), scene = [...SCENES, YOURS].find((s) => s.scene === old?.scene);
   const store = await createStore(CLONED, disk, more), world = from && !old ? savedWorld(from, disk) : null;
-  if (store.rows.length) store.play.lesson = scene ?? CLONED;
-  else if (world) await copied(store, world);
-  else if (old?.engine && old.engine !== ENGINE_VERSION) await enter(store, scene?.setup ? scene : CLONED, null, "The simulator got an update, so the playground starts again here.");
+  if (store.revived) store.play.lesson = scene ?? CLONED;
+  else if (world) await copied(store, world, true);
+  else if (old?.engine && old.engine !== ENGINE_VERSION) await enter(store, scene?.setup ? scene : CLONED, null, "The simulator got an update, so the playground starts again here.", true);
   return store;
 }
