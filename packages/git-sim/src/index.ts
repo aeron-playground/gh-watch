@@ -1,3 +1,4 @@
+import "./later.ts"; // all commands, for the tests and for anyone who wants the whole engine
 export { sha1 } from "./sha1.ts";
 export * from "./objects.ts";
 export { ENGINE_VERSION, FORK, HOME, LAPTOP, LOGIN, ORIGINAL, T0, WORK_DIR, createWorld, snapshot, restore } from "./world.ts";
@@ -31,3 +32,4 @@ export { headMoved, mergeTrees, prCommits, prFor, prMergeable, tipOf } from "./g
 export { closePr, mergePr } from "./github.ts";
 export type { CloseAction, MergeAction, ReviewAction } from "./github.ts";
 export { merge3, pickSide } from "./merge3.ts";
+export { loaded } from "./start.ts";

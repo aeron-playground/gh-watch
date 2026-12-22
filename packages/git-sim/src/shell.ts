@@ -1,5 +1,5 @@
 import { TOP_GIT, fail, type Ctx, type Env, type Part, type TopHandler } from "./cli.ts";
-import { PR_WORDS, REPO_WORDS } from "./gh/index.ts"; // through index.ts, so its GH table loads after pr.ts and repo.ts
+import { GH_WORDS } from "./gh/index.ts";
 import { editFile } from "./files.ts";
 import { GIT } from "./git/index.ts";
 import { laptopOf } from "./places.ts";
@@ -199,7 +199,7 @@ const clear: TopHandler = (env) => { env.emit({ type: "clear" }); };
 const help: TopHandler = (env) => {
   env.out("This simulator knows these commands:");
   env.out("  git " + [...Object.keys(TOP_GIT), ...Object.keys(GIT)].join(", "));
-  env.out(`  gh repo ${Object.keys(REPO_WORDS).join(", ")}; gh pr ${Object.keys(PR_WORDS).join(", ")}; gh auth status`);
+  env.out("  " + ["repo", "pr", "auth"].map((g) => `gh ${g} ${(GH_WORDS[g] ?? []).join(", ")}`).join("; "));
   env.out("  " + Object.keys(SHELL_COMMANDS).join(", "));
   env.out('Join commands with && or ;. Edit files in the Files panel, or with echo "text" > file.');
 };
