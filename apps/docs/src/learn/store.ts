@@ -30,6 +30,7 @@ export interface Store {
 const KEY = "gh-watch:learn";
 const MAX_ROWS = 200, MAX_UNDO = 100, MAX_HISTORY = 100;
 const OFFLINE = "The rest of the simulator did not load. Check your internet connection. Then try again, or reload the page. Your progress is saved.";
+const NOT_SAVED = "Your browser could not save your progress. Keep this page open, because a reload goes back to an earlier step.";
 const note = (text: string): Line => ({ kind: "note", spans: [{ text }] });
 
 interface Saved {
@@ -50,10 +51,14 @@ function readAll(disk: Disk | null): Record<string, unknown> {
     return {};
   }
 }
-function writeAll(disk: Disk | null, lessons: Record<string, unknown>): void {
+// False when storage is blocked or full. The lesson goes on without saving.
+function writeAll(disk: Disk | null, lessons: Record<string, unknown>): boolean {
   try {
     disk?.setItem(KEY, JSON.stringify({ v: 1, lessons }));
-  } catch { /* blocked or full: the lesson goes on without saving */ }
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // Drops what is saved of one lesson.
@@ -114,6 +119,7 @@ export async function createStore(lesson: Lesson, disk: Disk | null, more: () =>
 
   let seen: View = view(state.world); // the world as the page last saw it
   let undos: Pick<Play, "ran" | "won" | "already">[] = [], worlds: string[] = [], names: string[] = [];
+  let warned = false; // about saving, once is enough
   let era = 0; // goes up when the world is replaced, so a command that waited is dropped
   let last: Promise<unknown> = Promise.resolve(), waiting = 0;
   const listeners: ((c: Change) => void)[] = [];
@@ -125,7 +131,9 @@ export async function createStore(lesson: Lesson, disk: Disk | null, more: () =>
   function save(): void {
     const { step, world, start, won, already, ran } = state;
     const mine: Saved = { version: lesson.version, engine: ENGINE_VERSION, step, world: snapshot(world), objects: world.objects, start, won, already, ran, rows, history };
-    writeAll(disk, { ...readAll(disk), [lesson.id]: mine });
+    if (writeAll(disk, { ...readAll(disk), [lesson.id]: mine }) || warned) return;
+    warned = true;
+    add(note(NOT_SAVED));
   }
   function tell(how: Change["how"], result: Result | null = null, line = ""): void {
     const before = seen;

@@ -78,6 +78,13 @@ test("Enter before any script is here keeps what you typed", async ({ page }) =>
   await expect(page.locator("#in")).toHaveValue(FORK);
 });
 
+test("a browser that cannot save says so", async ({ page }) => {
+  await page.addInitScript(() => { Object.defineProperty(window, "localStorage", { get() { throw new Error("blocked"); } }); });
+  await open(page);
+  await showMe(page);
+  await expect(out(page)).toContainText("could not save");
+});
+
 test("when the app does not load, the page says so, and Reload brings it", async ({ page }) => {
   await page.route(APP, (route) => route.abort());
   await page.goto(URL);

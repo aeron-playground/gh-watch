@@ -15,12 +15,12 @@ const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const NUDGE = "Stuck? That is fine. Press Show me, and watch how it is done.";
 const NOT_HERE = "That did not work from here. Press Restart this step, and then Show me again.";
 
-// The browser can refuse storage, for example in some private windows.
-function disk(): Disk | null {
+// Some private windows refuse storage. The store then says that it cannot save.
+function disk(): Disk {
   try {
     return window.localStorage;
-  } catch {
-    return null;
+  } catch (e) {
+    return { getItem: () => null, setItem() { throw e; } };
   }
 }
 

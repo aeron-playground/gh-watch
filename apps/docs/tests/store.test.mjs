@@ -198,6 +198,7 @@ test("two lines sent at once run in order", async () => {
 test("an error is followed by its hint line", async () => {
   const s = await createStore(FIRST, null, more);
   await s.run("git status");
+  await new Promise(setImmediate); // the hint is a moment behind the error
   assert.deepEqual(s.rows.map((r) => r.kind), ["cmd", "err", "hint"]);
   await s.run("git status"); // the hints are here now, so this one is whole in the same tick
   s.run("git status");
@@ -339,4 +340,12 @@ test("going on tells what other people did before the step", async () => {
   assert.equal(stepOf(s.play).id, "fetch");
   assert.equal(seen.at(-1)[0], "run");
   assert.equal(seen.at(-1)[1].filter((t) => t === "commit").length, 2, "two teammates pushed");
+});
+
+test("when the browser cannot save, the page says so once", async () => {
+  const full = { getItem: () => null, setItem() { throw new Error("quota"); } }, s = await createStore(FIRST, full, more);
+  await s.run("gh repo fork lumen-dev/lumen");
+  await s.next();
+  await showMe(s);
+  assert.equal(lines(s, "note").filter((l) => /could not save/.test(l)).length, 1);
 });
