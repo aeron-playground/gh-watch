@@ -15,17 +15,19 @@ const synced: Check = (n) => forkTip(n) === head(n);
 const tracked: Check = (n) => laptop(n)?.labels.find((l) => l.name === n.branch)?.track?.upstream === `origin/${n.branch}`;
 
 // What must stay true. The coach says the sentence when it does not.
-const need = (ok: Check, say: string): Need => ({ ok, say });
+const need = (ok: Check, say: Need["say"]): Need => ({ ok, say });
 const NOT_ORIGINAL = need((n) => !laptop(n) || originIsFork(n), "You cloned the original project, not your fork. You cannot push to the original, so this lesson works with your own copy.");
 const CLONED = need((n) => !!laptop(n) && originIsFork(n), "Your laptop does not know your fork as <code>origin</code> any more. The next steps need that name.");
 const INSIDE = need(inside, "You left the project folder. Type <code>cd lumen</code> to go back in.");
 const UPSTREAM_OK = need((n) => upstreamIs(n) !== "wrong", "The name <code>upstream</code> points at another project. It must be the address of <b>lumen-dev/lumen</b>.");
 const UPSTREAM = need((n) => upstreamIs(n) === "right", "Your laptop does not know the original as <code>upstream</code> any more. The next steps need that name.");
 const CALM = need((n) => !laptop(n)?.op, "Git is in the middle of something. The yellow bar shows how to finish it or how to go back.");
-const ATTACHED = need((n) => !!laptop(n)?.head.branch, "You are standing on a commit, not on a branch. Type <code>git switch {branch}</code> to go back, or restart this step.");
+const hasOwn: Check = (n) => !!laptop(n)?.labels.some((l) => l.kind === "local" && l.name === n.branch); // your branch is there
+const ATTACHED = need((n) => !!laptop(n)?.head.branch, (n) => `You are standing on a commit, not on a branch. Type <code>git switch ${hasOwn(n) ? "{branch}" : "main"}</code> to go back, or restart this step.`);
 const MAIN_CLEAN = need((n) => within(n, at(laptop(n), "main"), newest(n)) && within(n, at(fork(n), "main"), newest(n)), "One of your <code>main</code> branches has changed. In this lesson, <code>main</code> only follows the original project.");
 const OTHERS = need((n) => ["src/server.js", "src/router.js", "docs/setup.md"].every((p) => untouched(n, p)), "You changed another file too. This lesson only changes <code>README.md</code>.");
-const BRANCH = need((n) => !onMain(n) && laptop(n)?.head.branch === n.branch, "You are not on your own branch now. Type <code>git switch {branch}</code> to go back to it.");
+const BRANCH = need((n) => !onMain(n) && laptop(n)?.head.branch === n.branch, (n) => (hasOwn(n) ? "You are not on your own branch now. Type <code>git switch {branch}</code> to go back to it."
+  : "Your own branch is gone. Press <b>Restart this step</b> to get it back."));
 const README_OK = need((n) => TITLES.includes(line(working(n, README), 0)) && LINES.includes(line(working(n, README), 1)), "The first lines of <code>README.md</code> are not what this step needs.");
 const TITLE_LATER = need((n) => !titleFixed(working(n, README)), "You fixed the title of <code>README.md</code> early. It gets its own step later.");
 const TYPO_FIXED = need((n) => typoFixed(working(n, README)), "The typo is back in <code>README.md</code>. This step needs the fixed file.");

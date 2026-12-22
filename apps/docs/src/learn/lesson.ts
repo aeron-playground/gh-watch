@@ -5,7 +5,7 @@ export type Input = string | Action; // a command line, or something that is not
 export interface Ran { line: string; code: number; events: Event[] } // line is empty for an action
 export interface Now { w: World; v: View; ran: Ran[]; branch: string } // ran: since the step began
 export type Check = (n: Now) => boolean;
-export interface Need { ok: Check; say: string } // say: what the coach says when ok is false
+export interface Need { ok: Check; say: string | ((n: Now) => string) } // say: what the coach says when ok is false
 
 export interface Step {
   id: string;

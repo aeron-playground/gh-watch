@@ -46,13 +46,13 @@ function inputsOf(s: Step, n: Now): Input[] {
 export const ownInputs = (p: Play): Input[] => inputsOf(stepOf(p), now(p));
 
 const run = (w: World, i: Input): Result => (typeof i === "string" ? exec(w, i) : act(w, i));
-const unmet = (s: Step, n: Now): string | null => s.needs.find((need) => !need.ok(n))?.say ?? null;
+function unmet(s: Step, n: Now): string | null {
+  const say = s.needs.find((need) => !need.ok(n))?.say;
+  return (typeof say === "function" ? say(n) : say) ?? null;
+}
 
-// What stands in the step's way, in plain words, or null when all is well.
-export const offPath = (p: Play): string | null => {
-  const n = now(p), say = unmet(stepOf(p), n);
-  return say && named(say, n.branch);
-};
+// What stands in the step's way, in plain words, or null when all is well. The page fills in {branch}.
+export const offPath = (p: Play): string | null => unmet(stepOf(p), now(p));
 
 const done = (s: Step, n: Now): boolean => s.goal(n) && unmet(s, n) === null;
 function judge(p: Play): void {

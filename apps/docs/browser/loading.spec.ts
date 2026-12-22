@@ -208,6 +208,20 @@ for (const [name, part] of Object.entries({ rows: { rows: [null] }, commands: { 
   });
 }
 
+test("saved text never turns into HTML", async ({ page }) => {
+  await open(page);
+  await goTo(page, "look");
+  await page.evaluate(() => {
+    const key = "gh-watch:learn";
+    localStorage[key] = localStorage[key].replaceAll("fix-typo", "<img src=x onerror=window.bad=1>");
+  });
+  await page.reload();
+  await ready(page);
+  await type(page, "git switch main");
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => [document.querySelectorAll(".coach img, .board img, .term img").length, (window as any).bad])).toEqual([0, undefined]);
+});
+
 test("when the app cannot start at all, Start over drops the saved lesson", async ({ page }) => {
   await open(page);
   await goTo(page, "typo");

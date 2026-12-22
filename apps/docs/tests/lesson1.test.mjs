@@ -42,11 +42,13 @@ test("play begins every step the same way as walking there", () => {
   }
 });
 
-const texts = (s) => [s.title, s.text, s.drag?.say ?? "", ...s.needs.map((n) => n.say), ...(typeof s.after === "string" ? [s.after] : [String(s.after)])];
+// A sentence can depend on the state, so it is read with your branch there and without it.
+const says = ({ say }) => (typeof say === "string" ? [say] : [play(FIRST, 5), play(FIRST, 0)].map((p) => say(now(p))));
+const texts = (s) => [s.title, s.text, s.drag?.say ?? "", ...s.needs.flatMap(says), ...(typeof s.after === "string" ? [s.after] : [String(s.after)])];
 
 test("every sentence the coach can say is whole, and short", () => {
   for (const s of FIRST.steps) {
-    for (const t of [s.text, ...s.needs.map((n) => n.say), ...(typeof s.after === "string" ? [s.after] : [])]) {
+    for (const t of [s.text, ...s.needs.flatMap(says), ...(typeof s.after === "string" ? [s.after] : [])]) {
       const plain = t.replace(/<code>.*?<\/code>/g, "code").replace(/<[^>]+>/g, "");
       assert.match(plain, /[.?!:]$/, `${s.id}: ${t}`);
       for (const sentence of plain.split(/(?<=[.?!:])\s+/)) assert.ok(sentence.split(" ").length <= 22, `${s.id}: ${sentence}`);

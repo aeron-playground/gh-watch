@@ -371,3 +371,14 @@ test("when the browser cannot save, the page says so once", async () => {
   await showMe(s);
   assert.equal(lines(s, "note").filter((l) => /could not save/.test(l)).length, 1);
 });
+
+test("when your own branch is gone, the coach does not send you back to it", async () => {
+  const s = await createStore(FIRST, null, more);
+  await upTo(s, "stage");
+  await s.run("git stash");
+  await s.run("git switch main");
+  assert.match(offPath(s.play), /git switch \{branch\}/);
+  await s.run("git branch -D fix-typo");
+  assert.match(offPath(s.play), /is gone/);
+  assert.doesNotMatch(offPath(s.play), /git switch/);
+});
