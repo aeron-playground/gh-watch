@@ -204,15 +204,16 @@ function wonHTML(p: Play, n: Now): string {
   const title = refused ? "Rejected, as planned" : stopped ? "Stopped, as planned" : p.already ? "You did this one already" : after ? "What just happened" : "You did it";
   const go = after ? `<button type="button" class="pill" data-a="next">${after.chapter === s.chapter ? `Next: ${after.title}` : `Chapter ${after.chapter + 1}: ${p.lesson.chapters[after.chapter]}`}<kbd>Enter</kbd></button>`
     : p.lesson.then ? `<a class="pill" href="../${p.lesson.then.id}/">${p.lesson.then.name}</a><button type="button" class="link" data-ch="0">Do it again</button>` : '<button type="button" class="pill" data-ch="0">Do it again</button>';
-  return `<div class="won${refused || stopped ? " no" : ""}"><b>${ICON.check}${title}</b><p>${tell(typeof s.after === "string" ? s.after : s.after(n), n.branch)}</p></div>` +
+  const news = (html: string) => (after ? `<div class="news">${html}</div>` : html); // a small screen docks it above the terminal
+  return news(`<div class="won${refused || stopped ? " no" : ""}"><b>${ICON.check}${title}</b><p>${tell(typeof s.after === "string" ? s.after : s.after(n), n.branch)}</p></div>` +
     (after ? "" : `<h2>Commands you know now</h2><ul class="known">${learned(p).map((c) => `<li><code>${esc(c)}</code></li>`).join("")}</ul>`) +
-    `<div class="row">${go}${!after && p.lesson.then ? "" : '<button type="button" class="link" data-a="restart">Restart this step</button>'}</div>`;
+    `<div class="row">${go}${!after && p.lesson.then ? "" : '<button type="button" class="link" data-a="restart">Restart this step</button>'}</div>`);
 }
 
 function taskHTML(p: Play, n: Now): string {
   const s = stepOf(p), off = offPath(p), show = '<button type="button" data-a="show">Show me</button>';
   const words = s.parts?.map(([w, means]) => `<span tabindex="0" data-tip="${esc(means)}">${esc(named(w, n.branch)).replaceAll("/", "/<wbr>")}</span>`).join(" ");
-  return `<p>${tell(s.text, n.branch)}</p>` + (off ? `<div class="off"><p>${tell(off, n.branch)}</p><button type="button" data-a="restart">Restart this step</button></div>` : "") +
+  return `<p>${tell(s.text, n.branch)}</p>` + (off ? `<div class="news"><div class="off"><p>${tell(off, n.branch)}</p><button type="button" data-a="restart">Restart this step</button></div></div>` : "") +
     (words ? `<div class="cmd"><code>${words}</code><button type="button" class="ghost" data-a="copy" data-tip="Copy it for your own terminal">Copy</button>${show}</div>` : "") +
     (s.drag ? `<div class="drag">${ICON.hand}<span>${tell(s.drag.say, n.branch)}</span></div>` : "") +
     `<div class="foot">${words ? "" : show}${off ? "" : '<button type="button" class="link" data-a="restart">Restart this step</button>'}</div>`;

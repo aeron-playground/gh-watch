@@ -1,6 +1,10 @@
 // The lessons on a small screen: the bar at the top, the terminal at the bottom, and the board between them.
 import { expect, test, type Page } from "@playwright/test";
-import { goTo, next, open, ready, showMe, title, type } from "./page.ts";
+import type { Lesson } from "../src/learn/lesson.ts";
+import { CONFLICTS } from "../src/learn/lessons/conflicts.ts";
+import { FIRST } from "../src/learn/lessons/first-contribution.ts";
+import { PLACES } from "../tests/helpers/places.ts";
+import { goTo, next, onStep, open, ready, showMe, title, type, walker, won } from "./page.ts";
 
 const SIZES = [[390, 664], [320, 568], [844, 390]] as const;
 const small = (page: Page, [width, height]: readonly [number, number]) => page.setViewportSize({ width, height });
@@ -149,4 +153,175 @@ test("a wide window has no sheet", async ({ page }) => {
   await expect(page.locator('[data-a="sheet"]')).toBeHidden();
   expect(await page.evaluate(() => getComputedStyle(document.querySelector(".term")!).position)).toBe("static");
   await expect(page.locator(".modes")).toHaveText(/Guided lesson/);
+});
+
+/* The page moves to what changed */
+
+// The free part of the screen: under the bar, and above the terminal and the docked words.
+const room = (page: Page) => page.evaluate(() => {
+  const tops = [".term", ".away .news"].flatMap((s) => document.querySelector(s)?.getBoundingClientRect().top ?? []);
+  return { top: document.querySelector("header")!.getBoundingClientRect().bottom, bottom: Math.min(...tops) };
+});
+const still = async (page: Page) => { // the page has stopped moving
+  let was = -1;
+  await expect.poll(async () => { const now = await page.evaluate(() => scrollY), same = now === was; was = now; return same; }).toBe(true);
+};
+// How much of something is in the free part, and how much could be.
+async function shown(page: Page, sel: string): Promise<{ px: number; of: number }> {
+  const { top, bottom } = await room(page), b = await box(page, sel);
+  return { px: Math.round(Math.min(b.y + b.height, bottom) - Math.max(b.y, top)), of: Math.round(Math.min(b.height, bottom - top)) };
+}
+// Presses a button where it is now, without any help from the test's own scrolling.
+async function press(page: Page, sel: string): Promise<void> {
+  const b = await box(page, sel), x = b.x + b.width / 2, y = b.y + b.height / 2;
+  const hit = await page.evaluate(([x, y, sel]) => !!document.elementFromPoint(x as number, y as number)?.closest(sel as string), [x, y, sel] as const);
+  expect(hit, `${sel} can be pressed at ${Math.round(x)}, ${Math.round(y)}`).toBe(true);
+  await page.mouse.click(x, y);
+}
+const done = (lesson: Lesson, i: number) => i === lesson.steps.length - 1;
+
+for (const lesson of [FIRST, CONFLICTS]) for (const size of [[390, 664], [412, 839]] as const) {
+  test(`${lesson.id} at ${size.join("x")}: each step shows what changed, why, and the way on`, async ({ page }) => {
+    test.slow();
+    const w = walker(lesson), wrong: string[] = [];
+    await small(page, size);
+    await w.open(page);
+    for (const [i, s] of lesson.steps.entries()) {
+      await w.onStep(page, i);
+      await still(page);
+      await press(page, '[data-a="show"]');
+      await expect(won(page)).toBeVisible();
+      await still(page);
+      if (done(lesson, i)) break;
+      const place = PLACES[lesson.id][s.id];
+      if (place) {
+        const [name, under] = place.split(" "), see = await shown(page, under ? `#${name} .side` : `#${name}`);
+        if (see.px < Math.min(120, see.of - 1)) wrong.push(`${s.id}: ${see.px} px of ${place}, ${see.of} would fit`);
+        expect(await inside(page, ".won p"), `${s.id}: the reason`).toBe(true);
+      } else if (await isTall(page)) await press(page, '[data-a="sheet"]'); // the output was shown. Now the card again
+      await press(page, '[data-a="next"]');
+    }
+    expect(wrong).toEqual([]);
+    await expect(page.locator(".known")).toBeVisible();
+    expect(await page.evaluate(() => scrollY)).toBe(0); // the end of the lesson is at the top
+  });
+}
+
+test("Next brings the next card, at the top of the page", async ({ page }) => {
+  await small(page, SIZES[0]);
+  await open(page);
+  await showMe(page);
+  await still(page);
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(24);
+  await press(page, '[data-a="next"]');
+  await onStep(page, 1);
+  await still(page);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  expect(await page.evaluate(() => document.body.matches(".away"))).toBe(false);
+});
+
+test("the docked words go back into the card when you scroll up", async ({ page }) => {
+  await small(page, SIZES[0]);
+  await open(page);
+  await showMe(page);
+  await still(page);
+  await expect(page.locator(".away .news .won")).toBeVisible();
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect(page.locator(".away")).toHaveCount(0);
+  const won = await box(page, ".won"), card = await box(page, ".coach");
+  expect(won.y).toBeGreaterThan(card.y);
+  expect(won.y + won.height).toBeLessThan(card.y + card.height);
+  expect(height).toBeGreaterThan(600);
+});
+
+test("a command that only prints opens the sheet, as far as its lines need", async ({ page }) => {
+  await small(page, [390, 844]);
+  await open(page);
+  await goTo(page, "look");
+  await showMe(page);
+  expect(await isTall(page)).toBe(true);
+  expect((await box(page, ".term")).height).toBeLessThan(844 * 0.6);
+  const cmd = await box(page, ".log .cmdline:last-of-type, .log .cmdline >> nth=-1"), log = await box(page, ".log");
+  expect(cmd.y).toBeGreaterThanOrEqual(log.y); // from the command to its last line
+  await type(page, "git switch -c other");
+  expect(await isTall(page)).toBe(false);
+});
+
+test("a wrong command far down the page brings the advice to you", async ({ page }) => {
+  await small(page, SIZES[0]);
+  await open(page);
+  await goTo(page, "stage");
+  await page.locator("#laptop .zone.staged").scrollIntoViewIfNeeded();
+  await type(page, "git switch main");
+  await still(page);
+  await expect(page.locator(".away .news .off")).toBeVisible();
+  await press(page, '.off [data-a="restart"]');
+  await still(page);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+});
+
+test("twenty pushes by Jonas do not move the page", async ({ page }) => {
+  await small(page, SIZES[0]);
+  await page.goto("/gh-watch/learn/playground/");
+  await ready(page);
+  await page.evaluate(() => scrollTo(0, 60));
+  for (let i = 0; i < 20; i++) await press(page, '[data-deed="push"]');
+  await still(page);
+  expect(await page.evaluate(() => scrollY)).toBe(60);
+  expect(await isTall(page)).toBe(false);
+});
+
+test("in the playground a command shows its place too", async ({ page }) => {
+  await small(page, SIZES[0]);
+  await page.goto("/gh-watch/learn/playground/");
+  await ready(page);
+  await page.click('[data-scene="branch"]');
+  await type(page, "git push -u origin better-readme");
+  await still(page);
+  expect((await shown(page, "#fork")).px).toBeGreaterThan(120);
+});
+
+test("on a wide window the page never moves by itself", async ({ page }) => {
+  await open(page);
+  await showMe(page);
+  expect(await page.evaluate(() => [scrollY, document.body.matches(".away")])).toEqual([0, false]);
+});
+
+test.describe("with motion", () => {
+  test.use({ contextOptions: { reducedMotion: "no-preference" } });
+  test("a finger on the page stops the glide", async ({ page }) => {
+    await small(page, SIZES[0]);
+    await open(page);
+    await page.fill("#in", "gh repo fork lumen-dev/lumen");
+    const [at, later] = await page.evaluate(async () => {
+      document.querySelector<HTMLFormElement>("form.line")!.requestSubmit();
+      while (scrollY < 5) await new Promise(requestAnimationFrame);
+      document.querySelector(".board")!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      const at = scrollY;
+      await new Promise((ok) => setTimeout(ok, 1000));
+      return [at, scrollY];
+    });
+    expect(Math.abs(later - at)).toBeLessThan(3);
+    expect(at).toBeLessThan(100); // it was still far from its end
+  });
+
+  test("the flying dots land where the new commits are, also while the page moves", async ({ page }) => {
+    await small(page, SIZES[0]);
+    await open(page);
+    await page.fill("#in", "gh repo fork lumen-dev/lumen");
+    const miss = await page.evaluate(async () => {
+      document.querySelector<HTMLFormElement>("form.line")!.requestSubmit();
+      await new Promise((ok) => setTimeout(ok, 40));
+      const flies = [...document.querySelectorAll<HTMLElement>(".fly")], anims = flies.map((f) => f.getAnimations()[0]);
+      await new Promise((ok) => setTimeout(ok, 350)); // the page is on its way now
+      for (const a of anims) { a.pause(); a.currentTime = Number(a.effect!.getComputedTiming().endTime) - 1; }
+      const middle = (e: Element) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+      const dots = [...document.querySelectorAll("#fork .commit")].map(middle);
+      return { moved: scrollY, flies: flies.length, far: flies.map((f) => { const [x, y] = middle(f); return Math.round(Math.min(...dots.map(([a, b]) => Math.hypot(a - x, b - y)))); }) };
+    });
+    expect(miss.flies).toBeGreaterThan(1);
+    expect(miss.moved).toBeGreaterThan(24);
+    expect(Math.max(...miss.far)).toBeLessThan(4);
+  });
 });

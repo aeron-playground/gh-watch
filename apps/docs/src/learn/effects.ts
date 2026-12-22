@@ -4,6 +4,7 @@ import type { Board } from "./board.ts";
 import { build } from "./dom.ts";
 import type { Place } from "./html.ts";
 import { animate, calm } from "./motion.ts";
+import { SMALL } from "./sheet.ts";
 import type { Change } from "./store.ts";
 
 export interface Effects {
@@ -26,12 +27,13 @@ export function createEffects(root: HTMLElement, board: Board): Effects {
     const r = el.getBoundingClientRect(), { offsetWidth: width, offsetHeight: height } = el;
     return { left: r.left + (r.width - width) / 2, top: r.top + (r.height - height) / 2, width, height };
   }
+  const small = matchMedia(SMALL), down = () => (small.matches ? scrollY : 0); // a small page scrolls, and these shows move along with it
   const ink = (el: Element) => (el.matches(".you") ? "var(--you)" : "var(--blue)");
 
   // Something small in front of the page, gone when its show ends.
   function extra(cls: string, box: Box, color: string): HTMLElement {
     const el = build(`<div class="${cls}" aria-hidden="true"></div>`);
-    el.style.cssText = `left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px;--c:${color}`;
+    el.style.cssText = `left:${box.left}px;top:${box.top + down()}px;width:${box.width}px;height:${box.height}px;--c:${color}`;
     root.append(el);
     return el;
   }
