@@ -408,3 +408,17 @@ test("when your own branch is gone, the coach does not send you back to it", asy
   assert.match(offPath(s.play), /is gone/);
   assert.doesNotMatch(offPath(s.play), /git switch/);
 });
+
+test("two spaces in a command still win the step", async () => {
+  const s = await createStore(FIRST, null, more);
+  await upTo(s, "look");
+  await s.run("git  status");
+  assert.notEqual(s.play.won, null);
+});
+
+test("after a reset the coach says what is missing, not that a commit was changed", async () => {
+  const s = await createStore(FIRST, null, more);
+  await upTo(s, "review");
+  await s.run("git reset --hard HEAD~1");
+  assert.match(offPath(s.play), /no longer has the commits that are on your fork/);
+});

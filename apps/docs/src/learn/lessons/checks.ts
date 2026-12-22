@@ -48,13 +48,13 @@ export const stateOf = (n: Now, path: string): string => {
   const f = laptop(n)?.files.find((x) => x.path === path);
   return f ? f.x + f.y : "";
 };
-// Whether the folder and every commit of the learner hold only the original project's versions of a file.
+// Whether the folder and the learner's commits hold only the original project's versions of a file.
 export function untouched(n: Now, path: string): boolean {
   const theirs = new Set(original(n).commits.map((c) => filesAt(n.w.objects, c.id)[path]));
   const kept = (id: string) => { const blob = filesAt(n.w.objects, id)[path]; return !!blob && theirs.has(blob); };
   return stateOf(n, path) === "  " && [head(n), ...own(n)].every(kept);
 }
-// Whether git would delete this branch without a complaint: what it follows, or else the project, has its commits.
+// Whether `git branch -d` would agree: what it follows, or else the project, has its commits.
 export function safeToDelete(n: Now, name: string): boolean {
   const mine = laptop(n)?.labels.find((l) => l.kind === "local" && l.name === name);
   return !mine || within(n, mine.id, (mine.track && at(laptop(n), mine.track.upstream)) ?? at(original(n), "main"));
@@ -62,5 +62,5 @@ export function safeToDelete(n: Now, name: string): boolean {
 // Whether every change to a file git knows is in a commit.
 export const tidy = (n: Now): boolean => (laptop(n)?.files ?? []).every((f) => f.x === "?" || f.x + f.y === "  ");
 // Whether a command that starts like this ran and worked since the step began.
-export const didRun = (n: Now, start: RegExp): boolean => n.ran.some((r) => r.code === 0 && r.line.split(/&&|;/).some((part) => start.test(part.trim())));
+export const didRun = (n: Now, start: RegExp): boolean => n.ran.some((r) => r.code === 0 && r.line.split(/&&|;/).some((part) => start.test(part.trim().replace(/\s+/g, " "))));
 export const wasRefused = (n: Now): boolean => n.ran.some((r) => r.events.some((e) => e.type === "rejected"));

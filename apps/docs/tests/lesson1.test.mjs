@@ -97,7 +97,7 @@ const WRONG = [
   ["push", ["git push origin {branch}"], /-u/],
   ["review", ["gh pr close 1"], /closed/],
   ["review", ["git push origin --delete {branch}"], /closed/],
-  ["review", ['git commit --amend -m "One commit"'], /old commit|history/],
+  ["review", ['git commit --amend -m "One commit"'], /no longer has the commits/],
   ["fetch", ["git pull --no-rebase upstream main"], /only downloads/],
   ["rebase", ["git merge upstream/main"], /merge/],
   ["rebase", ["touch notes.txt && git add notes.txt"], /not in a commit/],

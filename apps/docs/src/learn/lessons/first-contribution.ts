@@ -36,7 +36,7 @@ const REMEMBERED = need((n) => !synced(n) || tracked(n), "The push worked, but g
 const FOLLOWS = need((n) => !!forkTip(n) && tracked(n), "Your branch does not follow the branch on your fork any more.");
 const NOT_MERGED = need((n) => !n.v.prs.some((p) => p.state === "merged"), "Your change is merged already. In this lesson, a maintainer does that at the end.");
 const PR_OPEN = need((n) => myPr(n)?.state === "open", "Your pull request is closed now. The next steps need it open.");
-const SAME_STORY = need((n) => within(n, forkTip(n), head(n)), "You changed an old commit, so your fork and your laptop have a different history. Here we add a new commit.");
+const SAME_STORY = need((n) => within(n, forkTip(n), head(n)), "Your branch no longer has the commits that are on your fork. Here we add a new commit on top of them.");
 const TWO_SAVED = need((n) => stateOf(n, README) === "  " && titleFixed(committed(n, README)) && typoFixed(committed(n, README)) && own(n).length > 1, "Your two fixes to <code>README.md</code> are no longer saved as two commits on this branch.");
 const STILL = need(synced, "This step only downloads. Your own branch should not move yet.");
 const NEWS = need((n) => at(laptop(n), "upstream/main") === newest(n), "Your laptop does not have the newest version of the project. Type <code>git fetch upstream</code>.");
