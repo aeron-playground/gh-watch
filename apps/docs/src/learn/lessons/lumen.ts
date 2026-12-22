@@ -23,3 +23,10 @@ export const LUMEN: Scenario = {
     { by: MIRA, message: "Write the setup guide", files: { "docs/setup.md": SETUP } },
   ],
 };
+
+// The same project later: the typos are fixed, and you have your fork and your clone.
+export const FIXED = README.replace("Lumne", "Lumen").replace("teh", "the");
+export const LUMEN_CLONED: Scenario = {
+  ...LUMEN, start: "cloned",
+  seed: LUMEN.seed.map((c) => (c.files["README.md"] ? { ...c, files: { ...c.files, "README.md": FIXED } } : c)),
+};
