@@ -35,7 +35,7 @@ test("a saved scene opens before the second download is here", async () => {
   const was = seen(s);
   await enter(s, scene("pr")); // this one needs the download
   assert.equal(seen(s), was);
-  assert.match(notes(s).at(-1), /did not load/);
+  assert.match(notes(s).at(-1), /did not load.* or reload the page\.$/);
 });
 
 test("of two starts that wait for the download, the last press wins", () => {

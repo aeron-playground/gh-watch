@@ -6,12 +6,12 @@ import { CLONED, SCENES, YOURS } from "../../learn/scenes.ts";
 const PEOPLE = [
   { name: "Jonas", who: "a teammate", deeds: [
     ["push", "Push a commit", "Jonas adds a file to the original project."],
-    ["same-line", "Change your line", "Jonas changes the same line as you. Your next merge or rebase stops at a conflict."],
+    ["same-line", "Change your line", "Jonas changes the same line as you. Fetch it and merge it, and you get a conflict."],
   ] },
   { name: "Mira", who: "the maintainer", deeds: [
     ["comment", "Comment", "Mira writes a word on your pull request."],
     ["ask", "Ask for a change", "Mira wants one more change before the merge."],
-    ["merge", "Merge", "Your commits go to main, with one extra commit that joins them. gh pr merge 1 --merge does the same here."],
+    ["merge", "Merge", "Your commits go to main, with one extra commit that joins them. gh pr merge with its number and --merge does the same."],
     ["squash", "Squash", "All your commits become one new commit on main."],
     ["rebase", "Rebase", "Your commits are copied to the end of main, one by one."],
     ["close", "Close", "Mira says no, and closes your pull request."],

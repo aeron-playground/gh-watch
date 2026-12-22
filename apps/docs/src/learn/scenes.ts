@@ -57,7 +57,7 @@ export async function enter(store: Store, to: Lesson, from?: SavedWorld | null, 
     try {
       await store.load();
     } catch {
-      return store.say("This start did not load. Check your internet connection. Then try again.");
+      return store.say("This start did not load. Check your internet connection. Then try again, or reload the page.");
     }
     if (turn !== mine) return;
   }

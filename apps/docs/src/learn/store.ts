@@ -263,7 +263,7 @@ export async function createStore(lesson: Lesson, disk: Disk | null, more: () =>
     restart() {
       restart(state);
       fresh();
-      add(note("This step starts again. Everything is as it was at its beginning."));
+      add(note("This step starts again, with everything as it was."));
       tell("jump");
     },
     async next() {
@@ -298,7 +298,7 @@ export async function createStore(lesson: Lesson, disk: Disk | null, more: () =>
         if (era !== born) return;
       }
       const from = back && !worlds.length ? back : { was: { ...state }, undos, worlds, names, back: null }; // only looked around: keep the first
-      land(play(lesson, step), from, `Chapter ${i + 1}: ${lesson.chapters[i]}. The steps before it are done for you. Undo takes you back to where you were.`);
+      land(play(lesson, step), from, `Chapter ${i + 1}: ${lesson.chapters[i]}. The steps before it are done for you. Undo takes you back.`);
     },
     startOver() {
       Object.assign(state, play(lesson));
