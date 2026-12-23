@@ -193,13 +193,24 @@ test("a remote label knows the real branch, and how far it went on", () => {
   assert.equal(cloned("nope/main"), null);
 });
 
-test("a remote label says when its branch is gone, or was replaced with other commits", () => {
+test("a remote label says when its branch went back, or is gone", () => {
   const p = play(SCENES.find((s) => s.scene === "pr"), 0), refs = p.world.repos["you/lumen"].refs, [ref] = Object.keys(refs).filter((r) => r !== "refs/heads/main" && !r.endsWith("/HEAD")), label = `origin/${ref.slice(11)}`;
   assert.equal(realBranch(now(p), label).say, "Your fork has nothing newer.");
   refs[ref] = refs["refs/heads/main"];
-  assert.equal(realBranch(now(p), label).say, "The real branch has other commits now.");
+  assert.equal(realBranch(now(p), label).say, "Your fork went back to an older commit.");
   delete refs[ref];
   assert.equal(realBranch(now(p), label).say, "That branch is gone from your fork.");
+});
+
+test("after a forced sync, a remote label knows if the fork only went back, or has other commits", () => {
+  const p = play(SCENES.find((s) => s.scene === "cloned"), 0), say = () => realBranch(now(p), "origin/main").say;
+  put(p, "git commit --allow-empty -m mine");
+  put(p, "git push origin main");
+  put(p, "gh repo sync you/lumen --force");
+  assert.equal(say(), "Your fork went back to an older commit.");
+  put(p, { type: "push", by: "jonas", repo: "lumen-dev/lumen", branch: "main", message: "Add one", files: { "one.md": "one\n" } });
+  put(p, "gh repo sync you/lumen --force");
+  assert.equal(say(), "The real branch has other commits now.");
 });
 
 test("a remote label finds its place by the address, so a renamed remote still works", () => {
