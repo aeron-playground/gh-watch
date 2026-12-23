@@ -109,7 +109,9 @@ export const CONFLICTS: Lesson = {
       command: "git status",
       parts: [["git", "the tool that keeps the history"], ["status", "show where I am and which files need me"]],
       needs: IN_REBASE, goal: (n) => didRun(n, /^git status\b/) || doing(n) !== "rebase",
-      after: "Read it slowly, it says everything. <b>both modified</b> is the file with the question. It also names the command to go on, and the one to go back.",
+      after: (n) => (didRun(n, /^git status .*-(s|-short)/)
+        ? "The <code>UU</code> in front of <code>README.md</code> means that both sides changed it. This is the short form. <code>git status</code> alone also names the command to go on, and the one to go back."
+        : "Read it slowly, it says everything. <b>both modified</b> is the file with the question. It also names the command to go on, and the one to go back."),
     },
     {
       id: "choose", chapter: 2, title: "Choose the words",

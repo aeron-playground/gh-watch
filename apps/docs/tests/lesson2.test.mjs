@@ -50,6 +50,18 @@ test("the pull request has conflicts exactly when the texts say so", () => {
   assert.deepEqual(seen.filter(([, torn]) => torn).map(([id]) => id), ["faster", "rebase", "where", "choose", "add", "continue", "again", "merge", "abort", "once-more", "write", "add-2", "save"]);
 });
 
+test("the short status is explained in its own letters", () => {
+  for (const line of ["git status -s", "git status --short", "git status -sb"]) {
+    const p = play(CONFLICTS, nth("where"));
+    put(p, line);
+    assert.match(afterText(p), /<code>UU<\/code> in front of <code>README\.md<\/code> means that both sides changed it/, line);
+    assert.doesNotMatch(afterText(p), /both modified/, line);
+  }
+  const p = play(CONFLICTS, nth("where"));
+  put(p, "git status");
+  assert.match(afterText(p), /both modified/);
+});
+
 test("other ways that work win too", () => {
   for (const [id, lines] of [
     ["continue", ['git commit -am "Say how to start fast"', "git rebase --continue"]],
