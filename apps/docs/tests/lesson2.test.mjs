@@ -87,10 +87,32 @@ test("a learner who runs ahead gets the finished steps as done", () => {
 });
 
 test("a command the simulator does not know changes nothing", () => {
-  for (const line of ["git checkout --theirs README.md", "git checkout --ours README.md", "git mergetool"]) {
-    const p = play(CONFLICTS, nth("choose")), before = text(now(p));
-    assert.notEqual(put(p, line).code, 0);
-    assert.deepEqual([text(now(p)), offPath(p)], [before, null]);
+  const p = play(CONFLICTS, nth("choose")), before = text(now(p));
+  assert.notEqual(put(p, "git mergetool").code, 0);
+  assert.deepEqual([text(now(p)), offPath(p)], [before, null]);
+});
+
+const onward = (p, at) => { while (p.step < CONFLICTS.steps.length - 1) { assert.equal(next(p), "ok", at); showMe(p); assert.notEqual(p.won, null, `${at}, then ${stepOf(p).id}`); } };
+for (const [id, side, words] of [["choose", "theirs", "It starts in half a second."], ["write", "ours", "Install it with npm, in one command."], ["write", "theirs", "Install it with one short command."]]) {
+  test(`one whole side answers the question: --${side} at ${id}, and then on to the end`, () => {
+    for (const cmd of ["checkout", "restore"]) {
+      const p = play(CONFLICTS, nth(id));
+      assert.equal(put(p, `git ${cmd} --${side} README.md`).code, 0);
+      assert.deepEqual([p.won !== null, offPath(p), text(now(p)).includes(words)], [true, null, true]);
+      onward(p, `${cmd} --${side} at ${id}`);
+    }
+  });
+}
+
+test("--ours in the rebase takes Jonas's whole file: the card says so, and names both ways out", () => {
+  for (const back of ["git checkout --theirs README.md", null]) {
+    const p = play(CONFLICTS, nth("choose"));
+    put(p, "git checkout --ours README.md");
+    assert.equal(p.won, null);
+    assert.match(offPath(p), /^This is Jonas's whole file, so your line about npm is gone too\. In a rebase, your own side is called <code>--theirs<\/code>\.$/);
+    if (back) put(p, back); else { restart(p); showMe(p); }
+    assert.deepEqual([p.won !== null, offPath(p)], [true, null]);
+    onward(p, String(back));
   }
 });
 

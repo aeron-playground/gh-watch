@@ -23,7 +23,9 @@ const onTop: Check = (n) => within(n, newest(n), head(n));
 const unless = (kind: string, { ok, say }: Need): Need => ({ ok: (n) => doing(n) === kind || ok(n), say }); // not asked while git is busy with that
 const NOT_MERGED = need((n) => myPr(n)?.state !== "merged", "Your pull request is merged already. This lesson needs it open.");
 const WORDS = need((n) => has(committed(n, README), MINE.fast, MINE.install), "The two lines you changed in <code>README.md</code> are not in your last commit any more. This lesson needs them.");
-const NPM = need((n) => has(working(n, README), MINE.install), "Your line about npm is gone from <code>README.md</code>. The next chapter needs it, so only change the line with the conflict.");
+const NPM = need((n) => has(working(n, README), MINE.install), (n) => doing(n) === "rebase" && working(n, README) === JONAS_1
+  ? "This is Jonas's whole file, so your line about npm is gone too. In a rebase, your own side is called <code>--theirs</code>."
+  : "Your line about npm is gone from <code>README.md</code>. The next chapter needs it, so only change the line with the conflict.");
 const NO_MERGE = need((n) => doing(n) !== "merge" && !joined(n), "You used a merge. That works too, and it comes in the last chapter. Here we practice a rebase.");
 const stopped = (what: string) => (n: Now): string => `The ${what} is stopped, ` + (tidy(n) ? `and everything is back to how it was. Type <code>git ${what} upstream/main</code> to begin it again.`
   : "but your folder has changes that are not in a commit. Type <code>git reset --hard</code> to throw them away.");
