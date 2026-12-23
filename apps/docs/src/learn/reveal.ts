@@ -25,6 +25,7 @@ export function changedPlace(c: Change): Spot | null {
 }
 
 const GLIDE = 500, SLOW = 50; // ms. SLOW: the most that one frame counts for, so a busy phone skips nothing
+const LEAST = 130; // px that the docked words need between the bar and an open terminal
 const AIR = 8, TOP = 24, UNDER = 18; // px. Above TOP the card counts as in view. UNDER: how far the docked words go behind the terminal
 
 export function createReveal(root: HTMLElement, sheet: Sheet): Reveal {
@@ -59,6 +60,12 @@ export function createReveal(root: HTMLElement, sheet: Sheet): Reveal {
     root.classList.toggle("away", !!words);
     document.documentElement.style.setProperty("--news", words ? `${words.offsetHeight}px` : "0px");
   }
+  // The docked words stand on an open terminal too. False when it is low, or when there is no room for them.
+  function onTop(): boolean {
+    const yes = term.matches(".tall") && term.getBoundingClientRect().top - bar.getBoundingClientRect().bottom >= LEAST;
+    document.documentElement.style.setProperty("--sheet", yes ? `${term.offsetHeight}px` : "");
+    return yes;
+  }
   // The free part of the screen.
   function room(): [number, number] {
     const docked = root.matches(".away") ? news()!.offsetHeight - UNDER : 0; // its full height, also while it still comes in
@@ -69,12 +76,17 @@ export function createReveal(root: HTMLElement, sheet: Sheet): Reveal {
     return Math.min(r.bottom, bottom) - Math.max(r.top, top) >= Math.min(r.height, bottom - top) * 0.8;
   }
 
-  const back = (): void => { if (!moving && scrollY < TOP && root.matches(".away")) dock(false); }; // the card is in view again
+  const back = (): void => { if (!moving && scrollY < TOP && root.matches(".away") && !onTop()) dock(false); }; // the card is in view again
   for (const type of ["pointerdown", "touchmove", "wheel", "keydown"]) addEventListener(type, stop, { passive: true });
   for (const type of ["touchstart", "touchend", "touchcancel"]) addEventListener(type, (e) => { fingers = (e as TouchEvent).touches.length; }, { passive: true });
   addEventListener("pointerup", () => { fingers = 0; }, true); // it comes before touchend, and before a drop runs its command
   addEventListener("scroll", back, { passive: true });
-  small.addEventListener("change", () => dock(false));
+  small.addEventListener("change", () => { onTop(); dock(false); });
+  sheet.moved = () => {
+    const words = news();
+    if (onTop() && words && !inView(words)) dock(true);
+    else back();
+  };
 
   return {
     after(c, top) {
