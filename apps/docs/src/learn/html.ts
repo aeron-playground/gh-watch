@@ -58,8 +58,7 @@ function tagTip(t: Tag, place: Place): string {
   if (place !== "laptop") return `${t.name}: a branch on GitHub`;
   if (t.here) return `HEAD: you are here, on the branch ${t.name}`;
   if (t.kind === "local") return `${t.name}: a branch on your laptop. Click it, or drag it.`;
-  if (t.name.startsWith("origin/")) return `${t.name}: what your laptop remembers about your fork. Fetch and push update it.`;
-  return `${t.name}: what your laptop remembers about the original. Fetch updates it.`;
+  return `${t.name}: what your laptop remembers about this branch on GitHub. Fetch and push update it.`; // tips.ts adds whose branch it is
 }
 export function tagHTML(t: Tag, place: Place): string {
   const remote = t.kind === "remote" ? (t.name.startsWith("origin/") ? " r-origin" : " r-upstream") : "";

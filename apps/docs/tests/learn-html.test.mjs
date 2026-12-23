@@ -37,6 +37,14 @@ test("a long branch name keeps its full text in the tooltip", () => {
   assert.match(statusLine(now(p).v), new RegExp(`<b[^>]*data-tip="${LONG}"`));
 });
 
+test("a remote label's own words do not guess whose branch it is", () => {
+  for (const name of ["origin/main", "upstream/main", "mine/main"]) {
+    const [, tip] = /data-tip="([^"]*)"/.exec(tagHTML({ kind: "remote", name, id: "1".repeat(40), here: false }, "laptop"));
+    assert.match(tip, new RegExp(`^${name}: what your laptop remembers`));
+    assert.doesNotMatch(tip, /fork|original/, "the address decides that, not the name");
+  }
+});
+
 test("the status line says where you are, what differs and what changed", () => {
   const say = (p) => visibleText(statusLine(now(p).v)).replace(/ ,/g, ",");
   assert.equal(say(play(FIRST)), "");

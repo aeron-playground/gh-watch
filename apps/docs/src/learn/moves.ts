@@ -23,10 +23,11 @@ export function realBranch(n: Now, label: string): { place: Place; name: string;
   const old = place(n, "laptop")?.labels.find((l) => l.kind === "remote" && l.name === label)?.id;
   if (!p || !r || !old) return null;
   const id = r.labels.find((l) => l.name === name)?.id, news = id ? r.commits.filter((c) => has(n, c.id, id) && !has(n, c.id, old)).length : 0;
-  const say = !id ? `That branch is gone from ${p === "fork" ? "your fork" : "the original"}.`
-    : id === old ? "It is up to date."
+  const [who, whose] = p === "fork" ? ["Your fork", "your fork"] : ["The original", "the original"];
+  const say = !id ? `That branch is gone from ${whose}.`
+    : id === old ? `${who} has nothing newer.`
       : !has(n, old, id) ? "The real branch has other commits now." // somebody replaced them
-        : `${p === "fork" ? "Your fork" : "The original"} has ${news} newer commit${news === 1 ? "" : "s"}.`;
+        : `${who} has ${news} newer commit${news === 1 ? "" : "s"}.`;
   return { place: p, name, say };
 }
 

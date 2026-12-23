@@ -183,11 +183,11 @@ test("a remote label knows the real branch, and how far it went on", () => {
   const scene = (id, ...lines) => { const p = play(SCENES.find((s) => s.scene === id), 0); for (const l of lines) put(p, l); return (label) => realBranch(now(p), label); };
   const push = (n) => ({ type: "push", by: "jonas", repo: "lumen-dev/lumen", branch: "main", message: `Add ${n}`, files: { [`${n}.md`]: `${n}\n` } });
   const cloned = scene("cloned");
-  assert.deepEqual(cloned("origin/main"), { place: "fork", name: "main", say: "It is up to date." });
-  assert.deepEqual(cloned("upstream/main"), { place: "original", name: "main", say: "It is up to date." });
+  assert.deepEqual(cloned("origin/main"), { place: "fork", name: "main", say: "Your fork has nothing newer." });
+  assert.deepEqual(cloned("upstream/main"), { place: "original", name: "main", say: "The original has nothing newer." });
   assert.equal(scene("cloned", push("one"))("upstream/main").say, "The original has 1 newer commit.");
   assert.equal(scene("cloned", push("one"), push("two"))("upstream/main").say, "The original has 2 newer commits.");
-  assert.equal(scene("cloned", push("one"), "git fetch upstream")("upstream/main").say, "It is up to date.");
+  assert.equal(scene("cloned", push("one"), "git fetch upstream")("upstream/main").say, "The original has nothing newer.");
   assert.equal(scene("cloned", push("one"), push("two"), "gh repo sync you/lumen")("origin/main").say, "Your fork has 2 newer commits.");
   assert.equal(cloned("main"), null);
   assert.equal(cloned("nope/main"), null);
@@ -195,7 +195,7 @@ test("a remote label knows the real branch, and how far it went on", () => {
 
 test("a remote label says when its branch is gone, or was replaced with other commits", () => {
   const p = play(SCENES.find((s) => s.scene === "pr"), 0), refs = p.world.repos["you/lumen"].refs, [ref] = Object.keys(refs).filter((r) => r !== "refs/heads/main" && !r.endsWith("/HEAD")), label = `origin/${ref.slice(11)}`;
-  assert.equal(realBranch(now(p), label).say, "It is up to date.");
+  assert.equal(realBranch(now(p), label).say, "Your fork has nothing newer.");
   refs[ref] = refs["refs/heads/main"];
   assert.equal(realBranch(now(p), label).say, "The real branch has other commits now.");
   delete refs[ref];
@@ -205,5 +205,5 @@ test("a remote label says when its branch is gone, or was replaced with other co
 test("a remote label finds its place by the address, so a renamed remote still works", () => {
   const p = play(SCENES.find((s) => s.scene === "cloned"), 0);
   put(p, "git remote rename origin mine");
-  assert.deepEqual(realBranch(now(p), "mine/main"), { place: "fork", name: "main", say: "It is up to date." });
+  assert.deepEqual(realBranch(now(p), "mine/main"), { place: "fork", name: "main", say: "Your fork has nothing newer." });
 });
