@@ -59,7 +59,7 @@ const still = (page: Page): Promise<void> => page.evaluate(async () => {
 });
 
 // 1280x748 and a phone, both at 200 % zoom. And a phone where only the text is larger, as its font setting does it.
-for (const [width, height, text] of [[640, 374, 1], [195, 332, 1], [390, 664, 1.3], [390, 664, 1.5]] as const) {
+for (const [width, height, text] of [[640, 374, 1], [956, 440, 1], [195, 332, 1], [390, 664, 1.3], [390, 664, 1.5]] as const) {
   test(`nothing is cut off or out of reach at ${width}x${height}, text x${text}`, async ({ page }) => {
     const wide = () => page.setViewportSize({ width: 1532, height: 748 }), small = () => page.setViewportSize({ width, height });
     const bad: Record<string, string[]> = {}, two = walker(CONFLICTS), one = walker(FIRST);

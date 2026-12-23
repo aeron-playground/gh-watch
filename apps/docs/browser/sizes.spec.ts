@@ -51,7 +51,7 @@ const missed = (page: Page) => page.evaluate(() => {
 
 test.describe("on a small screen", () => {
   test.use({ hasTouch: true });
-  for (const [width, height] of [[320, 568], [360, 640], [390, 664], [412, 839], [768, 1024], [844, 390]]) {
+  for (const [width, height] of [[320, 568], [360, 640], [390, 664], [412, 839], [768, 1024], [844, 390], [956, 440]]) {
     for (const lesson of [FIRST, CONFLICTS]) test(`every step of ${lesson.id} works at ${width}x${height}`, async ({ page }) => {
       test.slow();
       const { STEPS, onStep, open } = walker(lesson), bad: string[] = [];

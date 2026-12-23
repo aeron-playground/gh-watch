@@ -148,6 +148,38 @@ test("turning the phone in the middle of a step keeps everything", async ({ page
   }
 });
 
+for (const size of [[932, 430], [956, 370], [1040, 480]] as const) test(`a large phone on its side, ${size.join("x")}, shows where to type`, async ({ page }) => {
+  await small(page, size);
+  await open(page);
+  await expect(page.locator("#in")).toBeInViewport({ ratio: 1 });
+  await showMe(page);
+  await expect(page.locator("#in")).toBeInViewport({ ratio: 1 });
+});
+
+test("a tablet keeps its layout when the keyboard makes the window low", async ({ page }) => { // Android does that
+  await small(page, [1180, 820]);
+  await open(page);
+  const fixed = () => page.evaluate(() => getComputedStyle(document.querySelector(".term")!).position);
+  expect(await fixed()).toBe("static");
+  await small(page, [1180, 440]);
+  expect(await fixed()).toBe("static");
+});
+
+test("a small tablet loses nothing when its keyboard opens and closes", async ({ page }) => {
+  await small(page, [1024, 600]);
+  await open(page);
+  await goTo(page, "stage");
+  await page.fill("#in", "git add READ");
+  await small(page, [1024, 300]);
+  await expect(page.locator("#in")).toBeInViewport({ ratio: 1 });
+  await expect(page.locator("#in")).toHaveValue("git add READ");
+  await type(page, "git add README.md");
+  await small(page, [1024, 600]);
+  await expect(won(page)).toBeVisible();
+  await expect(page.locator(".away")).toHaveCount(0);
+  await expect(page.locator('[data-a="next"]')).toBeInViewport({ ratio: 1 });
+});
+
 test("a wide window has no sheet", async ({ page }) => {
   await open(page);
   await type(page, "git status");
@@ -480,7 +512,7 @@ test.describe("with a finger", () => {
     expect(line.bottom).toBeLessThanOrEqual(line.box);
   });
 
-  for (const size of [[320, 568], [390, 664], [844, 390], [1180, 820]] as const) test(`every control is large enough for a finger at ${size.join("x")}`, async ({ page }) => {
+  for (const size of [[320, 568], [390, 664], [844, 390], [956, 440], [1180, 820]] as const) test(`every control is large enough for a finger at ${size.join("x")}`, async ({ page }) => {
     await small(page, size);
     await open(page);
     const bad: Record<string, string[]> = { start: await hard(page) };
