@@ -32,7 +32,7 @@ type Cmd = "checkout" | "restore"; // the first word of the error's name
 export function pick(specs: string[], known: string[], cmd: Cmd): string[] {
   const hits = specs.map((spec) => matchPaths(spec, known)), lost = specs.filter((_, i) => !hits[i].length);
   if (lost.length) fail(`${cmd}.no-match`, 1, ...lost.map((spec) => `error: pathspec '${spec}' did not match any file(s) known to git`));
-  return [...new Set(hits.flat())];
+  return [...new Set(hits.flat())].sort();
 }
 
 // Copies files back from the index, and says how many changed. side: which version of a file in conflict.

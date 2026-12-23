@@ -87,7 +87,7 @@ parity("a moved block keeps lines added inside it, in a pick and in a merge", [.
 // Two files that both sides changed, one that they deleted, one that you deleted, and one that nobody touched.
 const sides = ["git switch -c fix", typo, port, rm("docs/setup.md"), sub("src/router.js", "", "// theirs\n"), "git add -A", 'git commit -m "Theirs"', "git switch main",
   tiny, sub("src/server.js", "8080", "7070"), guide, rm("src/router.js"), "git add -A", 'git commit -m "Mine"'];
-const TAKES = ["git checkout --ours README.md", "git status -s", "git checkout --theirs README.md src/server.js", "git checkout --theirs README.md", "git checkout --ours -- README.md", "git restore --theirs README.md", "git restore --ours .",
+const TAKES = ["git checkout .", "git restore .", "git checkout --ours README.md", "git status -s", "git checkout --theirs README.md src/server.js", "git checkout --theirs README.md", "git checkout --ours -- README.md", "git restore --theirs README.md", "git restore --ours .",
   "git status -s", "git diff", "git checkout --theirs docs/setup.md", "git checkout --ours docs/setup.md src/router.js", "git checkout --theirs .", "git checkout --ours --theirs README.md", "git checkout --theirs --ours README.md",
   "git checkout --ours", "git checkout --theirs --", "git checkout --ours main", "git checkout --ours HEAD", "git checkout --theirs fix README.md", "git checkout --ours main -- README.md", "git checkout --ours nope -- README.md",
   "git checkout --ours nope", "git checkout --ours README.md nope nope2", "git checkout --ours -b x", "git checkout --detach --theirs", "git restore --ours", "git restore --ours --staged", "git restore --ours --staged README.md",
