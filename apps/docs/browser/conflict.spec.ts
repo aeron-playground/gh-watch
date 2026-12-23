@@ -1,6 +1,6 @@
 // Conflicts in the files panel. They are made on lesson 1's page, with two local branches.
 import { expect, test, type Page } from "@playwright/test";
-import { goTo, open, out, type } from "./page.ts";
+import { goTo, open, out, pick, spot, type } from "./page.ts";
 
 const file = (page: Page) => page.locator("#laptop .doc");
 const keep = (page: Page, what: string) => page.locator(`#laptop [data-keep$=":${what}"]`);
@@ -57,6 +57,19 @@ test("a conflict after a stash pop shows its buttons too", async ({ page }) => {
   await expect(file(page)).toContainText("From your stash");
   await keep(page, "theirs").click();
   await expect(file(page)).toHaveText("stashed");
+});
+
+test("a file with marker lines that is dropped on Staged stays, and the terminal says why", async ({ page }) => {
+  await start(page);
+  await type(page, "git merge theirs");
+  const why = "docs/setup.md still has marker lines. Press a Keep button, or Edit, first.";
+  await pick(page, "file:docs/setup.md", spot(page, "changed"));
+  await page.mouse.up();
+  await expect(out(page)).not.toContainText(why); // only over Staged
+  await pick(page, "file:docs/setup.md", spot(page, "staged"));
+  await page.mouse.up();
+  await expect(out(page)).toContainText(why);
+  await expect(page.locator("#laptop [data-keep]")).toHaveCount(3);
 });
 
 test("strange text in a conflict shows as typed", async ({ page }) => {

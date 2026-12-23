@@ -167,7 +167,7 @@ export async function start(root: HTMLElement, course: Course, early: () => Earl
       board, asked, now: () => now(play), fill: terminal.fill,
       run(line) { terminal.focus(); run(line); },
       act(a) { stop(); return store.act(a); },
-      stop, focus: terminal.focus,
+      stop, focus: terminal.focus, say: store.say,
       file: files.shown,
     });
     if (late) files.use(late.conflictHTML);

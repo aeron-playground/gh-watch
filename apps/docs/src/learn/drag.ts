@@ -33,7 +33,7 @@ function copyOf(el: HTMLElement): HTMLElement {
   return ghost;
 }
 
-export function createDrag(root: HTMLElement, o: { command(what: string, onto: string): string | null; best(what: string): string | null; begin(): void; drop(line: string): void; missed(): void }): Drag {
+export function createDrag(root: HTMLElement, o: { command(what: string, onto: string): string | null; best(what: string): string | null; begin(): void; drop(line: string): void; missed(what: string, onto?: string): void }): Drag {
   const tip = build('<div class="tip" aria-hidden="true" hidden></div>');
   let held: Held | null = null, frame = 0, x = 0, y = 0;
   let swallow = false; // the click that comes after a drag is not a click
@@ -115,11 +115,10 @@ export function createDrag(root: HTMLElement, o: { command(what: string, onto: s
       swallow = true;
       setTimeout(() => { swallow = false; }, 300);
     }
-    const line = held.over?.line;
-    const moved = !!held.ghost;
+    const { what } = held, line = held.over?.line, moved = !!held.ghost;
     letGo();
     if (line) o.drop(line);
-    else if (moved) o.missed();
+    else if (moved) o.missed(what, document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-drop]")?.dataset.drop);
   });
   root.addEventListener("pointercancel", letGo);
   root.addEventListener("dragstart", (e) => e.preventDefault()); // the browser's own way of dragging

@@ -10,7 +10,7 @@ import { createEffects } from "./effects.ts";
 import { createExplain } from "./explain.ts";
 import type { Now, Step } from "./lesson.ts";
 import { createMenu } from "./menu.ts";
-import { dropCommand } from "./moves.ts";
+import { dropCommand, hasMarks } from "./moves.ts";
 import { named } from "./runner.ts";
 import { createSteps } from "./steps.ts";
 import type { Change } from "./store.ts";
@@ -32,6 +32,7 @@ interface Page {
   focus(): void; // back to the terminal
   file(): string; // the open file
   fill(line: string): void;
+  say(text: string): void; // a note in the terminal
 }
 
 export function createExtras(root: HTMLElement, page: Page): Extras {
@@ -56,7 +57,11 @@ export function createExtras(root: HTMLElement, page: Page): Extras {
     },
     begin() { tips.hide(); arrow.hide(); },
     drop: page.run,
-    missed: arrow.soon,
+    missed(what, onto) {
+      const path = /^file:(.*)$/.exec(what)?.[1];
+      if (path && onto === "staged" && hasMarks(page.now(), path)) page.say(`${path} still has marker lines. Press a Keep button, or Edit, first.`);
+      arrow.soon();
+    },
   });
   const edit = createEdit(root, { save: (path, text) => page.act({ type: "edit", path, text }), saved: page.focus });
   arrow.soon();
