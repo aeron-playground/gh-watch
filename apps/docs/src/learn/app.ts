@@ -59,13 +59,16 @@ export async function start(root: HTMLElement, course: Course, early: () => Earl
     terminal.focus();
   });
 
+  const focused = (): boolean => { const el = document.activeElement; return !!el && el !== document.body && !el.matches(":disabled") && el.checkVisibility(); };
   function draw(c: Change | null): void {
-    const n = now(play);
+    const n = now(play), had = focused();
     board.draw(n, c);
-    const lost = files.draw(n), gone = coach.draw();
+    files.draw(n);
+    coach.draw();
     terminal.draw(n); // after the card, which can take some of its room
-    if (gone || lost) terminal.focus();
     undo.disabled = !store.canUndo();
+    if (had && !focused()) terminal.focus(); // the focused button is gone
+    if (had && !focused()) root.querySelector<HTMLElement>("h1")!.focus({ preventScroll: true }); // a phone, where the terminal would open the keyboard
     other.target = store.saved() ? "" : "_blank"; // leaving this page would lose the work
   }
 
