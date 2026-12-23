@@ -1,7 +1,7 @@
 import { exec, parseLine, type Event, type Line, type Result } from "./cli.ts";
 import { complete } from "./complete.ts";
 import { sideOf } from "./git/add.ts";
-import { hintFor } from "./hints.ts";
+import { hintFor, marked } from "./hints.ts";
 import { blobText, filesAt } from "./objects.ts";
 import { laptopOf, slugOf } from "./places.ts";
 import { headBranch, headId, short } from "./refs.ts";
@@ -51,9 +51,10 @@ function did(was: World, w: World, words: string[], r: Result): string {
   const work = a.work, now = b.work.files;
   // The name at a commit, other than the branch that moves. The typed one first.
   const nameOf = (id: string) => { const all = Object.keys(b.refs).filter((x) => b.refs[x] === id && x !== b.head && !x.endsWith("/HEAD")).map(shortLabel); return all.find((x) => words.includes(x)) ?? all[0] ?? `commit ${short(w.objects, id)}`; };
-  // Files that lose words no commit has.
+  // Files that lose words no commit has. Git's marker lines and a whole side of a conflict are not your words.
   const side = sideOf(words), torn = side ? changed.filter((p) => !own(work.index, p)?.id) : [];
-  const lost = /^(reset|restore|checkout)$/.test(sub) ? changed.filter((p) => { if (torn.includes(p)) return false; const id = own(head, p), had = own(work.files, p); return had !== undefined && (!id || blobText(w.objects, id) !== had); }) : [];
+  const known = (p: string, had = "") => marked(had) || Object.values(work.index[p]).some((id) => blobText(w.objects, id) === had);
+  const lost = /^(reset|restore|checkout)$/.test(sub) ? changed.filter((p) => { const id = own(head, p), had = own(work.files, p); return had !== undefined && !(torn.includes(p) && known(p, had)) && (!id || blobText(w.objects, id) !== had); }) : [];
 
   const main = (): string => {
     if (words[2] === "--abort") return `Gives up the ${sub}.${r.lines.length ? "" : " Your branch goes back to how it was."}`; // it prints only when you moved the branch yourself
