@@ -1,5 +1,5 @@
 import { parity, edit, rm, sub, take } from "../helpers/parity.mjs";
-import { typo, name, port, guide, c, clash } from "../helpers/steps.mjs";
+import { typo, name, port, guide, tiny, tinyAfterTypo, c, clash } from "../helpers/steps.mjs";
 import * as sim from "../helpers/sim.mjs";
 
 const resolve = (w, rev) => sim.resolve(w, rev);
@@ -83,3 +83,20 @@ const moved = [edit("plan.txt", plan(0, 1, 2, 3, 4, 5, 6, 7)), "git add plan.txt
   c("Add two steps"), "git switch main", edit("plan.txt", plan(0, 5, 6, 1, 2, 4, 7)), c("Reorder the plan")];
 parity("a moved block keeps lines added inside it, in a pick and in a merge", [...moved, "git cherry-pick fix", "git status", "git reset --hard HEAD~1",
   "git merge fix", "git status", "git revert --no-edit HEAD~1", "git status"], { noRefusals: true });
+
+// Two files that both sides changed, one that they deleted, one that you deleted, and one that nobody touched.
+const sides = ["git switch -c fix", typo, port, rm("docs/setup.md"), sub("src/router.js", "", "// theirs\n"), "git add -A", 'git commit -m "Theirs"', "git switch main",
+  tiny, sub("src/server.js", "8080", "7070"), guide, rm("src/router.js"), "git add -A", 'git commit -m "Mine"'];
+const TAKES = ["git checkout --ours README.md", "git status -s", "git checkout --theirs README.md src/server.js", "git checkout --theirs README.md", "git checkout --ours -- README.md", "git restore --theirs README.md", "git restore --ours .",
+  "git status -s", "git diff", "git checkout --theirs docs/setup.md", "git checkout --ours docs/setup.md src/router.js", "git checkout --theirs .", "git checkout --ours --theirs README.md", "git checkout --theirs --ours README.md",
+  "git checkout --ours", "git checkout --theirs --", "git checkout --ours main", "git checkout --ours HEAD", "git checkout --theirs fix README.md", "git checkout --ours main -- README.md", "git checkout --ours nope -- README.md",
+  "git checkout --ours nope", "git checkout --ours README.md nope nope2", "git checkout --ours -b x", "git checkout --detach --theirs", "git restore --ours", "git restore --ours --staged", "git restore --ours --staged README.md",
+  "git restore --theirs nope", "git restore --ours --theirs README.md", "git checkout README.md src/server.js", "git restore README.md src/server.js", "git checkout nope nope2", "git restore nope nope2",
+  "git restore --theirs docs/setup.md", "git status -s", "git restore --ours docs/setup.md", "git restore --theirs .", "git status -s", "git restore --ours .", "git status -s"];
+parity("merge: --ours and --theirs take one side of a file in conflict", [...sides, "git merge fix", ...TAKES, "git checkout --theirs README.md src/server.js", "git add README.md src/server.js", "git status -s",
+  "git checkout --ours README.md", "git restore --theirs README.md", name, "git checkout --ours README.md", "git add -A", "git commit --no-edit", "git checkout --theirs README.md", "git log --oneline -n 3", "git status"], { noRefusals: true });
+parity("rebase: --ours is the branch you rebase onto, and --theirs is your own commit", [...sides, "git rebase fix", ...TAKES, "git checkout --theirs README.md", "git checkout --ours src/server.js", "git add -A", "git status -s",
+  "git rebase --continue", "git log --oneline -n 3", "git status"], { noRefusals: true });
+parity("rebase: --ours everywhere leaves nothing of your commit", [...clash, "git rebase fix", "git checkout --ours README.md", "git add README.md", "git status", "git rebase --continue", "git log --oneline", "git status"], { noRefusals: true });
+parity("cherry-pick, revert and stash pop: --ours and --theirs", [...clash, "git cherry-pick fix", "git checkout --theirs README.md", "git add README.md", "git cherry-pick --continue", tinyAfterTypo, c("Again"), "git revert HEAD~1", "git checkout --ours README.md", "git restore --theirs README.md",
+  "git revert --abort", name, "git stash", sub("README.md", "Lumne", "Other"), c("Other name"), "git stash pop", "git checkout --theirs README.md", "git checkout --ours README.md", "git status -s", "git add README.md", "git status -s"], { noRefusals: true });

@@ -152,3 +152,11 @@ test("a file that is fixed after git add is not blamed: git still has the older 
   assert.equal(after("git commit --no-edit"), older);
   assert.equal(hintFor(w, "git add README.md", exec(w, "git add README.md")), null);
 });
+
+test("after one side was taken, the hint names the git add that is still missing", () => {
+  const w = world([...clash, "git merge fix"]);
+  assert.equal(hintText(w, "git checkout --theirs README.md"), "Next: git add README.md.");
+  assert.equal(hintText(w, "git restore --ours README.md"), "Next: git add README.md.");
+  assert.equal(hintText(w, "git checkout --theirs README.md && git add README.md"), "");
+  assert.equal(hintText(w, "git status"), "");
+});

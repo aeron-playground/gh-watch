@@ -1,5 +1,6 @@
 import { exec, parseLine, type Event, type Line, type Result } from "./cli.ts";
 import { complete } from "./complete.ts";
+import { sideOf } from "./git/add.ts";
 import { hintFor } from "./hints.ts";
 import { blobText, filesAt } from "./objects.ts";
 import { laptopOf, slugOf } from "./places.ts";
@@ -51,7 +52,8 @@ function did(was: World, w: World, words: string[], r: Result): string {
   // The name at a commit, other than the branch that moves. The typed one first.
   const nameOf = (id: string) => { const all = Object.keys(b.refs).filter((x) => b.refs[x] === id && x !== b.head && !x.endsWith("/HEAD")).map(shortLabel); return all.find((x) => words.includes(x)) ?? all[0] ?? `commit ${short(w.objects, id)}`; };
   // Files that lose words no commit has.
-  const lost = /^(reset|restore|checkout)$/.test(sub) ? changed.filter((p) => { const id = own(head, p), had = own(work.files, p); return had !== undefined && (!id || blobText(w.objects, id) !== had); }) : [];
+  const side = sideOf(words), torn = side ? changed.filter((p) => !own(work.index, p)?.id) : [];
+  const lost = /^(reset|restore|checkout)$/.test(sub) ? changed.filter((p) => { if (torn.includes(p)) return false; const id = own(head, p), had = own(work.files, p); return had !== undefined && (!id || blobText(w.objects, id) !== had); }) : [];
 
   const main = (): string => {
     if (words[2] === "--abort") return `Gives up the ${sub}.${r.lines.length ? "" : " Your branch goes back to how it was."}`; // it prints only when you moved the branch yourself
@@ -94,6 +96,8 @@ function did(was: World, w: World, words: string[], r: Result): string {
     if (kind) return `${OP[op?.state ?? "start"]} the ${kind}.${op?.state === "quit" ? STAY : ""}`;
     const label = ev("ref")[0];
     if (label) return brings ? "" : `${!label.to ? "Removes" : label.from ? "Moves" : "Makes"} your label ${shortLabel(label.name)}.`;
+    const put = torn.filter((p) => own(now, p) !== undefined), yours = work.op?.kind === "rebase" ? "theirs" : "ours"; // a rebase copies your commit, so --theirs is you
+    if (put.length) return `Puts ${side === yours ? "your" : "the other"} version in ${put[1] ? n(put.length, "file") : put[0]}.`;
     if (lost.length) return "";
     const solved = Object.keys(work.index).filter((p) => { const e = own(b.work!.index, p); return !work.index[p].id && (!e || e.id); }).length;
     const staged = paths(r, "staged").length, unstaged = paths(r, "unstaged").length;

@@ -98,6 +98,8 @@ export const ERR = { // "sim.": the simulator's limits. "shell.": bash's. "gh.":
   "switch.missing": 128,
   "checkout.no-match": 1,
   "checkout.unmerged": 1,
+  "checkout.no-side": 1,
+  "checkout.side": 128,
   "remote.bad-name": 128,
   "remote.exists": 3,
   "remote.missing": 2,

@@ -1,12 +1,12 @@
 import { fail, parseArgs, type Ctx } from "../cli.ts";
 import { blobText, commitAt, filesAt } from "../objects.ts";
-import { matchPaths } from "../paths.ts";
 import { headBranch, headId, setHead, setRef, short } from "../refs.ts";
 import { find, findIn, walk } from "../revs.ts";
 import { subjectOf } from "../text.ts";
 import { blockedLines, localChanges, moveFiles, unmergedPaths } from "../trees.ts";
 import { endStopped, isPick, isRebase, reportOp } from "../ops.ts";
 import type { OpKind } from "../world.ts";
+import { SIDES, fromIndex, pick, sideOf } from "./add.ts";
 import { checkNewName, checkNoClash, refOf, startLabel } from "./names.ts";
 import { follow, remoteOfLabel, trackingLines } from "../track.ts";
 
@@ -154,31 +154,17 @@ export function switchTo(ctx: Ctx, argv: string[]): number | void {
   fail("switch.bad-ref", 128, `fatal: invalid reference: ${dash ? "@{-1}" : name}`);
 }
 
-// Copies files back from the index, or from a commit when one is named.
-function restorePaths(ctx: Ctx, rev: string | undefined, specs: string[], quiet: boolean): void {
+const updated = (count: number, from: string): string => `Updated ${count} ${count === 1 ? "path" : "paths"} from ${from}`;
+
+// Copies files back from a commit.
+function restorePaths(ctx: Ctx, rev: string, specs: string[], quiet: boolean): void {
   const store = ctx.world.objects;
   const { files, index } = ctx.work;
-  const noMatch = (spec: string): never => fail("checkout.no-match", 1, `error: pathspec '${spec}' did not match any file(s) known to git`);
-  const pick = (known: string[]) => {
-    const picked = new Set<string>();
-    for (const spec of specs) { const hit = matchPaths(spec, known); if (!hit.length) noMatch(spec); for (const p of hit) picked.add(p); }
-    return [...picked];
-  };
-  let count = 0;
-  if (rev === undefined) {
-    for (const p of pick(Object.keys(index))) {
-      const id = index[p].id;
-      if (!id) fail("checkout.unmerged", 1, `error: path '${p}' is unmerged`);
-      const text = blobText(store, id);
-      if (files[p] !== text || !Object.hasOwn(files, p)) { files[p] = text; count++; }
-    }
-    if (!quiet) ctx.err(`Updated ${count} ${count === 1 ? "path" : "paths"} from the index`);
-    return;
-  }
   const found = find(ctx, rev);
   if (!("id" in found)) fail("switch.bad-ref", 128, `fatal: invalid reference: ${rev}`);
   const tree = filesAt(store, found.id);
-  for (const p of pick(Object.keys(tree))) {
+  let count = 0;
+  for (const p of pick(specs, Object.keys(tree), "checkout")) {
     const text = blobText(store, tree[p]);
     const same = Object.hasOwn(index, p) && index[p].id === tree[p] && Object.hasOwn(files, p) && files[p] === text;
     if (same) continue;
@@ -189,21 +175,29 @@ function restorePaths(ctx: Ctx, rev: string | undefined, specs: string[], quiet:
     files[p] = text;
     count++;
   }
-  if (!quiet) ctx.err(`Updated ${count} ${count === 1 ? "path" : "paths"} from ${short(store, commitAt(store, found.id).tree)}`);
+  if (!quiet) ctx.err(updated(count, short(store, commitAt(store, found.id).tree)));
 }
 
 export function checkout(ctx: Ctx, argv: string[]): number | void {
-  const a = parseArgs(argv, { "-b": "value", "--detach": "flag" });
-  const create = last(a.opts["-b"]);
+  const a = parseArgs(argv, { "-b": "value", "--detach": "flag", ...SIDES });
+  const create = last(a.opts["-b"]), side = sideOf(argv), [name] = a.args, paths = a.paths ?? [];
+  if (side) {
+    const no = (why: string): never => fail("checkout.side", 128, `fatal: ${why}`), known = name !== undefined && (has(ctx, name) || "id" in find(ctx, name));
+    if (name !== undefined && paths.length && !known) fail("switch.bad-ref", 128, `fatal: invalid reference: ${name}`);
+    if (known && a.args.length + paths.length > 1) no("'--merge', '--ours', or '--theirs' cannot be used when checking out of a tree");
+    if (known || create !== undefined || a.opts["--detach"]) no("'--ours/--theirs' cannot be used with switching branches");
+    if (!a.args.length && !paths.length) no("'--ours/--theirs' needs the paths to check out");
+  }
   if (create !== undefined) {
-    return newBranch(ctx, create, [...a.args, ...(a.paths ?? [])], false, (s) => `fatal: '${s}' is not a commit and a branch '${create}' cannot be created from it`);
+    return newBranch(ctx, create, [...a.args, ...paths], false, (s) => `fatal: '${s}' is not a commit and a branch '${create}' cannot be created from it`);
   }
-  if (a.opts["--detach"]) return detach(ctx, [...a.args, ...(a.paths ?? [])], false);
-  if (a.paths && a.paths.length) {
+  if (a.opts["--detach"]) return detach(ctx, [...a.args, ...paths], false);
+  if (paths.length) {
     if (a.args.length > 1) fail("sim.not-supported", 2, "Before the --, give at most one commit: git checkout [<commit>] -- <files>");
-    return restorePaths(ctx, a.args[0], a.paths, true);
+    return name === undefined ? void fromIndex(ctx, paths, "checkout", side) : restorePaths(ctx, name, paths, true);
   }
-  const args = a.args;
+  const args = a.args, back = () => ctx.err(updated(fromIndex(ctx, args, "checkout", side), "the index"));
+  if (side) return back();
   // "git checkout", "git checkout HEAD" and "git checkout @" stay where they are.
   if (!args.length || (args.length === 1 && (args[0] === "HEAD" || args[0] === "@"))) {
     if (needsMerge(ctx)) return ctx.stop("switch.unmerged", 1);
@@ -225,5 +219,5 @@ export function checkout(ctx: Ctx, argv: string[]): number | void {
   if (args.length === 1 && has(ctx, first)) return go(ctx, { id: ctx.repo.refs[refOf(first)], branch: first, label: first, named: true, strict: false });
   if (args.length === 1 && "id" in found) return go(ctx, { id: found.id, branch: null, label: first, named: true, strict: false });
   if (args.length > 1 && "id" in found) return restorePaths(ctx, first, args.slice(1), false);
-  restorePaths(ctx, undefined, args, false);
+  back();
 }

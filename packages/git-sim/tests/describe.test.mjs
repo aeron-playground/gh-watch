@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { act, createWorld, describe, exec, snapshot } from "./helpers/sim.mjs";
-import { world } from "./helpers/parity.mjs";
+import { rm, sub, world } from "./helpers/parity.mjs";
 import { bigWorld } from "./helpers/big.mjs";
 import { CLONED, GITHUB, SEED, SETUP } from "./helpers/seed.mjs";
 import { c, clash, port, typo } from "./helpers/steps.mjs";
@@ -124,6 +124,14 @@ test("describe names the way out of a stopped command", () => {
     [based, "git rebase --abort", "Gives up the rebase. Your branch goes back to how it was.", SEED],
     [based, "git rebase --skip", "Leaves this commit out and goes on.", SEED],
     [merged, "git add README.md", "Marks 1 file as solved.", SEED],
+    [merged, "git checkout --ours README.md", "Puts your version in README.md.", SEED],
+    [merged, "git restore --theirs README.md", "Puts the other version in README.md.", SEED],
+    [based, "git checkout --ours README.md", "Puts the other version in README.md.", SEED],
+    [based, "git checkout --theirs .", "Puts your version in README.md.", SEED],
+    [[...merged, port], "git checkout --ours README.md src/server.js", "Throws away your changes in 1 file. Puts your version in README.md.", SEED],
+    [[...merged, "git checkout --ours README.md"], "git checkout --ours README.md", "Changes nothing.", SEED],
+    [["git switch -c fix", rm("docs/setup.md"), c("Delete"), "git switch main", sub("docs/setup.md", "Setup", "Set up"), c("Change"), "git merge fix"], "git restore --theirs docs/setup.md", "Deletes 1 file in your folder.", SEED],
+    [merged, "git checkout --ours main", "Git would stop: This option only takes files, like git checkout --ours README.md.", SEED],
     [merged, "git reset", "Forgets the merge. Your files stay as they are.", SEED],
     [[typo, c("Fix a typo"), port, c("Change the port"), "git switch -c old HEAD~2", clash[1], c("Another way"), "git cherry-pick main~1 main"], "git reset", "Forgets the commit that stopped. The cherry-pick still waits.", SEED],
     [merged, "git reset --hard", "Throws away your changes in 1 file. Gives up the merge.", SEED],
@@ -220,8 +228,8 @@ const state = (w) => { const s = JSON.parse(snapshot(w)); delete s.clock; for (c
 // The same without git's own list of what a stopped command still has to do.
 const noOp = (w) => { const c = JSON.parse(JSON.stringify(w)); delete c.repos.laptop.work.op; return state(c); };
 // Files whose words are in no commit, and that the line takes away.
-const lost = (was, w) => { const a = was.repos.laptop.work.files, b = w.repos.laptop.work.files, head = filesAt(was.objects, headId(was.repos.laptop));
-  return Object.keys(a).filter((p) => a[p] !== b[p] && !(Object.hasOwn(head, p) && blobText(was.objects, head[p]) === a[p])); };
+const lost = (was, w, line) => { const { index } = was.repos.laptop.work, a = was.repos.laptop.work.files, b = w.repos.laptop.work.files, head = filesAt(was.objects, headId(was.repos.laptop));
+  return Object.keys(a).filter((p) => a[p] !== b[p] && !(/ --(ours|theirs) /.test(line) && index[p] && !index[p].id) && !(Object.hasOwn(head, p) && blobText(was.objects, head[p]) === a[p])); };
 
 test("describe tells the truth in random states", () => {
   let asked = 0, thrown = 0, part = 0, replaced = 0;
@@ -263,7 +271,7 @@ test("describe tells the truth in random states", () => {
         const over = Object.keys(w.repos).filter((k) => k !== "laptop" && Object.entries(w.repos[k].refs).some(([name, id]) => { const next = copy.repos[k].refs[name]; return next && !isAncestor(copy.objects, id, next); }));
         if (over.length) { over.forEach((k) => assert.ok(says.includes(` on ${k} with `), at)); replaced++; } else assert.doesNotMatch(says, /^Replaces \S+ on /, at);
         if (/^git (reset|restore|checkout|switch) /.test(line)) {
-          const n = lost(w, copy).length;
+          const n = lost(w, copy, line).length;
           assert.equal(Number(/Throws away your changes in (\d+)/.exec(says)?.[1] ?? 0), n, at);
           if (n) thrown++;
         }

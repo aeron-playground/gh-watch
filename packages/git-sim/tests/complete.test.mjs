@@ -46,3 +46,8 @@ test("outside the project only programs, gh and cd lumen complete", () => {
   assert.deepEqual(complete(w, "cat R"), { start: 4, options: [] });
   assert.deepEqual(complete(world([], GITHUB), "cd l"), { start: 3, options: [] }, "no folder before the clone");
 });
+
+test("complete gives files after --ours and --theirs", () => {
+  const w = world([], CLONED);
+  for (const line of ["git checkout --ours RE", "git checkout --theirs RE", "git restore --ours RE"]) assert.deepEqual(complete(w, line).options, ["README.md"], line);
+});
