@@ -74,6 +74,12 @@ test("words for a file that changed meanwhile do not come back", async ({ page }
   await type(page, "echo more >> README.md");
   await pen(page).click();
   await expect(area(page)).toHaveValue(/License: MIT[^]*more\n$/);
+  const gone = page.getByText("The file changed since then, so your old words are gone.");
+  await expect(gone).toBeVisible();
+  await expect(page.locator("dialog.edit .old button")).toBeHidden();
+  await cancel(page);
+  await pen(page).click();
+  await expect(gone).toBeHidden(); // said once
 });
 
 test("saving without a real change does not leave words behind", async ({ page }) => {

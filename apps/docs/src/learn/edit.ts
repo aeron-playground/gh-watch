@@ -7,9 +7,9 @@ export interface Edit { open(path: string, text: string): void }
 interface Page { save(path: string, text: string): Result; saved(): void }
 
 export function createEdit(root: HTMLElement, page: Page): Edit {
-  const box = build(`<dialog class="ask edit" aria-labelledby="edit"><form method="dialog"><h2 id="edit"></h2><p class="old">You wrote this before and did not save it. <button type="button">Show the file instead</button></p>` +
+  const box = build(`<dialog class="ask edit" aria-labelledby="edit"><form method="dialog"><h2 id="edit"></h2><p class="old">You wrote this before and did not save it. <button type="button">Show the file instead</button></p><p class="gone">The file changed since then, so your old words are gone.</p>` +
     `<textarea aria-labelledby="edit" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><p class="no" role="alert"></p><div><button value="save">Save</button><button value="">Cancel</button></div></form></dialog>`) as HTMLDialogElement;
-  const title = box.querySelector("h2")!, area = box.querySelector("textarea")!, old = box.querySelector<HTMLElement>(".old")!, no = box.querySelector<HTMLElement>(".no")!;
+  const title = box.querySelector("h2")!, area = box.querySelector("textarea")!, old = box.querySelector<HTMLElement>(".old")!, gone = box.querySelector<HTMLElement>(".gone")!, no = box.querySelector<HTMLElement>(".no")!;
   const KEY = `gh-watch:edit:${document.body.dataset.lesson}`; // kept in this tab only, so a reload loses no words
   let drafts = new Map<string, { of: string; text: string }>(); // what was not saved, and for which text of the file
   try { drafts = new Map(JSON.parse(sessionStorage.getItem(KEY) ?? "[]")); } catch { /* the browser keeps nothing */ }
@@ -60,6 +60,7 @@ export function createEdit(root: HTMLElement, page: Page): Edit {
       title.textContent = to;
       no.textContent = box.returnValue = "";
       old.hidden = !again;
+      gone.hidden = !draft || again;
       box.showModal();
       show(again ? draft!.text : text);
     },
