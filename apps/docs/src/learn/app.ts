@@ -59,7 +59,7 @@ export async function start(root: HTMLElement, course: Course, early: () => Earl
     terminal.focus();
   });
 
-  const focused = (): boolean => { const el = document.activeElement; return !!el && el !== document.body && !el.matches(":disabled") && el.checkVisibility(); };
+  const focused = (): boolean => { const el = document.activeElement; return !!el && el !== document.body && !el.matches(":disabled") && el.getClientRects().length > 0; };
   function draw(c: Change | null): void {
     const n = now(play), had = focused();
     board.draw(n, c);

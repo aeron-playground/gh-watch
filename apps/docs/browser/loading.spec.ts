@@ -118,6 +118,14 @@ test("a command that waits for the second download says so", async ({ page }) =>
   await expect(out(page)).not.toContainText("still loading");
 });
 
+test("a command works in Safari before 17.4, which has no checkVisibility", async ({ page }) => {
+  await page.addInitScript(() => { delete (Element.prototype as Partial<Element>).checkVisibility; });
+  const errors = await open(page);
+  await type(page, FORK);
+  await expect(won(page)).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test("a browser that cannot save says so", async ({ page }) => {
   await page.addInitScript(() => { Object.defineProperty(window, "localStorage", { get() { throw new Error("blocked"); } }); });
   await open(page);
