@@ -185,11 +185,11 @@ test("the words for a finger say what to tap, and where it is", () => {
   const words = (what, onto = "next") => tapWords({ what, onto }, "fix-typo");
   assert.equal(words("repo:original"), "Or tap <b>lumen-dev/lumen</b> on the board, and choose.");
   assert.equal(words("repo:fork"), "Or tap <b>you/lumen</b> on the board, and choose.");
-  assert.equal(words("ref:laptop:{branch}", "place:fork"), "Or tap the <b>fix-typo</b> label on your laptop, and choose.");
-  assert.equal(words("ref:fork:{branch}"), "Or tap the <b>fix-typo</b> label on your fork, and choose.");
+  assert.equal(words("ref:laptop:{branch}", "place:fork"), "Or tap the <b>fix-typo</b> label on your laptop, and choose. Or hold it, then drag.");
+  assert.equal(words("ref:fork:{branch}"), "Or tap the <b>fix-typo</b> label on your fork, and choose. Or hold it, then drag.");
   assert.equal(words("ref:laptop:{branch}", "label:upstream/main"), "Or tap the <b>upstream/main</b> label on your laptop, and choose.");
-  assert.equal(words("file:README.md"), "Or tap <b>README.md</b> in Changed, and choose.");
-  assert.equal(words("staged:README.md"), "Or tap <b>README.md</b> in Staged, and choose.");
+  assert.equal(words("file:README.md"), "Or tap <b>README.md</b> in Changed, and choose. Or hold it, then drag.");
+  assert.equal(words("staged:README.md"), "Or tap <b>README.md</b> in Staged, and choose. Or hold it, then drag.");
 });
 
 test("the card has the words for a mouse and the words for a finger", () => {

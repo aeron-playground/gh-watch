@@ -439,17 +439,68 @@ test.describe("with a finger", () => {
     const chip = await box(page, '.chip[data-drag="file:README.md"]'), zone = await box(page, ".zone.staged"), touch = await fingers(page);
     const a: [number, number] = [chip.x + 20, chip.y + 10], b: [number, number] = [zone.x + 40, zone.y + 30], lines = await out(page).locator(".cmdline").count();
     await touch("Start", a);
+    await expect(page.locator(".carry"), "after a short wait").toHaveCount(1);
     await touch("Move", b);
-    await expect(page.locator(".carry")).toHaveCount(1);
     await touch("Start", b, [60, 200]);
     await expect(page.locator(".carry, .tip:visible, .target")).toHaveCount(0);
     await touch("End");
     await expect(page.locator(".menu")).toHaveCount(0);
     expect(await out(page).locator(".cmdline").count()).toBe(lines);
+    const from = await page.evaluate(() => scrollY);
     await touch("Start", a); // the same with one finger still works
-    await touch("Move", b);
+    await expect(page.locator(".carry")).toHaveCount(1);
+    for (const part of [0.3, 0.6, 1]) await touch("Move", [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part]);
+    await expect(page.locator(".zone.staged")).toHaveClass(/aim/);
+    expect(await page.evaluate(() => scrollY), "the page stands still").toBe(from);
     await touch("End");
     await expect(won(page)).toBeVisible();
+  });
+
+  for (const [scene, sel] of [["branch", '[data-drag="ref:laptop:main"]'], ["branch", '[data-drag="ref:laptop:better-readme"]'], ["branch", ".commit:nth-child(2)"], ["conflict", ".chip"]] as const)
+    test(`a swipe that starts on ${sel} scrolls the page and runs nothing`, async ({ page, browserName }) => {
+      test.skip(browserName !== "chromium");
+      await playground(page, SIZES[0], scene);
+      const thing = `#laptop ${sel}`, touch = await fingers(page), lines = await out(page).locator(".cmdline").count();
+      for (const way of [-1, 1]) {
+        await center(page, thing);
+        const b = await box(page, thing), x = b.x + b.width / 2, y = b.y + b.height / 2;
+        const [from, end] = await page.evaluate(() => [scrollY, document.documentElement.scrollHeight - innerHeight]);
+        await touch("Start", [x, y]);
+        for (const d of [20, 60, 100, 140]) await touch("Move", [x, y + way * d]);
+        await expect(page.locator(".carry")).toHaveCount(0);
+        await touch("End");
+        await expect.poll(() => page.evaluate(() => scrollY).then((now) => (from - now) * way)).toBeGreaterThanOrEqual(Math.min(60, way < 0 ? end - from - 1 : from));
+      }
+      await expect(page.locator(".menu")).toHaveCount(0);
+      expect(await out(page).locator(".cmdline").count()).toBe(lines);
+    });
+
+  test("a sideways swipe on a label moves the graph", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium");
+    await playground(page, SIZES[0], "branch");
+    const label = '#laptop [data-drag="ref:laptop:better-readme"]', left = () => page.evaluate(() => document.querySelector("#laptop .gscroll")!.scrollLeft);
+    await center(page, label);
+    const b = await box(page, label), touch = await fingers(page), from = await left(), lines = await out(page).locator(".cmdline").count();
+    expect(from, "the graph is wider than the phone").toBeGreaterThan(40);
+    await touch("Start", [b.x + b.width / 2, b.y + b.height / 2]);
+    for (const d of [20, 50, 80, 110]) await touch("Move", [b.x + b.width / 2 + d, b.y + b.height / 2]);
+    await touch("End");
+    await expect.poll(left).toBeLessThan(from - 30);
+    expect(await out(page).locator(".cmdline").count()).toBe(lines);
+  });
+
+  test("a finger that waits and goes away again runs nothing", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium");
+    await playground(page, SIZES[0], "branch");
+    const label = '#laptop [data-drag="ref:laptop:main"]';
+    await center(page, label);
+    const b = await box(page, label), touch = await fingers(page), lines = await out(page).locator(".cmdline").count();
+    await touch("Start", [b.x + b.width / 2, b.y + b.height / 2]);
+    await expect(page.locator(".carry")).toHaveCount(1);
+    await touch("Move", [b.x + b.width / 2 + 3, b.y + b.height / 2]); // origin/main is less than 46 px away
+    await touch("End");
+    await expect(page.locator(".carry, .tip:visible, .target")).toHaveCount(0);
+    expect(await out(page).locator(".cmdline").count()).toBe(lines);
   });
 
   test("a scroll that starts on a block opens no menu", async ({ page, browserName }) => {
