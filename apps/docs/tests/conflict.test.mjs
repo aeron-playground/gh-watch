@@ -64,6 +64,8 @@ test("two conflicts are solved one at a time, and an empty side says so", () => 
   const html = conflictHTML(n, two);
   assert.equal([...html.matchAll(/data-keep="/g)].length, 6);
   assert.match(visibleText(html), /nothing here/);
+  assert.deepEqual([...html.matchAll(/aria-label="([^"]*)"/g)].map((m) => m[1]), [1, 2].flatMap((i) => ["mine", "both", "theirs"].map((what) => `Keep ${what}, conflict ${i} of 2`)));
+  assert.ok(!conflictHTML(n, "<<<<<<< HEAD\nd\n=======\ne\n>>>>>>> x\n").includes("aria-label")); // one conflict: the words are enough
   assert.equal(keepAction(n, "README.md", "1:theirs").text, "a\n<<<<<<< HEAD\n=======\nb\n>>>>>>> x\nc\ne\n");
 });
 

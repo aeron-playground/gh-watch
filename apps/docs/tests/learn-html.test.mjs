@@ -161,7 +161,7 @@ test("the first board draws the original's commits, and two empty places", () =>
 test("the first board is only a picture: the app brings what drags, menus and tooltips need", () => {
   const html = firstBoard(now(play(CONFLICTS)));
   assert.equal([...html.matchAll(/ data-[a-z]+="/g)].length, 3); // the three places themselves
-  assert.match(html, /aria-label="Commit [0-9a-f]{7}: Say how to start fast"/);
+  assert.match(html, /aria-label="Commit [0-9a-f]{7}: Say how to start fast, in your fork"/);
   assert.match(visibleText(html), /quick-start/);
 });
 

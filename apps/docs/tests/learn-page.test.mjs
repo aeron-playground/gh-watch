@@ -22,7 +22,7 @@ test("step 1 is on the page without a script", () => {
 });
 
 test("the original's three commits are drawn, and the other places are empty", () => {
-  for (const subject of ["Start the project", "Add the router", "Write the setup guide"]) assert.ok(html.includes(`: ${subject}"`), subject);
+  for (const subject of ["Start the project", "Add the router", "Write the setup guide"]) assert.ok(html.includes(`: ${subject}, in the original project"`), subject);
   assert.match(text, /Your fork goes here/);
   assert.match(text, /Nothing cloned yet/);
 });
@@ -71,7 +71,7 @@ test("lesson 2 begins with the work that is already done", () => {
   assert.equal(visibleText(element(second, "h1")), "Open your pull request");
   assert.match(words, /Step 1 of 16/);
   assert.match(words, /gh pr create --fill/);
-  assert.ok(second.includes(': Say how to start fast"'));
+  assert.ok(second.includes(': Say how to start fast, on your laptop"'));
   assert.equal(visibleText(element(second, "label")), "~/lumen (quick-start) $");
   assert.match(words, /It starts in half a second\./);
   assert.match(second, /<title>Fix a conflict[^<]*<\/title>/);

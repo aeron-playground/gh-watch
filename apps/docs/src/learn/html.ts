@@ -42,11 +42,15 @@ export function whoHTML(n: Now, place: Place): string {
     (nick ? `<span class="nick"><small>Your laptop calls it</small><code>${esc(nick)}</code></span>` : "") + (place === "laptop" ? LEGEND : "");
 }
 
+// What a screen reader says. The same commit can be in three places, so its name says which one.
+const AT: Record<Place, string> = { original: "in the original project", fork: "in your fork", laptop: "on your laptop" };
+const HEADING: Record<Place, string> = { original: "The original project: lumen-dev/lumen", fork: "Your fork: you/lumen", laptop: "Your laptop" };
+
 type Commit = RepoView["commits"][number];
 export function dotHTML(c: Commit, place: Place, live: boolean): string {
   const cls = `commit${c.mine ? " you" : ""}${c.parents.length > 1 ? " merge" : ""}${live ? "" : " old"}`;
   return `<button type="button" tabindex="-1" class="${cls}" data-id="${c.id}" data-tip="${esc(c.subject)}" data-by="${c.mine ? "you" : esc(c.by)}"` +
-    `${place === "laptop" ? ` data-drag="commit:${c.id}"` : ""} aria-label="Commit ${short(c.id)}: ${esc(c.subject)}"><span>${short(c.id)}</span></button>`;
+    `${place === "laptop" ? ` data-drag="commit:${c.id}"` : ""} aria-label="Commit ${short(c.id)}: ${esc(c.subject)}, ${AT[place]}"><span>${short(c.id)}</span></button>`;
 }
 
 function tagTip(t: Tag, place: Place): string {
@@ -61,15 +65,15 @@ export function tagHTML(t: Tag, place: Place): string {
   const remote = t.kind === "remote" ? (t.name.startsWith("origin/") ? " r-origin" : " r-upstream") : "";
   const drag = t.kind === "head" || place === "original" ? "" : ` data-drag="ref:${place}:${esc(t.name)}"`;
   return `<button type="button" tabindex="-1" class="tag${remote}${t.kind === "head" ? " det" : t.here ? " head" : ""}" data-key="${esc(keyOf(t))}" data-name="${esc(t.name)}"` +
-    ` data-dot="${t.id}" data-tip="${esc(tagTip(t, place))}"${drag}>${t.here && t.kind !== "head" ? "<i>HEAD</i>" : ""}<span>${esc(t.name)}</span></button>`;
+    ` data-dot="${t.id}" data-tip="${esc(tagTip(t, place))}"${drag} aria-label="${t.here && t.kind !== "head" ? "HEAD " : ""}${esc(t.name)}, ${t.kind === "local" ? "a branch " : ""}${AT[place]}">${t.here && t.kind !== "head" ? "<i>HEAD</i>" : ""}<span>${esc(t.name)}</span></button>`;
 }
 
 // A place's inside. graph is the drawn commits, and side is what sits under them.
 export function laneHTML(n: Now, place: Place, graph: string, side: string): string {
-  const [title, text] = LANES[place].empty;
-  if (!n.v.repos.some((r) => r.place === place)) return `<b>${title}</b><small>${text}</small>`;
+  const [title, text] = LANES[place].empty, head = `<h2 class="unseen">${HEADING[place]}</h2>`;
+  if (!n.v.repos.some((r) => r.place === place)) return `${head}<b>${title}</b><small>${text}</small>`;
   const drag = place === "laptop" ? "" : ` data-drag="repo:${place}" tabindex="0" role="button"`;
-  return `<div class="who"${drag}>${whoHTML(n, place)}</div><div class="panel"><div class="gscroll">${graph}</div><aside class="side"${side ? "" : " hidden"}>${side}</aside></div>`;
+  return `${head}<div class="who"${drag}>${whoHTML(n, place)}</div><div class="panel"><div class="gscroll">${graph}</div><aside class="side"${side ? "" : " hidden"}>${side}</aside></div>`;
 }
 
 const guess = (t: Tag): number => Math.min(230, 7.2 * t.name.length + 20 + (t.here ? 40 : 0)); // before the page can measure a label
