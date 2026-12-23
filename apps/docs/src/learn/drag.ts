@@ -4,9 +4,11 @@ import { esc } from "./html.ts";
 
 export interface Drag { cancel(): void }
 interface Spot { el: HTMLElement; line: string; box: DOMRect; small: boolean; best: boolean } // best: what the lesson asks for
-interface Held { el: HTMLElement; what: string; x: number; y: number; id: number; ghost: HTMLElement | null; spots: Spot[]; over: Spot | null }
+interface Held { el: HTMLElement; what: string; x: number; y: number; id: number; ghost: HTMLElement | null; spots: Spot[]; over: Spot | null; wait: number; far: boolean } // wait: the timer of a finger, far: it left its place
 
 const START = 6; // how far the pointer goes before a press becomes a drag
+const HOLD = 300; // ms that a finger or a pen rests before it drags, because a swipe scrolls
+const SHAKE = 10; // a resting finger moves this much
 const NEAR = 46; // a drop this close to a commit or a label counts
 
 // What a drop on this element means, in the words of moves.ts.
@@ -53,6 +55,11 @@ export function createDrag(root: HTMLElement, o: { command(what: string, onto: s
     root.classList.add("dragging");
     root.setPointerCapture(h.id);
   }
+  function rest(h: Held): void {
+    ({ x, y } = h);
+    lift(h);
+    frame ||= requestAnimationFrame(follow);
+  }
 
   function hit(h: Held): Spot | null {
     for (let el = document.elementFromPoint(x, y); el; el = el.parentElement) {
@@ -65,7 +72,7 @@ export function createDrag(root: HTMLElement, o: { command(what: string, onto: s
   function follow(): void {
     frame = 0;
     if (!held?.ghost) return;
-    const over = hit(held);
+    const over = held.far ? hit(held) : null;
     held.ghost.style.transform = `translate(${x}px,${y}px)`;
     tip.style.transform = `translate(${Math.min(x + 18, innerWidth - 330)}px,${Math.min(y + 22, innerHeight - 44)}px)`;
     if (over === held.over) return;
@@ -78,8 +85,9 @@ export function createDrag(root: HTMLElement, o: { command(what: string, onto: s
   }
   function letGo(): void {
     if (!held) return;
-    const { ghost, spots, id } = held;
+    const { ghost, spots, id, wait } = held;
     held = null;
+    clearTimeout(wait);
     if (!ghost) return;
     cancelAnimationFrame(frame);
     frame = 0;
@@ -95,32 +103,38 @@ export function createDrag(root: HTMLElement, o: { command(what: string, onto: s
     swallow = false;
     letGo();
     const el = (e.target as Element).closest<HTMLElement>("[data-drag]");
-    if (!el || e.button !== 0 || !e.isPrimary || (e.pointerType === "touch" && el.matches(".who"))) return; // a finger there scrolls the page
-    held = { el, what: el.dataset.drag!, x: e.clientX, y: e.clientY, id: e.pointerId, ghost: null, spots: [], over: null };
+    const finger = e.pointerType !== "mouse"; // a pen scrolls too
+    if (!el || e.button !== 0 || !e.isPrimary || (finger && el.matches(".who"))) return; // a finger there scrolls the page
+    const h: Held = held = { el, what: el.dataset.drag!, x: e.clientX, y: e.clientY, id: e.pointerId, ghost: null, spots: [], over: null, wait: 0, far: false };
+    if (finger) h.wait = window.setTimeout(rest, HOLD, h);
   });
   root.addEventListener("pointermove", (e) => {
     if (!held || e.pointerId !== held.id) return;
     ({ clientX: x, clientY: y } = e);
+    held.far ||= Math.hypot(x - held.x, y - held.y) >= (held.wait ? SHAKE : START);
     if (!held.ghost) {
-      if (Math.hypot(x - held.x, y - held.y) < START) return;
+      if (!held.far) return;
+      if (held.wait) return letGo(); // it moved too early: a swipe
       lift(held);
     }
     frame ||= requestAnimationFrame(follow);
   });
   root.addEventListener("pointerup", (e) => {
     if (!held || e.pointerId !== held.id) return;
-    if (held.ghost) {
+    if (held.far) {
       ({ clientX: x, clientY: y } = e);
       follow(); // the last move may still wait for its frame
       swallow = true;
       setTimeout(() => { swallow = false; }, 300);
     }
-    const { what } = held, line = held.over?.line, moved = !!held.ghost;
+    const { what, far } = held, line = held.over?.line;
     letGo();
     if (line) o.drop(line);
-    else if (moved) o.missed(what, document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-drop]")?.dataset.drop);
+    else if (far) o.missed(what, document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-drop]")?.dataset.drop);
   });
-  root.addEventListener("pointercancel", letGo);
+  root.addEventListener("pointercancel", letGo); // also when the browser starts to scroll
+  root.addEventListener("touchmove", (e) => { if (held?.ghost) e.preventDefault(); }, { passive: false }); // no scrolling during a drag
+  root.addEventListener("contextmenu", (e) => { if (held?.ghost) e.preventDefault(); }); // the browser's own long press
   root.addEventListener("dragstart", (e) => e.preventDefault()); // the browser's own way of dragging
   addEventListener("blur", letGo);
   addEventListener("keydown", (e) => { if (e.key === "Escape" && held?.ghost) letGo(); }, true);

@@ -258,7 +258,7 @@ h2 { margin: 14px 0 6px; color: var(--muted); font-size: 13px; font-weight: 600;
 /* Dragging, menus and tooltips */
 [data-drag] { -webkit-user-select: none; user-select: none; }
 .who[data-drag], .tag[data-drag], .commit[data-drag], .chip { cursor: grab; }
-.tag[data-drag], .commit[data-drag], .chip { touch-action: none; }
+.tag[data-drag], .commit[data-drag], .chip { touch-action: manipulation; }
 .who[data-drag] { transition: background 0.18s; }
 .who[data-drag]:hover { background: rgb(255 255 255 / 0.5); }
 .who[data-drag]::after { content: ""; position: absolute; top: 13px; right: 11px; width: 10px; height: 16px; background: radial-gradient(circle, rgb(11 18 28 / 0.38) 1.3px, transparent 1.6px) 0 0 / 5px 5.4px; }
