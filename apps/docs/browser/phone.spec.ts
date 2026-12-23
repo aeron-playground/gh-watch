@@ -544,26 +544,6 @@ test("on a phone on its side, a short answer and the way out of a stopped merge 
   expect((await box(page, "#in")).width).toBeGreaterThan(120);
 });
 
-for (const reducedMotion of ["reduce", "no-preference"] as const) test(`the page gets shorter only after it is back at the top, motion: ${reducedMotion}`, async ({ page }) => {
-  await page.emulateMedia({ reducedMotion });
-  await small(page, SIZES[0]);
-  await open(page);
-  await showMe(page);
-  await page.waitForTimeout(700); // the page is at your fork now
-  const lost = await page.evaluate(async () => { // Firefox draws the page at a wrong place when it must move up for a shorter page
-    const real = window.scrollTo as (to: ScrollToOptions) => void, room = () => document.documentElement.scrollHeight - innerHeight, from = scrollY;
-    let least = Infinity;
-    window.scrollTo = ((to: ScrollToOptions) => { if (scrollY > 24) least = Math.min(least, room() - scrollY); real.call(window, to); }) as typeof scrollTo;
-    document.querySelector<HTMLElement>('[data-a="next"]')!.click();
-    const first = room();
-    await new Promise((ok) => setTimeout(ok, 800));
-    return { from: Math.round(from), least: Math.round(least), short: first < from && scrollY > 0, end: scrollY, left: document.body.style.minHeight };
-  });
-  expect(lost.from).toBeGreaterThan(300);
-  expect(lost.least).toBeGreaterThan(0); // at 0 the page was cut to its new, shorter end
-  expect([lost.end, lost.left, lost.short]).toEqual([0, "", false]);
-});
-
 for (const size of [[844, 390], [667, 331], [568, 320]] as const) test(`on its side at ${size.join("x")}, a stopped rebase leaves room to type, also with a wide font`, async ({ page }) => {
   const two = walker(CONFLICTS);
   await small(page, size);

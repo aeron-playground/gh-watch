@@ -34,14 +34,12 @@ export function createReveal(root: HTMLElement, sheet: Sheet): Reveal {
   const news = () => card?.querySelector<HTMLElement>(".news");
   let moving = 0, fingers = 0; // moving: the next frame of a move that runs. fingers: how many are on the page
 
-  const hold = (height = ""): void => { root.style.minHeight = height; };
   function stop(): void {
     cancelAnimationFrame(moving);
     moving = 0;
-    hold();
   }
   function go(top: number): void {
-    if (fingers) return hold(); // the learner holds the page
+    if (fingers) return; // the learner holds the page
     cancelAnimationFrame(moving);
     const from = scrollY, end = Math.min(Math.max(top, 0), document.documentElement.scrollHeight - innerHeight);
     let t = 0, last = performance.now();
@@ -50,7 +48,6 @@ export function createReveal(root: HTMLElement, sheet: Sheet): Reveal {
       last = now;
       moving = t < 1 ? requestAnimationFrame(frame) : 0;
       scrollTo({ top: from + (end - from) * t * t * (3 - 2 * t), behavior: "instant" });
-      if (!moving) hold();
     };
     frame(last);
   }
@@ -87,7 +84,6 @@ export function createReveal(root: HTMLElement, sheet: Sheet): Reveal {
       else if (c.line) sheet.tall(!!c.result && (c.result.lines.length > (flat.matches ? 0 : 1) || c.result.code > 0), true);
       if (c.line && !c.result?.code && !fine.matches) input.blur(); // the phone's keyboard would hide the board or the output. After an error the learner types again
       if (top) {
-        hold(`${document.documentElement.scrollHeight}px`); // Firefox draws a page at a wrong place when it moves and gets shorter at once
         dock(false);
         return go(0);
       }
