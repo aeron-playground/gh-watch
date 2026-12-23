@@ -1,6 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { keyboardRoom } from "../src/learn/sheet.ts";
+import { readFileSync } from "node:fs";
+import { SMALL, keyboardRoom } from "../src/learn/sheet.ts";
+
+test("the styles and the code mean the same small screens", () => {
+  const css = readFileSync(new URL("../src/styles/phone.css", import.meta.url), "utf8");
+  assert.equal(/@media (.+) \{/.exec(css)[1], SMALL);
+});
 
 const seen = (height, offsetTop = 0, scale = 1) => ({ height, offsetTop, scale });
 

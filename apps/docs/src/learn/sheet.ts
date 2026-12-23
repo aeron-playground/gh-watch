@@ -1,5 +1,5 @@
 // The terminal on a small screen: a sheet at the bottom, low or tall, that stays above the phone's keyboard.
-export const SMALL = "(max-width: 920px)"; // the same width is in phone.css
+export const SMALL = "(max-width: 920px), (max-width: 1050px) and (max-height: 480px)"; // the same as in phone.css. The second part is a large phone on its side
 const PAD = 17; // px of empty space above and below the lines
 
 export interface Sheet {
