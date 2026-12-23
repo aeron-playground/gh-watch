@@ -124,3 +124,98 @@ test("the chosen line of a menu has the same ring as other buttons", async ({ pa
   await page.keyboard.press("Tab");
   expect(menu).toBe(await ring('[data-scene="branch"]'));
 });
+
+// Presses every button that is on the page, once, with Enter. Gives the presses after which the focus was nowhere.
+async function pressAll(page: Page, most: number): Promise<{ lost: string[]; pressed: number }> {
+  const lost: string[] = [], done = new Set<string>();
+  while (done.size < most) {
+    const key = await page.evaluate((seen) => {
+      const name = (el: HTMLElement) => `${Object.entries(el.dataset).filter(([k]) => /^(a|ch|cmd|run|file|keep|edit|drag|scene|who|act|people)$/.test(k)).join()} ${(el.getAttribute("aria-label") ?? el.textContent!).trim().slice(0, 40)}`;
+      const el = [...document.querySelectorAll<HTMLElement>("main button:not(:disabled, [aria-disabled=true]), main [role=button]")].find((x) => x.checkVisibility({ visibilityProperty: true }) && !seen.includes(name(x)));
+      el?.focus({ preventScroll: true });
+      return el && name(el);
+    }, [...done]);
+    if (!key) break;
+    done.add(key);
+    await page.keyboard.press("Enter");
+    const where = () => page.evaluate(() => { const el = document.activeElement; return !el || el === document.body ? "nowhere" : el.matches("dialog, dialog *") ? "dialog" : el.matches(".menu *") ? "menu" : "page"; });
+    if (["dialog", "menu"].includes(await where())) await page.keyboard.press("Escape");
+    await page.waitForTimeout(30);
+    if ((await where()) === "nowhere") lost.push(key);
+  }
+  return { lost, pressed: done.size };
+}
+for (const hasTouch of [false, true]) test.describe(hasTouch ? "with fingers" : "with a mouse", () => {
+  test.use({ hasTouch, viewport: hasTouch ? { width: 390, height: 664 } : { width: 1532, height: 748 }, contextOptions: { reducedMotion: "reduce" } });
+
+  for (const [lesson, id] of [[FIRST, "fork"], [FIRST, "commit"], [CONFLICTS, "choose"]] as const) test(`the focus is never lost: ${lesson.id}, from ${id}`, async ({ page }) => {
+    test.slow();
+    const w = walker(lesson);
+    await w.open(page);
+    if (lesson.steps[0].id !== id) await w.goTo(page, id);
+    const { lost, pressed } = await pressAll(page, 60);
+    expect(pressed).toBeGreaterThan(20);
+    expect(lost).toEqual([]);
+  });
+
+  test("the focus is never lost: the playground", async ({ page }) => {
+    test.slow();
+    await playground(page);
+    const { lost, pressed } = await pressAll(page, 70);
+    expect(pressed).toBeGreaterThan(40);
+    expect(lost).toEqual([]);
+  });
+});
+
+test("a won step is said once, with its words, and the terminal's text is not said again", async ({ page }) => {
+  await walker(FIRST).open(page);
+  await page.evaluate(() => {
+    const all: string[] = ((window as any).heard = []);
+    new MutationObserver(() => all.push(document.querySelector(".said")!.textContent!)).observe(document.querySelector(".said")!, { childList: true, characterData: true, subtree: true });
+  });
+  await type(page, FIRST.steps[0].command!);
+  await expect(page.locator(".cbody .won")).toBeVisible();
+  const [heading, words] = await Promise.all([page.locator(".won b").innerText(), page.locator(".won p").innerText()]);
+  await page.waitForTimeout(300);
+  const heard: string[] = await page.evaluate(() => (window as any).heard);
+  expect(heard).toHaveLength(1);
+  expect(heard[0].replace(/\s+/g, " ")).toContain(`${heading}. ${words.replace(/\s+/g, " ")}`);
+  expect(heard[0]).not.toContain("$");
+  expect(await page.locator('[role="log"]').count()).toBe(1);
+});
+
+test("the playground by keyboard only", async ({ page }) => {
+  await playground(page);
+  const press = async (sel: string, key = "Enter") => { await page.locator(sel).first().focus(); await page.keyboard.press(key); };
+  await press('[data-scene="pr"]');
+  await expect(page.locator("#original .st")).toHaveText("Open");
+  const before = await page.locator("#original .commit").count(), jonas = page.getByRole("group", { name: /^Jonas/ }).getByRole("button"), mira = page.getByRole("group", { name: /^Mira/ });
+  await jonas.first().focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#original .commit")).toHaveCount(before + 1);
+  await mira.getByRole("button", { name: "Merge", exact: true }).focus();
+  await page.keyboard.press("Space");
+  await expect(page.locator("#original .st")).toHaveText("Merged");
+  await page.locator("#in").focus();
+  await page.keyboard.type("git fetch upstream");
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".log")).toContainText("upstream/main");
+  await press('[data-a="undo"]');
+  await press('[data-a="undo"]');
+  await expect(page.locator("#original .st")).toHaveText("Open");
+});
+
+test("arrow keys stay in the graph you are in, and the graph scrolls with them", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await playground(page);
+  for (let i = 0; i < 6; i++) await type(page, `git commit --allow-empty -m "Commit ${i}"`);
+  const scroll = page.locator("#laptop .gscroll");
+  expect(await scroll.evaluate((el) => el.scrollWidth - el.clientWidth), "the graph is wider than its place").toBeGreaterThan(100);
+  await page.locator('#laptop .ginner button[tabindex="0"]').focus();
+  for (const [key, side] of [["Home", "left"], ["End", "right"], ["ArrowLeft", ""], ["ArrowLeft", ""], ["ArrowLeft", ""]]) {
+    await page.keyboard.press(key);
+    const at = await page.evaluate(() => { const el = document.activeElement!, r = el.getBoundingClientRect(), p = el.closest(".gscroll")?.getBoundingClientRect(); return p && { lane: el.closest(".lane")!.id, left: r.left - p.left, right: p.right - r.right }; });
+    expect(at?.lane, key).toBe("laptop");
+    expect(Math.min(at!.left, at!.right), `${key} ${side}`).toBeGreaterThanOrEqual(-1);
+  }
+});

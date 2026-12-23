@@ -197,7 +197,7 @@ test("the page says that it is a simulator, at every width", async ({ page }) =>
   await type(page, "ls"); // the first note is gone after this
   for (const width of [1532, 1100, 800, 390]) {
     await page.setViewportSize({ width, height: 748 });
-    const name = page.locator(".th b");
+    const name = page.locator(".th h2");
     await expect(name).toHaveText("Git simulator");
     await expect(name).toBeVisible();
     expect((await page.locator(".th").boundingBox())!.height).toBeLessThan(45); // one line

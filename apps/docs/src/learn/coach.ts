@@ -20,8 +20,8 @@ export function createCoach(root: HTMLElement, store: Store): Coach {
         bar.querySelector("i")!.style.transform = to.querySelector("i")!.style.transform;
       });
       next.innerHTML = coachCard(play);
-      const off = next.querySelector(".off p")?.textContent;
-      const text = `Step ${play.step + 1}: ${stepOf(play).title}.${play.won === null ? "" : " Done."}${off ? ` ${off}` : ""}`;
+      const off = next.querySelector(".off p")?.textContent, news = next.querySelector(".won");
+      const text = `Step ${play.step + 1}: ${stepOf(play).title}.${news ? ` Done. ${news.querySelector("b")!.textContent}. ${news.querySelector("p")!.textContent}` : ""}${off ? ` ${off}` : ""}`;
       if (text !== spoken) said.textContent = spoken = text;
       if (next.innerHTML === shown) return; // compared as the browser writes it, so the first card can stay
       body.innerHTML = shown = next.innerHTML;
