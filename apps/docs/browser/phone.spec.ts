@@ -447,6 +447,15 @@ test.describe("with a finger", () => {
     }
   });
 
+  for (const size of [[390, 664], [932, 430], [1180, 820]] as const) test(`an iPhone does not zoom into a text field at ${size.join("x")}`, async ({ page }) => {
+    await small(page, size);
+    await open(page);
+    await goTo(page, "stage");
+    await page.locator("[data-edit]").tap();
+    const tiny = await page.evaluate(() => [...document.querySelectorAll("input, textarea")].filter((el) => parseFloat(getComputedStyle(el).fontSize) < 16).map((el) => `${el.tagName} ${getComputedStyle(el).fontSize}`));
+    expect(tiny, "it zooms into fields with letters under 16 px").toEqual([]);
+  });
+
   for (const size of [[320, 568], [390, 664], [844, 390], [1180, 820]] as const) test(`every control is large enough for a finger at ${size.join("x")}`, async ({ page }) => {
     await small(page, size);
     await open(page);

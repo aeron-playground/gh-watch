@@ -88,6 +88,7 @@
 
 /* Fingers: a control keeps its look, and an unseen area around it catches the tap */
 @media (pointer: coarse) {
+  .line, .edit textarea { font-size: 16px; } /* also on a phone wider than 920 px on its side */
   .mouse { display: none; }
   .touch { display: inline; }
   :where(button, a, .th) { position: relative; }
