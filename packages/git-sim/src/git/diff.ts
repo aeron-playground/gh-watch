@@ -62,13 +62,19 @@ function workSide(ctx: Ctx, marked = true): Side {
 export function printDiff(ctx: Ctx, from: Side, to: Side, specs: string[], both = false): void {
   let paths = [...new Set([...Object.keys(from), ...Object.keys(to)])];
   if (specs.length) { const picked = new Set(specs.flatMap((s) => matchPaths(s, paths))); paths = paths.filter((p) => picked.has(p)); }
-  for (const p of paths.sort(byteOrder)) {
-    const a = Object.hasOwn(from, p) ? from[p] : undefined, b = Object.hasOwn(to, p) ? to[p] : undefined;
+  const sides = (p: string) => (both && ctx.work.index[p]) || {}, twoSided = (p: string) => !!(sides(p).ours && sides(p).theirs);
+  paths.sort(byteOrder);
+  for (const p of paths.filter(twoSided)) for (const l of conflictDiff(ctx, p, sides(p).ours!, sides(p).theirs!)) ctx.out(l.spans); // git prints these before all others
+  for (const p of paths) {
+    if (twoSided(p)) continue;
+    let a = Object.hasOwn(from, p) ? from[p] : undefined, b = Object.hasOwn(to, p) ? to[p] : undefined;
     if (a === null || b === null) {
-      const { ours, theirs } = ctx.work.index[p] ?? {};
-      if (both && ours && theirs) for (const l of conflictDiff(ctx, p, ours, theirs)) ctx.out(l.spans);
-      else ctx.out(`* Unmerged path ${p}`);
-      continue;
+      ctx.out(`* Unmerged path ${p}`);
+      const { ours } = sides(p);
+      if (!ours) continue;
+      a = blobText(ctx.world.objects, ours); // git also compares the file with your side
+      b = Object.hasOwn(ctx.work.files, p) ? ctx.work.files[p] : null;
+      if (a === b) continue;
     }
     for (const l of fileDiff(ctx, p, a ?? null, b ?? null)) ctx.out(l.spans);
   }
