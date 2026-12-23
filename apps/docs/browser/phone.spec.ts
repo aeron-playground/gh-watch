@@ -277,6 +277,53 @@ test("a wrong command far down the page brings the advice to you", async ({ page
   expect(await page.evaluate(() => scrollY)).toBe(0);
 });
 
+for (const size of [[390, 664], [320, 568]] as const) for (const [first, then] of [["git stash", "git psuh"], ["git switch main", "git log"], ["cd ..", "git status"]] as const)
+  test(`off the path at ${size.join("x")}, the advice stands on the answer to ${then}`, async ({ page }) => {
+    await small(page, size);
+    await open(page);
+    await goTo(page, "commit");
+    await type(page, first);
+    await still(page);
+    await type(page, then);
+    await still(page);
+    expect(await isTall(page), "the answer is shown").toBe(true);
+    const words = await box(page, ".off p"), bar = await box(page, "header"), term = await box(page, ".term");
+    expect(words.y, "under the bar").toBeGreaterThanOrEqual(bar.y + bar.height);
+    expect(words.y + words.height, "above the terminal").toBeLessThanOrEqual(term.y);
+    await press(page, '.off [data-a="restart"]');
+    await expect(page.locator(".off")).toHaveCount(0);
+  });
+
+for (const size of [[390, 664], [320, 568]] as const) test(`Next stands on a long answer at ${size.join("x")}, and goes back into the card with it`, async ({ page }) => {
+  await small(page, size);
+  await open(page);
+  await goTo(page, "look");
+  await showMe(page);
+  await still(page);
+  expect(await isTall(page), "the answer is shown").toBe(true);
+  const term = await box(page, ".term"), button = await box(page, '[data-a="next"]');
+  expect(button.y + button.height).toBeLessThanOrEqual(term.y);
+  await press(page, '[data-a="sheet"]');
+  await expect(page.locator(".away")).toHaveCount(0);
+  await press(page, '[data-a="sheet"]');
+  await press(page, '[data-a="next"]');
+  await onStep(page, 7);
+});
+
+test("with too little room for both, the answer wins and the advice comes back after it", async ({ page }) => {
+  await small(page, [844, 390]);
+  await open(page);
+  await goTo(page, "commit");
+  await type(page, "git switch main");
+  await still(page);
+  await type(page, "git log");
+  await still(page);
+  const log = await box(page, ".log"), hit = await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest(".term"), [log.x + 100, log.y + 10]);
+  expect(hit, "nothing lies on the answer").toBe(true);
+  await press(page, '[data-a="sheet"]');
+  await press(page, '.off [data-a="restart"]');
+});
+
 test("twenty pushes by Jonas do not move the page", async ({ page }) => {
   await small(page, SIZES[0]);
   await page.goto("/gh-watch/learn/playground/");

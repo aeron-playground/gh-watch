@@ -2,7 +2,10 @@
 export const SMALL = "(max-width: 920px)"; // the same width is in phone.css
 const PAD = 17; // px of empty space above and below the lines
 
-export interface Sheet { tall(on: boolean, fit?: boolean): void } // fit: only as tall as the last command's lines. In a wide window nothing happens
+export interface Sheet {
+  tall(on: boolean, fit?: boolean): void; // fit: only as tall as the last command's lines. In a wide window nothing happens
+  moved?(): void; // called when its upper edge is at another place
+}
 
 // How much of the page a keyboard hides at the bottom.
 export function keyboardRoom(page: number, seen: { height: number; offsetTop: number; scale: number }): number {
@@ -13,6 +16,7 @@ export function keyboardRoom(page: number, seen: { height: number; offsetTop: nu
 export function createSheet(root: HTMLElement): Sheet {
   const box = root.querySelector<HTMLElement>(".term")!, button = box.querySelector('[data-a="sheet"]')!, log = box.querySelector(".log")!;
   const small = matchMedia(SMALL), seen = window.visualViewport;
+  const sheet: Sheet = { tall };
   let frame = 0, free = 0; // free: how much of the screen's height is left, in px
 
   function tall(on: boolean, fit = false): void {
@@ -25,6 +29,7 @@ export function createSheet(root: HTMLElement): Sheet {
     if (cmd) box.style.setProperty("--out", `${lines + box.offsetHeight - log.clientHeight}px`); // the lines, and all that stands around them
     button.textContent = on ? "Show less" : "Show more";
     log.scrollTop = log.scrollHeight;
+    sheet.moved?.();
   }
   function lift(): void {
     frame = 0;
@@ -34,6 +39,7 @@ export function createSheet(root: HTMLElement): Sheet {
     box.style.setProperty("--keys", `${keys}px`);
     box.dataset.room = free < 260 ? "none" : free < 420 ? "little" : "";
     log.scrollTop = log.scrollHeight;
+    sheet.moved?.();
   }
   for (const type of ["resize", "scroll"]) seen?.addEventListener(type, () => { frame ||= requestAnimationFrame(lift); });
   small.addEventListener("change", () => { tall(false); lift(); });
@@ -46,8 +52,8 @@ export function createSheet(root: HTMLElement): Sheet {
   });
   box.addEventListener("input", () => tall(true));
   box.addEventListener("keydown", (e) => { if (e.key === "Escape") tall(false); });
-  const leave = (e: Event): void => { if (!box.contains(e.target as Node)) tall(false); };
+  const leave = (e: Event): void => { if (!(e.target as Element).closest(".term, .away .news")) tall(false); }; // the docked words stand on it: they would move away under the finger
   root.addEventListener("pointerdown", leave);
   root.addEventListener("focusin", leave);
-  return { tall };
+  return sheet;
 }
