@@ -60,6 +60,11 @@ export async function start(root: HTMLElement, course: Course, early: () => Earl
   });
 
   const focused = (): boolean => { const el = document.activeElement; return !!el && el !== document.body && !el.matches(":disabled") && el.getClientRects().length > 0; };
+  // Back to the terminal. On a phone to the title, because the terminal would open the keyboard.
+  function home(): void {
+    terminal.focus();
+    if (!focused()) root.querySelector<HTMLElement>("h1")!.focus({ preventScroll: true });
+  }
   function draw(c: Change | null): void {
     const n = now(play), had = focused();
     board.draw(n, c);
@@ -67,8 +72,7 @@ export async function start(root: HTMLElement, course: Course, early: () => Earl
     coach.draw();
     terminal.draw(n); // after the card, which can take some of its room
     undo.disabled = !store.canUndo();
-    if (had && !focused()) terminal.focus(); // the focused button is gone
-    if (had && !focused()) root.querySelector<HTMLElement>("h1")!.focus({ preventScroll: true }); // a phone, where the terminal would open the keyboard
+    if (had && !focused()) home(); // the focused button is gone
     other.target = store.saved() ? "" : "_blank"; // leaving this page would lose the work
   }
 
@@ -165,9 +169,9 @@ export async function start(root: HTMLElement, course: Course, early: () => Earl
   attach = () => {
     extras ??= late && late.createExtras(root, {
       board, asked, now: () => now(play), fill: terminal.fill,
-      run(line) { terminal.focus(); run(line); },
+      run(line) { home(); run(line); },
       act(a) { stop(); return store.act(a); },
-      stop, focus: terminal.focus, say: store.say,
+      stop, focus: home, say: store.say,
       file: files.shown,
     });
     if (late) files.use(late.conflictHTML);

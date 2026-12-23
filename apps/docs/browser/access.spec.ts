@@ -98,6 +98,9 @@ for (const [width, height] of [[195, 332], [180, 320], [206, 366], [240, 480], [
   }
 });
 
+test("the Keep buttons fit at every width", async ({ page }) => {
+  await page.setViewportSize({ width: 1532, height: 748 });
+  const w = walker(CONFLICTS), bad: string[] = [];
   await w.open(page);
   await w.goTo(page, "choose");
   for (const width of [320, 390, 520, 620, 621, 640, 700, 768, 844, 920, 921, 1024, 1180, 1280]) {
@@ -185,6 +188,37 @@ for (const hasTouch of [false, true]) test.describe(hasTouch ? "with fingers" : 
     const { lost, pressed } = await pressAll(page, 70);
     expect(pressed).toBeGreaterThan(40);
     expect(lost).toEqual([]);
+  });
+});
+
+for (const hasTouch of [false, true]) test.describe(hasTouch ? "after a choice, with fingers" : "after a choice, with a mouse", () => {
+  test.use({ hasTouch, viewport: hasTouch ? { width: 390, height: 664 } : { width: 1532, height: 748 }, contextOptions: { reducedMotion: "reduce" } });
+  const home = (page: Page) => expect(hasTouch ? page.locator("h1").first() : page.locator("#in")).toBeFocused(); // on a phone the input would open the keyboard
+
+  test("the focus comes home after Save and after a menu choice", async ({ page }) => {
+    await playground(page);
+    await page.click('[data-scene="branch"]');
+    for (const save of [(p: Page) => p.click('dialog.edit [value="save"]'), (p: Page) => p.keyboard.press("Control+Enter")]) {
+      await page.click("#laptop .pen");
+      await page.locator("dialog.edit textarea").press("a");
+      await save(page);
+      await expect(page.locator("dialog.edit")).toBeHidden();
+      await home(page);
+    }
+    await page.locator("#laptop .tag").first().focus();
+    await page.keyboard.press("Enter");
+    await page.locator(".menu button").first().press("Enter");
+    await expect(page.locator(".menu")).toHaveCount(0);
+    await home(page);
+  });
+
+  test("Enter goes on after Show me", async ({ page }) => {
+    const w = walker(FIRST);
+    await w.open(page);
+    await showMe(page);
+    await page.waitForTimeout(450); // a double Enter is ignored for a moment
+    await page.keyboard.press("Enter");
+    await w.onStep(page, 1);
   });
 });
 
