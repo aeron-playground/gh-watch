@@ -16,14 +16,22 @@ export function createEdit(root: HTMLElement, page: Page): Edit {
   let path = "", file = "", start = ""; // start: the file's text the way the text field gives it back
   root.append(box);
 
+  function tallness(text: string): number {
+    area.value = text;
+    return area.scrollHeight;
+  }
   // Puts a text in the field, with the cursor at the first conflict.
   function show(text: string): void {
     area.value = text;
     keep();
-    const at = Math.max(0, area.value.search(/^<{7} /m)), above = area.value.slice(0, at).split("\n").length - 1;
+    const at = Math.max(0, area.value.search(/^<{7} /m)), before = area.value.slice(0, at);
+    area.style.height = "0"; // so its scroll height is that of the words alone, with wrapped lines
+    const above = tallness(before) - tallness("");
+    area.style.height = "";
+    area.value = text;
     area.focus();
     area.setSelectionRange(at, at);
-    area.scrollTop = (above / area.value.split("\n").length) * area.scrollHeight;
+    area.scrollTop = above;
   }
   // Remembers the words in the field, or forgets them when they are the file's own.
   function keep(): void {

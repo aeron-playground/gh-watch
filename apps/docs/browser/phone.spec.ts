@@ -456,6 +456,30 @@ test.describe("with a finger", () => {
     expect(tiny, "it zooms into fields with letters under 16 px").toEqual([]);
   });
 
+  for (const size of [[390, 664], [320, 568], [844, 390]] as const) test(`the file opens at its first conflict at ${size.join("x")}, also when long lines wrap`, async ({ page }) => {
+    await small(page, size);
+    const two = walker(CONFLICTS);
+    await two.open(page);
+    await two.goTo(page, "choose");
+    await page.locator("[data-edit]").tap();
+    const line = await page.evaluate(() => { // a copy of the field shows where the line really is
+      const area = document.querySelector("textarea")!, css = getComputedStyle(area), copy = document.createElement("div"), at = area.value.indexOf("<<<<<<<");
+      for (const k of ["font", "padding", "letterSpacing", "overflowWrap", "wordBreak", "tabSize"] as const) copy.style[k] = css[k];
+      copy.style.cssText += `;position:fixed;top:0;left:0;box-sizing:border-box;white-space:pre-wrap;width:${area.clientWidth}px`;
+      copy.textContent = area.value;
+      area.parentElement!.append(copy);
+      const range = document.createRange();
+      range.setStart(copy.firstChild!, at);
+      range.setEnd(copy.firstChild!, at + 7);
+      const r = range.getBoundingClientRect(), end = area.scrollHeight - area.clientHeight;
+      copy.remove();
+      return { top: r.top - area.scrollTop, bottom: r.bottom - area.scrollTop, box: area.clientHeight, atEnd: area.scrollTop >= end - 1 };
+    });
+    expect(line.top, "not cut at the top").toBeGreaterThanOrEqual(0);
+    if (!line.atEnd) expect(line.top, "the first line that you see").toBeLessThan(30);
+    expect(line.bottom).toBeLessThanOrEqual(line.box);
+  });
+
   for (const size of [[320, 568], [390, 664], [844, 390], [1180, 820]] as const) test(`every control is large enough for a finger at ${size.join("x")}`, async ({ page }) => {
     await small(page, size);
     await open(page);
