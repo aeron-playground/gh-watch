@@ -2,6 +2,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { CONFLICTS } from "../src/learn/lessons/conflicts.ts";
 import { FIRST } from "../src/learn/lessons/first-contribution.ts";
+import { named } from "../src/learn/runner.ts";
 import { cutOff, faint, sameNames } from "./access.ts";
 import { next, ready, showMe, type, walker } from "./page.ts";
 
@@ -77,6 +78,26 @@ for (const [width, height, font] of [[640, 374, 16], [195, 332, 16], [390, 664, 
 test("the Keep buttons fit at every width", async ({ page }) => {
   await page.setViewportSize({ width: 1532, height: 748 });
   const w = walker(CONFLICTS), bad: string[] = [];
+for (const [width, height] of [[195, 332], [180, 320], [206, 366], [240, 480], [568, 320]] as const) test(`Next can be read and pressed after a step at ${width}x${height}`, async ({ page }) => {
+  await page.setViewportSize({ width, height });
+  for (const lesson of [FIRST, CONFLICTS]) {
+    const w = walker(lesson);
+    await w.open(page);
+    await type(page, named(lesson.steps[0].command!, "quick-start"));
+    await expect(page.locator(".away .news .won")).toBeVisible();
+    await page.waitForTimeout(500); // it slides in
+    const cut = await page.locator(".news [data-a=next]").evaluate((el) => {
+      const r = el.getBoundingClientRect(), box = el.closest(".news")!.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return { left: r.left < 0, right: r.right > innerWidth, above: r.top < box.top, words: el.scrollWidth > el.clientWidth + 1, covered: !el.contains(top) };
+    });
+    expect(cut, lesson.id).toEqual({ left: false, right: false, above: false, words: false, covered: false });
+    const words = await page.locator(".news .won p").evaluate((el) => el.getBoundingClientRect().width);
+    expect(words, "the words are not squeezed").toBeGreaterThan(Math.min(150, width * 0.65));
+    await page.click(".news [data-a=next]");
+    await w.onStep(page, 1);
+  }
+});
+
   await w.open(page);
   await w.goTo(page, "choose");
   for (const width of [320, 390, 520, 620, 621, 640, 700, 768, 844, 920, 921, 1024, 1180, 1280]) {
