@@ -153,6 +153,9 @@ test("describe names branches and commits the way the learner typed them", () =>
   [[...LEFT, "git branch other"], "git cherry-pick fix", "Copies 1 commit onto main."],
   [[typo, c("Fix a typo"), port], "git commit -a --amend --no-edit", "Replaces the last commit on main with a new one."],
   [[note], "git pull upstream main", "Brings 1 new commit. Moves main forward to upstream/main."],
+  [[...LEFT, "git branch also fix", "git branch zoo fix"], "git merge zoo", "Moves main forward to zoo."],
+  [[...LEFT, "git branch also fix", port, c("Change the port")], "git rebase fix", "Copies your 1 commit onto fix."],
+  [[...LEFT, "git branch also fix", port, c("Change the port")], "git rebase also", "Copies your 1 commit onto also."],
   [[typo, c("Fix a typo"), port, c("Change the port")], "git revert HEAD HEAD~1", "Makes 2 new commits on main."],
 ]));
 

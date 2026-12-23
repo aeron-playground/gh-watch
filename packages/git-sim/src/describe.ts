@@ -48,8 +48,8 @@ function did(was: World, w: World, words: string[], r: Result): string {
 
   const branch = headBranch(b), here = branch ?? "HEAD", changed = paths(r, "files"), head = filesAt(w.objects, headId(a));
   const work = a.work, now = b.work.files;
-  // The name at a commit, other than the branch that moves.
-  const nameOf = (id: string) => { const l = Object.keys(b.refs).find((x) => b.refs[x] === id && x !== b.head && !x.endsWith("/HEAD")); return l ? shortLabel(l) : `commit ${short(w.objects, id)}`; };
+  // The name at a commit, other than the branch that moves. The typed one first.
+  const nameOf = (id: string) => { const all = Object.keys(b.refs).filter((x) => b.refs[x] === id && x !== b.head && !x.endsWith("/HEAD")).map(shortLabel); return all.find((x) => words.includes(x)) ?? all[0] ?? `commit ${short(w.objects, id)}`; };
   // Files that lose words no commit has.
   const lost = /^(reset|restore|checkout)$/.test(sub) ? changed.filter((p) => { const id = own(head, p), had = own(work.files, p); return had !== undefined && (!id || blobText(w.objects, id) !== had); }) : [];
 
@@ -68,7 +68,7 @@ function did(was: World, w: World, words: string[], r: Result): string {
     if (copy) return `Copies ${n(copy.pairs.length, "commit")} onto ${here}.`;
     const merge = ev("merge")[0];
     if (merge) {
-      const other = (sub === "merge" && words.slice(2).find((x) => b.refs[`refs/heads/${x}`] || b.refs[`refs/remotes/${x}`])) || nameOf(merge.id);
+      const other = nameOf(merge.id);
       return merge.fast ? `Moves ${here} forward to ${other}.` : `Joins ${other} into ${here} with a merge commit.`;
     }
     const made = ev("commit").filter((e) => e.repo === LAPTOP).length;
