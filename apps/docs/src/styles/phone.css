@@ -2,6 +2,7 @@
 @media (max-width: 920px) { /* the same width is in sheet.ts */
   :root { --bar: 48px; --low: 120px; } /* low: the newest line, and the input */
   :root:has(.banner:not([hidden])) { --low: 164px; }
+  html { overflow-anchor: none; } /* reveal.ts moves the page. When Firefox corrects the scroll too, it shows a wrong place */
   html { height: auto; scroll-padding: calc(var(--bar) + 8px) 0 calc(var(--low) + var(--news, 0px) + 8px); }
   body { height: auto; min-height: 0; padding-bottom: calc(var(--low) + var(--news, 0px)); overflow-x: hidden; }
 
