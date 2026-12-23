@@ -2,7 +2,7 @@
 import { ENGINE_VERSION, HOME, loaded, restore, snapshot, view, type Action, type Line, type Result, type Span, type View, type World } from "@gh-watch/git-sim/start";
 import type { complete, hintFor } from "@gh-watch/git-sim/help";
 import type { Lesson } from "./lesson.ts";
-import { chapterStart, needsMore, next, now, play, put, restart, type Play } from "./runner.ts";
+import { chapterStart, needsMore, next, now, offPath, play, put, restart, type Play } from "./runner.ts";
 
 export type Row = Line | { kind: "cmd"; prompt: string; spans: Span[] };
 export interface Change {
@@ -199,7 +199,7 @@ export async function createStore(lesson: Lesson, disk: Disk | null, more: () =>
     if (r.events.some((e) => e.type === "clear")) rows.length = 0;
     add(...r.lines.map((l) => (r.code === 0 && l.kind === "err" ? { ...l, kind: "out" as const } : l))); // red is only for failures
     const hint = help?.hintFor(state.world, line, r);
-    if (hint) add(hint);
+    if (hint && (r.code || !offPath(state))) add(hint); // after a success the card may say that this was the wrong way
     tell("run", r, line);
     if (r.code !== 0 && !help) void hintLater(line, r);
     return r;

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { CONFLICTS } from "../src/learn/lessons/conflicts.ts";
 import { FIRST } from "../src/learn/lessons/first-contribution.ts";
 import { now, offPath, ownInputs, stepOf } from "../src/learn/runner.ts";
 import { createStore } from "../src/learn/store.ts";
@@ -225,6 +226,17 @@ test("an error is followed by its hint line", async () => {
   s.run("git status");
   await 0;
   assert.equal(s.rows.length, 9);
+});
+
+test("a hint after a success stays away while the card says that this was the wrong way", async () => {
+  const s = await createStore(CONFLICTS, null, more), kinds = () => s.rows.slice(s.rows.findLastIndex((r) => r.kind === "cmd") + 1).map((r) => r.kind);
+  await s.load(); // the hints
+  await upTo(s, "choose");
+  await s.run("git checkout --ours README.md");
+  assert.match(offPath(s.play), /Jonas's whole file/);
+  assert.ok(!kinds().includes("hint"), "the hint would say git add");
+  await s.run("git checkout --theirs README.md");
+  assert.equal(kinds().at(-1), "hint");
 });
 
 test("words in backticks are a command to press in the page's own words, and only there", async () => {
