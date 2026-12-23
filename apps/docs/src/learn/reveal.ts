@@ -24,6 +24,7 @@ export function changedPlace(c: Change): Spot | null {
   return spot(moved.find((p) => p !== "laptop") ?? moved[0], events.some((e) => SHOWN.includes(e.type)) || events.every((e) => FILES.includes(e.type)));
 }
 
+const GLIDE = 500; // ms
 const AIR = 8, TOP = 24, UNDER = 18; // px. Above TOP the card counts as in view. UNDER: how far the docked words go behind the terminal
 
 export function createReveal(root: HTMLElement, sheet: Sheet): Reveal {
@@ -31,19 +32,22 @@ export function createReveal(root: HTMLElement, sheet: Sheet): Reveal {
   const small = matchMedia(SMALL), fine = matchMedia("(pointer: fine)"), bar = $("header"), term = $(".term"), card = root.querySelector<HTMLElement>(".cbody"), input = $("#in");
   const flat = matchMedia("(max-height: 480px)"); // a phone on its side: the low sheet shows no output. The same height is in phone.css
   const news = () => card?.querySelector<HTMLElement>(".news");
-  let moving = 0, fingers = 0; // moving: the timer of a move that runs. fingers: how many are on the page
+  let moving = 0, fingers = 0; // moving: the next frame of a move that runs. fingers: how many are on the page
 
   function stop(): void {
-    if (!moving) return;
-    clearTimeout(moving);
+    cancelAnimationFrame(moving);
     moving = 0;
-    scrollTo({ top: scrollY, behavior: "instant" });
   }
   function go(top: number): void {
     if (fingers) return; // the learner holds the page
-    clearTimeout(moving);
-    moving = window.setTimeout(() => { moving = 0; back(); }, 900);
-    scrollTo({ top, behavior: calm() ? "instant" : "smooth" });
+    stop();
+    const from = scrollY, start = performance.now(), end = Math.min(Math.max(top, 0), document.documentElement.scrollHeight - innerHeight);
+    const frame = (now: number): void => { // not the browser's own smooth scrolling, because Firefox does not let a page stop it
+      const t = calm() ? 1 : Math.min(1, Math.max(0, now - start) / GLIDE);
+      moving = t < 1 ? requestAnimationFrame(frame) : 0;
+      scrollTo({ top: from + (end - from) * t * t * (3 - 2 * t), behavior: "instant" });
+    };
+    frame(start);
   }
   // The words about the last command leave the card, and stand above the terminal. The card keeps its height.
   function dock(on: boolean): void {
