@@ -1,13 +1,15 @@
 // One tooltip for everything with data-tip, by mouse, by keyboard and by tap.
 import { build } from "./dom.ts";
 import { esc } from "./html.ts";
+import type { Now } from "./lesson.ts";
+import { realBranch } from "./moves.ts";
 
 export interface Tips { show(el: Element): void; hide(): void }
 
 const PLACES: [string, string][] = [["laptop", "your laptop"], ["fork", "your fork"], ["original", "the original"]];
 const DELAY = 90;
 
-export function createTips(root: HTMLElement): Tips {
+export function createTips(root: HTMLElement, now: () => Now): Tips {
   const tip = build('<div class="tt" id="tt" role="tooltip" hidden></div>');
   root.append(tip);
   let on: Element | null = null, timer = 0;
@@ -30,10 +32,12 @@ export function createTips(root: HTMLElement): Tips {
   function show(el: Element): void {
     if (on === el) return;
     hide();
-    const { tip: text, id, by } = (el as HTMLElement).dataset;
+    const { tip: text, id, by, name } = (el as HTMLElement).dataset;
     if (!text) return;
     on = el;
-    tip.innerHTML = esc(text) + (id ? `<small>${id.slice(0, 7)} by ${esc(by ?? "")}. ${where(el as HTMLElement)}</small>` : "");
+    const real = name && el.matches("#laptop .tag") ? realBranch(now(), name) : null;
+    tip.innerHTML = esc(text) + (id ? `<small>${id.slice(0, 7)} by ${esc(by ?? "")}. ${where(el as HTMLElement)}</small>` : real ? `<small>${real.say}</small>` : "");
+    if (real) [...root.querySelectorAll<HTMLElement>(`#${real.place} .tag`)].find((x) => x.dataset.name === real.name)?.classList.add("twin");
     if (id) for (const twin of twins(id)) if (twin !== el) twin.classList.add("twin");
     tip.hidden = false;
     el.setAttribute("aria-describedby", "tt");

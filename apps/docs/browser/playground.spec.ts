@@ -65,6 +65,25 @@ test("each button of the other people does what it says, and the board shows it"
   expect(errors).toEqual([]);
 });
 
+test("a remote label lights up the real branch, and says how far it went on", async ({ page }) => {
+  await open(page);
+  await chip(page, "Behind").click();
+  const tip = page.locator(".tt"), label = (name: string) => page.locator(`#laptop .tag[data-name="${name}"]`), real = (place: string) => page.locator(`#${place} .tag[data-name="main"]`);
+  await label("upstream/main").hover();
+  await expect(tip).toContainText("The original has 2 newer commits.");
+  await expect(real("original")).toHaveClass(/twin/);
+  await expect(page.locator(".twin")).toHaveCount(1);
+  await title(page).hover();
+  await expect(page.locator(".twin")).toHaveCount(0);
+  await tabTo(page, "#laptop .ginner button"); // by keyboard too
+  for (let i = 0; i < 12 && !(await label("origin/main").evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press("ArrowRight");
+  await expect(tip).toContainText("It is up to date.");
+  await expect(real("fork")).toHaveClass(/twin/);
+  await type(page, "git fetch upstream");
+  await label("upstream/main").hover();
+  await expect(tip).toContainText("It is up to date.");
+});
+
 test("a button that cannot work now looks so, and says what to do first", async ({ page }) => {
   await open(page);
   for (const [name, why] of [["Change your line", "Change a line and commit it first. Then Jonas can change the same line."], ["Merge", "Open a pull request first."]]) {

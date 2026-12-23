@@ -41,7 +41,7 @@ export function createExtras(root: HTMLElement, page: Page): Extras {
     const d = page.asked()?.drag, { branch } = page.now();
     return d ? { what: named(d.what, branch), onto: named(d.onto, branch) } : null;
   }
-  const effects = createEffects(root, page.board), tips = createTips(root), steps = createSteps(root);
+  const effects = createEffects(root, page.board), tips = createTips(root, page.now), steps = createSteps(root);
   const menu = createMenu(root, { choices: (what) => menuFor(page.now(), what, page.asked()), pick: (c) => (c.fill ? page.fill : page.run)(c.command) });
   const coarse = matchMedia("(pointer: coarse)");
   const arrow = createArrow(root, () => {

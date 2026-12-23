@@ -263,6 +263,7 @@ h2 { margin: 14px 0 6px; color: var(--muted); font-size: 13px; font-weight: 600;
 .who[data-drag]::after { content: ""; position: absolute; top: 13px; right: 11px; width: 10px; height: 16px; background: radial-gradient(circle, rgb(11 18 28 / 0.38) 1.3px, transparent 1.6px) 0 0 / 5px 5.4px; }
 .tag[data-drag]:hover { box-shadow: 0 4px 9px -4px rgb(11 18 28 / 0.4); }
 .commit:hover::after, .twin::after { content: ""; position: absolute; inset: -7px; border-radius: 50%; border: 2.5px solid var(--gold); pointer-events: none; }
+.tag.twin::after { inset: -6px; border-radius: 99px; }
 .next:hover::after { content: none; }
 .dragging, .dragging * { cursor: grabbing !important; }
 .target { box-shadow: 0 0 0 3px var(--gold), 0 0 0 8px rgb(246 198 107 / 0.35); }
