@@ -569,6 +569,7 @@ for (const lesson of [FIRST, CONFLICTS]) for (const size of [[320, 568], [750, 3
   for (const [i, s] of lesson.steps.slice(0, -1).entries()) {
     await w.onStep(page, i);
     await showMe(page);
+    if (await isTall(page)) await page.click('[data-a="sheet"]'); // the output was shown. Now the card again
     const seen = await page.evaluate(() => {
       const panel = document.querySelector(".away .news");
       if (!panel) return null;
@@ -577,7 +578,6 @@ for (const lesson of [FIRST, CONFLICTS]) for (const size of [[320, 568], [750, 3
       return [...words.getClientRects()].every((r) => [r.top + 1, r.bottom - 1].every((y) => [r.left + 1, r.right - 1].every((x) => b.contains(document.elementFromPoint(x, y)))));
     });
     if (seen === false) cut.push(s.id);
-    if (await isTall(page)) await page.click('[data-a="sheet"]'); // the output was shown. Now the card again
     await next(page);
   }
   expect(cut).toEqual([]);
