@@ -19,7 +19,7 @@ export function createCoach(root: HTMLElement, store: Store): Coach {
         bar.toggleAttribute("aria-current", to.hasAttribute("aria-current"));
         bar.querySelector("i")!.style.transform = to.querySelector("i")!.style.transform;
       });
-      next.innerHTML = coachCard(play);
+      next.innerHTML = coachCard(play, root.dataset.read);
       const off = next.querySelector(".off p")?.textContent, news = next.querySelector(".won");
       const text = `Step ${play.step + 1}: ${stepOf(play).title}.${news ? ` Done. ${news.querySelector("b")!.textContent}. ${news.querySelector("p")!.textContent}` : ""}${off ? ` ${off}` : ""}`;
       if (text !== spoken) said.textContent = spoken = text;

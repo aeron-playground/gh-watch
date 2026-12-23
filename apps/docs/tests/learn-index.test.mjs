@@ -22,6 +22,10 @@ test("the playground can be opened, and nothing is soon any more", () => {
   assert.doesNotMatch(main, /\bsoon\b/);
 });
 
+test("the git book can be opened from here", () => {
+  assert.match(element(html, "main"), /<a[^>]*href="\/gh-watch\/learn\/git\/"[^>]*>Open the git book<\/a>/);
+});
+
 test("it is honest about the simulator", () => {
   assert.match(main, /simulator that runs in your browser, checked against real git/);
   assert.match(main, /not there yet/);

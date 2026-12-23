@@ -2,6 +2,7 @@
 // A lesson page, or the playground. The card and the first board are drawn here, so they show before any script runs.
 import Logo from "../components/Logo.astro";
 import Meta from "../components/Meta.astro";
+import { pageOf } from "../learn/book.ts";
 import type { Lesson } from "../learn/lesson.ts";
 import { coachCard, firstBoard, progressHTML } from "../learn/html.ts";
 import { now, play } from "../learn/runner.ts";
@@ -14,12 +15,13 @@ import "../styles/phone.css";
 interface Props { lesson: Lesson; description: string }
 const { lesson, description } = Astro.props;
 const start = play(lesson), { w, v } = now(start), free = lesson.scene !== undefined;
+const read = lesson.steps.flatMap((s) => { const p = pageOf(lesson.id, s.id); return p ? [`${s.id}:${p.slug}`] : []; }).join(" ") || undefined;
 const title = free ? "Git playground: try any command" : `${lesson.title}: learn git by doing it`;
 ---
 <!doctype html>
 <html lang="en">
   <head><Meta title={`${title} | gh-watch`} {description} viewport="width=device-width, initial-scale=1, interactive-widget=resizes-content" /></head>
-  <body id="learn" data-lesson={lesson.id}>
+  <body id="learn" data-lesson={lesson.id} data-read={read}>
     <noscript><p class="nojs">This page needs JavaScript. Please turn it on and reload the page.</p></noscript>
     <header>
       <div>
@@ -39,7 +41,7 @@ const title = free ? "Git playground: try any command" : `${lesson.title}: learn
       <div class="left">
         <section class="coach" aria-label={free ? "The playground" : "The lesson"}>
           {!free && <div class="prog" set:html={progressHTML(start)} />}
-          {!free && <div class="cbody" set:html={coachCard(start)} />}
+          {!free && <div class="cbody" set:html={coachCard(start, read)} />}
           <slot name="card" />
           <p class="said" aria-live="polite"></p>
         </section>
