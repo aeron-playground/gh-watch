@@ -1,0 +1,37 @@
+---
+// The three places on your computer, and the commands that move work between them.
+const places = [["Your folder", "the files you edit"], ["Staged", "the list for the next commit"], ["History", "all commits"]];
+const ways = [["git add", "git restore --staged"], ["git commit", ""]];
+---
+<div class="places not-content" role="img" aria-label="Three boxes in a row: your folder, staged, history. git add goes from the folder to staged, git commit goes from staged to the history, and git restore --staged goes back from staged.">
+  {places.map(([name, what], i) => (
+    <>
+      <div class={`place p${i}`}><b>{name}</b><small>{what}</small></div>
+      {ways[i] && <div class="way"><code>{ways[i][0]}</code><i></i>{ways[i][1] && <><i class="back"></i><code>{ways[i][1]}</code></>}</div>}
+    </>
+  ))}
+</div>
+
+<style>
+  .places { display: flex; align-items: stretch; margin: 1.5rem 0; }
+  .place { flex: 1 1 0; display: grid; align-content: center; gap: 4px; min-height: 118px; padding: 14px; border-radius: 18px; color: #0b121c; text-align: center; }
+  .p0 { background: var(--sun); }
+  .p1 { background: var(--sky); }
+  .p2 { background: var(--mint); }
+  b { font-size: 17px; font-weight: 600; }
+  small { color: #3a3f48; font-size: 13px; line-height: 1.35; }
+  .way { flex: none; display: grid; align-content: center; justify-items: center; gap: 5px; padding: 0 8px; }
+  code { font-size: 12px; white-space: nowrap; }
+  i { position: relative; width: 100%; min-width: 70px; height: 2px; background: currentColor; }
+  i::after { content: ""; position: absolute; top: -3px; right: 0; width: 6px; height: 6px; border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(45deg); }
+  i.back { margin-top: 5px; transform: scaleX(-1); }
+  @media (max-width: 700px) {
+    .places { flex-direction: column; }
+    .place { min-height: 0; }
+    .way { padding: 8px 0; }
+    i, i.back { width: 2px; min-width: 0; height: 18px; margin: 0; transform: none; }
+    i::after { top: auto; right: -3px; bottom: 0; transform: rotate(135deg); }
+    i.back { display: none; }
+    .back + code::before { content: "back: "; }
+  }
+</style>

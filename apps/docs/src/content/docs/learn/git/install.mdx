@@ -1,0 +1,42 @@
+---
+title: Install git
+description: Install git on Linux, macOS or Windows, and check that it works.
+---
+
+Git is a program for the terminal. A terminal is the window where you type commands instead of clicking.
+
+First look if you already have it:
+
+```sh
+git --version
+```
+
+If you see a version number, you are done with this page. Any version from 2.23 on is fine for this book.
+
+## Linux
+
+| System | Command |
+|---|---|
+| Omarchy, Arch | `sudo pacman -S git` |
+| Ubuntu, Debian | `sudo apt install git` |
+| Fedora | `sudo dnf install git` |
+
+## macOS
+
+```sh
+xcode-select --install
+```
+
+This installs Apple's tools for programmers, and git is one of them.
+
+## Windows
+
+Download the installer from [git-scm.com](https://git-scm.com/downloads/win), and keep the suggested answers. Then
+open **Git Bash** from the start menu. The commands in this book work there as they are shown.
+
+## The GitHub CLI
+
+`gh` is a second program, made by GitHub. It forks projects and opens pull requests from the terminal. The lessons
+use it too. You can install it now or later, from [cli.github.com](https://cli.github.com).
+
+Next: [tell git your name](../name-and-login/).

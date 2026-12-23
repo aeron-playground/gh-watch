@@ -1,0 +1,83 @@
+---
+title: "Remotes: the copies on GitHub"
+description: What origin and upstream are, what a fork is, and why your computer only remembers what GitHub looked like.
+---
+
+import Commits from "../../../../components/book/Commits.astro";
+
+Your project can exist in more than one place: on your computer, and on GitHub. Each copy has the whole history. A
+**remote** is the short name that your computer uses for a copy somewhere else.
+
+## Three copies
+
+When you help a project that is not yours, there are three:
+
+| Copy | Where | Your computer calls it |
+|---|---|---|
+| the original, `lumen-dev/lumen` | GitHub | `upstream` |
+| your fork, `you/lumen` | GitHub | `origin` |
+| your clone | your computer | |
+
+- A **fork** is your own copy on GitHub. You need it because you may not write to the original.
+- A **clone** is the copy on your computer. This is where you work.
+
+```console
+$ git remote -v
+origin	https://github.com/you/lumen.git (fetch)
+origin	https://github.com/you/lumen.git (push)
+upstream	https://github.com/lumen-dev/lumen.git (fetch)
+upstream	https://github.com/lumen-dev/lumen.git (push)
+```
+
+Each remote is there twice, once for getting and once for sending. The addresses are usually the same.
+
+## Get a clone
+
+```console
+$ cd ..
+$ git clone https://github.com/you/lumen.git second-copy
+Cloning into 'second-copy'...
+$ cd second-copy
+$ git remote -v
+origin	https://github.com/you/lumen.git (fetch)
+origin	https://github.com/you/lumen.git (push)
+```
+
+Git makes the folder, copies the whole history, and calls the place it came from `origin`. From the internet, it also
+prints a few lines about its progress. The last word, `second-copy`, is the name of the folder. Without it, the folder
+is called `lumen`.
+
+The original is not in the list yet. You add it once:
+
+```console
+$ git remote add upstream https://github.com/lumen-dev/lumen.git
+$ git remote
+origin
+upstream
+```
+
+`origin` and `upstream` are only habits. You could use other names, but everyone knows these two.
+
+## What your computer remembers
+
+```console
+$ cd ../lumen
+$ git branch -a
+* main
+  remotes/origin/HEAD -> origin/main
+  remotes/origin/main
+  remotes/upstream/HEAD -> upstream/main
+  remotes/upstream/main
+```
+
+Names like `origin/main` are not branches that you work on. They are notes: "when I last asked, `main` on `origin` was
+here".
+
+<Commits alt="Your new commit is on main. origin/main and upstream/main stayed one commit behind." run={["edit README.md|It starts in one second.|It starts in half a second.", 'git commit -am "Say how fast it starts"']} labels={["main", "origin/main", "upstream/main"]}>
+  You made a commit. `main` moved. The two notes stayed, because GitHub does not know your commit yet.
+</Commits>
+
+:::note
+Git talks to GitHub only when you tell it to: with `clone`, `fetch`, `pull` and `push`. So `origin/main` can be old.
+Someone may have added commits a minute ago, and your computer does not know it until you fetch.
+:::

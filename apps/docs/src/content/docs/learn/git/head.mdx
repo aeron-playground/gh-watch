@@ -1,0 +1,70 @@
+---
+title: "HEAD: where you are"
+description: HEAD is git's word for "you are here". What a detached HEAD is, and the simple way out of it.
+---
+
+import Commits from "../../../../components/book/Commits.astro";
+
+`HEAD` is git's word for "you are here". Most of the time it points to a branch, and the branch points to a commit.
+
+<Commits alt="Three commits. The label main is on the newest one, and it is marked with HEAD." labels={["main"]}>
+  You are on `main`. Your next commit goes after the last dot, and `main` moves with it.
+</Commits>
+
+```console
+$ git status
+On branch main
+nothing to commit, working tree clean
+```
+
+The first line of `git status` always tells you where you are.
+
+## Names that start at HEAD
+
+You can count back from where you are. This saves you from copying ids.
+
+| Name | Which commit |
+|---|---|
+| `HEAD` | the one you are on |
+| `HEAD~1` | one before it |
+| `HEAD~2` | two before it |
+
+```console
+$ git log -1 --oneline HEAD~1
+7b133d7 Add the router
+```
+
+## Detached HEAD
+
+You can also go to a commit that has no branch, for example to try an old version:
+
+```console
+$ git switch --detach HEAD~1
+HEAD is now at 7b133d7 Add the router
+```
+
+<Commits alt="Three commits. main is on the newest one. HEAD is alone on the second one." run={["git switch --detach HEAD~1"]} labels={["main"]}>
+  `HEAD` is on a commit now, and not on a branch.
+</Commits>
+
+Git calls this a **detached HEAD**. It sounds bad, but nothing is broken. You are only looking around. With the older
+`git checkout 7b133d7` git prints a long text about it, and it means the same.
+
+There is one risk. If you commit here, no branch moves with your commit. When you leave, nothing points to it, and
+it is hard to find again.
+
+## The way out
+
+Did you only look? Then go back:
+
+```console
+$ git switch main
+Previous HEAD position was 7b133d7 Add the router
+Switched to branch 'main'
+```
+
+Did you commit something that you want to keep? Then give it a branch **before** you leave:
+
+```sh
+git switch -c my-idea
+```

@@ -1,0 +1,84 @@
+---
+title: "Diff: what exactly changed"
+description: See the lines you changed before you save them, and learn to read the plus and minus lines.
+---
+
+`git diff` shows the changed lines. Use it before every commit. You will find mistakes that you did not see in the
+editor.
+
+```console
+$ git diff
+diff --git a/README.md b/README.md
+index 282c158..8c9119b 100644
+--- a/README.md
++++ b/README.md
+@@ -1,6 +1,6 @@
+ # Lumen
+ Lumen is the small web server.
+-It starts in one second.
++It starts in half a second.
+ It serves files from one folder.
+ It reloads when a file changes.
+ It logs every request.
+```
+
+## Read it
+
+| Line | What it means |
+|---|---|
+| `--- a/README.md` | the file before |
+| `+++ b/README.md` | the file now |
+| `@@ -1,6 +1,6 @@` | where in the file: from line 1, 6 lines are shown |
+| begins with `-` | this line was taken away |
+| begins with `+` | this line is new |
+| begins with a space | not changed, only there to help you find the place |
+
+Git has no sign for "changed". A changed line is one `-` line and one `+` line.
+
+## It shows nothing?
+
+Then the change may be staged already. Plain `git diff` shows only what is **not** staged:
+
+```console
+$ git add README.md
+$ git diff
+$ git diff --staged
+diff --git a/README.md b/README.md
+index 282c158..8c9119b 100644
+--- a/README.md
++++ b/README.md
+@@ -1,6 +1,6 @@
+ # Lumen
+ Lumen is the small web server.
+-It starts in one second.
++It starts in half a second.
+ It serves files from one folder.
+ It reloads when a file changes.
+ It logs every request.
+```
+
+| Command | Compares |
+|---|---|
+| `git diff` | your folder with the staged list |
+| `git diff --staged` | the staged list with the last commit |
+| `git diff HEAD` | your folder with the last commit |
+
+New files that you never added are in none of them.
+
+## Compare two commits or branches
+
+```console
+$ git diff --stat HEAD~2 HEAD
+ docs/setup.md | 4 ++++
+ src/router.js | 4 ++++
+ 2 files changed, 8 insertions(+)
+```
+
+The older one comes first. `--stat` counts the lines for each file. Leave it out to see the lines.
+
+`git diff main fix-typo` compares two branches in the same way.
+
+## Only one file
+
+Put the name at the end: `git diff README.md`. If git thinks that the name is a branch, write two dashes before it:
+`git diff -- README.md`.

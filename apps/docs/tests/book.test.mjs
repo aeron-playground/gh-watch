@@ -1,0 +1,88 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { BOOK, PAGES, STARTS, pageOf } from "../src/learn/book.ts";
+import { CONFLICTS } from "../src/learn/lessons/conflicts.ts";
+import { FIRST } from "../src/learn/lessons/first-contribution.ts";
+import { tags } from "../scripts/html.mjs";
+import { dist, element, read, visibleText } from "./dist.mjs";
+import { check, examples } from "./helpers/examples.mjs";
+
+const DIR = new URL("../src/content/docs/learn/git/", import.meta.url);
+const source = (slug) => readFileSync(new URL(`${slug || "index"}.mdx`, DIR), "utf8");
+const built = (slug) => read(`learn/git/${slug ? slug + "/" : ""}index.html`);
+const url = (slug) => `/gh-watch/learn/git/${slug ? slug + "/" : ""}`;
+const menu = (html) => tags(/<nav class="sidebar[\s\S]*?<\/nav>/.exec(html)?.[0] ?? "").filter((t) => t.name === "a").map((t) => t.attrs.href).filter((h) => h.startsWith("/gh-watch/"));
+const LESSONS = [FIRST, CONFLICTS];
+
+test("the table and the folder name the same pages", () => {
+  assert.deepEqual(readdirSync(DIR).map((f) => f.replace(/\.mdx$/, "")).sort(), PAGES.map((p) => p.slug || "index").sort());
+});
+
+test("the book has its own menu, in the order of the table, and the guide has none of it", () => {
+  assert.deepEqual(menu(built("")).filter((h) => h.startsWith(url(""))), PAGES.map((p) => url(p.slug)));
+  assert.deepEqual(menu(read("guide/index.html")).filter((h) => h.startsWith(url(""))), [url("")]);
+});
+
+test("each menu ends with the way to the other parts of the site", () => {
+  const others = ["/gh-watch/learn/", "/gh-watch/learn/playground/"];
+  assert.deepEqual(menu(built("add")).slice(-3), [...others, "/gh-watch/guide/"]);
+  assert.deepEqual(menu(read("guide/index.html")).slice(-3), [...others, url("")]);
+});
+
+test("a picture and the terminal above it call your new commit by the same id", () => {
+  const html = element(built("branches"), "main"), made = /\[fix-typo ([0-9a-f]{7})\]/.exec(visibleText(html).replace(/\s+/g, " "))?.[1];
+  assert.ok(made);
+  assert.match(html, new RegExp(`<text[^>]*>${made}</text>`));
+});
+
+test("a step of a lesson links to its page of the book", () => {
+  const all = Object.fromEntries(/data-read="([^"]+)"/.exec(read("learn/first-contribution/index.html"))[1].split(" ").map((x) => x.split(":")));
+  assert.equal(all.branch, "branches");
+  for (const slug of Object.values(all)) assert.ok(existsSync(dist(`learn/git/${slug}/index.html`)), slug);
+  assert.match(element(read("learn/first-contribution/index.html"), "main"), /<a class="link" href="\.\.\/git\/remotes\/">Read about it<\/a>/);
+});
+
+test("next and previous never lead out of the book or out of the guide", () => {
+  const links = (html) => tags(/<div class="pagination-links[\s\S]*?<\/div>/.exec(html)?.[0] ?? "").filter((t) => t.name === "a").map((t) => t.attrs.href);
+  PAGES.forEach((p, i) => assert.deepEqual(links(built(p.slug)), [PAGES[i - 1], PAGES[i + 1]].filter(Boolean).map((x) => url(x.slug)), p.slug));
+  assert.deepEqual(links(read("guide/good-to-know/index.html")).filter((h) => !h.startsWith("/gh-watch/guide/")), []);
+});
+
+// Their pages come with the chapters about branches, working with others, and undo. A step leaves this list with its page.
+const NO_PAGE_YET = {
+  "first-contribution": ["push", "pr", "push-again", "fetch", "rebase", "rejected", "lease", "merged", "pull", "push-main"],
+  conflicts: ["open", "faster", "rebase", "choose", "continue", "force", "again", "merge", "abort", "once-more", "write", "push"],
+};
+test("every step of both lessons has a page that explains it, and the page links back", () => {
+  for (const lesson of LESSONS) assert.deepEqual(lesson.steps.map((s) => s.id).filter((id) => !pageOf(lesson.id, id)), NO_PAGE_YET[lesson.id]);
+  for (const lesson of LESSONS) for (const step of lesson.steps.filter((s) => pageOf(lesson.id, s.id))) {
+    const p = pageOf(lesson.id, step.id);
+    assert.ok(tags(element(built(p.slug), "main")).some((t) => t.name === "a" && t.attrs.href === `/gh-watch/learn/${lesson.id}/`), `${p.slug} does not link to ${lesson.id}`);
+  }
+});
+
+test("the table names only real steps", () => {
+  for (const p of PAGES) for (const [id, step] of p.steps ?? []) assert.ok(LESSONS.find((l) => l.id === id)?.steps.some((s) => s.id === step), `${p.slug}: ${id} ${step}`);
+});
+
+test("every page says something, and says in one sentence what it is about", () => {
+  for (const p of PAGES) {
+    assert.ok(existsSync(dist(`learn/git/${p.slug ? p.slug + "/" : ""}index.html`)), p.slug);
+    assert.ok(visibleText(element(built(p.slug), "main")).split(" ").length > 120, `${p.slug || "index"} is nearly empty`);
+    assert.match(source(p.slug), /^description: .{30,160}$/m, p.slug);
+  }
+});
+
+test("a block that is not run says why", () => {
+  for (const p of PAGES) for (const e of examples(source(p.slug))) if ("not-run" in e) assert.ok(e["not-run"].length > 8, `${p.slug}: ${e.runs[0]?.line}`);
+});
+
+const version = execFileSync("git", ["--version"], { encoding: "utf8" }).trim(), same = /^git version 2\.56(\.|$)/.test(version);
+for (const { title, pages } of BOOK) for (const p of pages) {
+  const count = examples(source(p.slug)).filter((e) => !("not-run" in e)).length;
+  if (count) test(`${title}, ${p.slug}: real git prints what the page shows`, { skip: !same && `${version} is not git 2.56` }, () => {
+    assert.equal(check(source(p.slug), { scenario: STARTS[p.start ?? "alone"], before: p.before }).join("\n\n"), "");
+  });
+}

@@ -23,4 +23,4 @@
 :is(h1, h2, h3) { letter-spacing: -0.02em; }
 
 /* Sample output is for reading. Only real commands get a copy button. */
-.expressive-code:has(pre[data-language="plaintext"]) .copy { display: none; }
+.expressive-code:has(pre:is([data-language="plaintext"], [data-language="console"])) .copy { display: none; }

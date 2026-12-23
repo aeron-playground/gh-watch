@@ -1,0 +1,7 @@
+---
+import Default from "@astrojs/starlight/components/Footer.astro";
+import Practise from "../book/Practise.astro";
+const book = /\/learn\/git\/(?:([^/]+)\/)?$/.exec(Astro.url.pathname);
+---
+{book && <Practise slug={book[1] ?? ""} />}
+<Default />

@@ -1,0 +1,70 @@
+---
+title: The three places
+description: Your folder, the staged list and the history. Most git commands only move work between these three.
+---
+
+import Places from "../../../../components/book/Places.astro";
+
+On your computer, your work can be in three places. If you know which place it is in, most git commands make sense.
+
+<Places />
+
+| Place | What it is | Other name |
+|---|---|---|
+| **Your folder** | the files as you see them in your editor | working tree |
+| **Staged** | the list of changes for the next commit | index |
+| **History** | all commits, saved in `.git` | repository |
+
+## Follow one change
+
+We changed one line in `README.md` and saved the file. `git status -s` is the short form of `git status`:
+
+```console
+$ git status -s
+ M README.md
+```
+
+The `M` means modified. It stands in the **second** column: the change is only in your folder. Now we stage it:
+
+```console
+$ git add README.md
+$ git status -s
+M  README.md
+```
+
+The `M` moved to the **first** column: the change is staged. Now we save it:
+
+```console
+$ git commit -m "Say how fast it starts"
+[main 0c2b75d] Say how fast it starts
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+$ git status -s
+```
+
+No line at all. Your folder, the list and the history are the same again.
+
+## Why there is a middle place
+
+You worked for an hour and changed five files. Two of them belong together, the other three are something else. You
+stage the two and commit them. Then you stage the three and commit those. Now the history tells two clear stories
+and not one mixed one.
+
+## What can surprise you
+
+**You stage a file, and then you change it again.** Then it is in both places: the first change is staged, the second
+one is only in your folder. The commit takes only the first. Run `git add` again to take both.
+
+**A new file is not saved by itself.** Git does not touch files that you never added. It calls them untracked.
+
+## Move work between the places
+
+| From | To | Command |
+|---|---|---|
+| your folder | staged | [`git add`](../add/) |
+| staged | history | [`git commit`](../commit/) |
+| staged | back to your folder only | `git restore --staged file` |
+| history | your folder, over your change | `git restore file` |
+
+:::caution
+The last one throws your change away. It was never saved in a commit, so git cannot bring it back.
+:::

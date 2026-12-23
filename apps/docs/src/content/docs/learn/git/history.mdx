@@ -1,0 +1,93 @@
+---
+title: "Log and show: read the history"
+description: List commits, open one of them, and find the commit that changed a file or a word.
+---
+
+`git log` lists the commits, with the newest on top. `git show` opens one of them.
+
+```console
+$ git log --oneline
+5f70f7f (HEAD -> main) Use port 9090
+8275b56 Write the setup guide
+7b133d7 Add the router
+bf17df3 Start the project
+$ git show 7b133d7
+commit 7b133d704198e466ba33f9c2c17b0e8830b594b6
+Author: Jonas Weber <jonas@lumen.example>
+Date:   Fri Dec 18 00:01:00 2026 +0000
+
+    Add the router
+
+diff --git a/src/router.js b/src/router.js
+new file mode 100644
+index 0000000..14d8ce3
+--- /dev/null
++++ b/src/router.js
+@@ -0,0 +1,4 @@
++export const routes = [];
++export function add(path) {
++  routes.push(path);
++}
+```
+
+`git show` gives the author, the date, the message, and the lines that changed. [Diff](../diff/) explains how to read
+those lines.
+
+## Get out of a long list
+
+A long list opens in a small reader. Many beginners get stuck there.
+
+| Key | What it does |
+|---|---|
+| `q` | close it |
+| space | one page down |
+| `b` | one page back |
+| `/word` | search for a word, then `n` for the next place |
+
+## Find a commit
+
+| Question | Command |
+|---|---|
+| What are the last three? | `git log --oneline -3` |
+| Who changed this file? | `git log --oneline -- README.md` |
+| What did Jonas do? | `git log --oneline --author=Jonas` |
+| Which message has this word? | `git log --oneline --grep=router` |
+| When did this text come or go? | `git log --oneline -S"port"` |
+| What happened last week? | `git log --oneline --since="1 week ago"` |
+
+```console
+$ git log --oneline --author=Jonas
+7b133d7 Add the router
+$ git log --oneline -S"port = 8080"
+5f70f7f (HEAD -> main) Use port 9090
+bf17df3 Start the project
+```
+
+## See the branches as a drawing
+
+```console
+$ git log --oneline --graph --all
+* 5f70f7f (HEAD -> main) Use port 9090
+| * 64cf38b (faster-start) Say how fast it starts
+|/
+* 8275b56 Write the setup guide
+* 7b133d7 Add the router
+* bf17df3 Start the project
+```
+
+Each star is a commit. Here the history splits: one commit is on `main`, and one is on `faster-start`. The names in
+brackets are the labels on that commit. `HEAD -> main` means that you are on `main`. Without `--all` you see only the
+branch you are on.
+
+## An old version of a file
+
+You do not have to go back to read one. Write the commit, a colon and the path:
+
+```console
+$ git show HEAD~2:src/server.js
+export const port = 8080;
+export const root = "public";
+export function start() {
+  return "started";
+}
+```

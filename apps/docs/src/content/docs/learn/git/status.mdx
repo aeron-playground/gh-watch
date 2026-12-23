@@ -1,0 +1,61 @@
+---
+title: "Status: ask git where you are"
+description: git status tells you the branch, what changed, what is staged, and often the next command too.
+---
+
+`git status` is the command you will use most. It changes nothing, so you can run it at any time. When you do not
+know what to do next, run it first.
+
+```console
+$ git status
+On branch main
+Your branch is up to date with 'origin/main'.
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   README.md
+
+no changes added to commit (use "git add" and/or "git commit -a")
+```
+
+Read it from top to bottom:
+
+1. **The branch you are on.** Here it is `main`.
+2. **Compared with GitHub.** "Up to date" means: the same as when your computer last asked GitHub. It does not ask now.
+3. **What changed.** Each file is in one of the groups below.
+4. **Help.** The lines in brackets are commands that fit your situation.
+
+| Group | What it means |
+|---|---|
+| Changes to be committed | staged. The next commit takes it |
+| Changes not staged for commit | changed in your folder only |
+| Untracked files | new files that git does not save yet |
+| Unmerged paths | two changes touch the same lines, and you have to choose |
+
+## The short form
+
+```console
+$ echo "Buy milk" > notes.txt
+$ git add README.md
+$ git status -s
+M  README.md
+?? notes.txt
+```
+
+Each file has two letters. The first is about the staged list, and the second is about your folder.
+
+| Letters | What it means |
+|---|---|
+| `M ` | changed, and staged |
+| ` M` | changed, not staged |
+| `MM` | staged, and then changed again |
+| `A ` | new, and staged |
+| `D ` | deleted, and staged |
+| `??` | new, and git does not follow it yet |
+| `UU` | in conflict |
+
+## When a big job is not finished
+
+A merge or a rebase can stop in the middle. Then `git status` says so in its first lines, and it names the two ways
+out: go on, or go back to the start with `--abort`.

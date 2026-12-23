@@ -1,0 +1,68 @@
+---
+title: "Ignore: files that git should not save"
+description: Keep passwords, downloads and built files out of the history with a .gitignore file.
+---
+
+Some files do not belong in the history: passwords, downloaded packages, files that a program can make again. Write
+their names in a file called `.gitignore`, and git acts as if they were not there.
+
+```console
+$ echo "my notes" > notes.txt
+$ git status -s
+?? notes.txt
+$ echo "notes.txt" > .gitignore
+$ git status -s
+?? .gitignore
+```
+
+`notes.txt` is gone from the list. `.gitignore` itself is a normal file. Commit it, so that everyone has the same rules.
+
+## Patterns
+
+| Line | What it ignores |
+|---|---|
+| `notes.txt` | every file with this name, in any folder |
+| `/notes.txt` | only the one next to `.gitignore` |
+| `node_modules/` | the folder and all that is in it |
+| `*.log` | every file that ends with `.log` |
+| `!keep.log` | not this one, after a rule that ignored it |
+| `# text` | nothing, it is a comment for people |
+
+You do not have to write everything yourself. GitHub has
+[ready files for many languages](https://github.com/github/gitignore).
+
+## Why is this file ignored?
+
+```console
+$ git check-ignore -v notes.txt
+.gitignore:1:notes.txt	notes.txt
+```
+
+Git names the file with the rule, the line number and the rule itself.
+
+## It does not work?
+
+`.gitignore` works only for files that git does **not** follow yet. If a file was committed before, git goes on
+following it. Take it off, but keep it in your folder:
+
+```console
+$ echo "docs/setup.md" >> .gitignore
+$ git rm --cached docs/setup.md
+rm 'docs/setup.md'
+$ git status -s
+D  docs/setup.md
+?? .gitignore
+```
+
+The next commit removes the file from the project. The copy on your computer stays. Other people lose **their** copy
+when they get this commit.
+
+:::caution[A password was committed]
+Then `.gitignore` is not enough, because the password is still in the history. Change the password first. That is the
+only sure way.
+:::
+
+## Only for you
+
+Rules that are not interesting for the others, like files from your editor, go into `.git/info/exclude`. It works the
+same way, and it is never shared.

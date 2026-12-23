@@ -1,0 +1,58 @@
+---
+title: Good commit messages
+description: One short line that says what the commit does, and below it the reason, when the reason is not clear.
+---
+
+You write a message for someone who does not know what you were thinking. Often this is you, one year later.
+
+## The first line
+
+- Say what the commit **does**, like an order: "Fix", "Add", "Remove".
+- Keep it short. About 50 letters is a good length.
+- No full stop at the end.
+
+| Not so good | Better | Why |
+|---|---|---|
+| `fix` | `Fix typo in README` | the first one could be anything |
+| `changed stuff in server.js` | `Use port 8080 by default` | git already knows which file it was |
+| `Fixed bug and new logo` | two commits | these are two ideas |
+
+A trick: the line should finish the sentence "If you take this commit, it will …".
+
+## The text below
+
+Many commits need only one line. Write more when the **reason** is not clear from the change. A second `-m` starts a
+new paragraph:
+
+```console edit="src/server.js|8080|9090"
+$ git commit -am "Use port 9090" -m "Port 8080 is often taken by other tools, and the error was hard to understand."
+[main 47697cf] Use port 9090
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+$ git log -1
+commit 47697cfaeb63be626853d104d04443be9f6adcd0 (HEAD -> main)
+Author: You <you@lumen.example>
+Date:   Fri Dec 18 00:04:00 2026 +0000
+
+    Use port 9090
+
+    Port 8080 is often taken by other tools, and the error was hard to understand.
+```
+
+Say why you did it, and what else you tried. The change itself is already in the commit.
+
+## Name the issue
+
+On GitHub, `Fixes #12` in a message or in a pull request closes issue 12, when the work arrives on the main branch.
+
+## Look at the project first
+
+Many projects have their own rules, for example a prefix like `docs:` or `fix:`. Read the last messages, and write
+yours the same way:
+
+```console
+$ git log --oneline
+47697cf (HEAD -> main) Use port 9090
+8275b56 Write the setup guide
+7b133d7 Add the router
+bf17df3 Start the project
+```

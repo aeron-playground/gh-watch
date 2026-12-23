@@ -1,5 +1,6 @@
 import { defineConfig, fontProviders } from "astro/config";
 import starlight from "@astrojs/starlight";
+import { BOOK } from "./src/learn/book.ts";
 
 export default defineConfig({
   site: "https://aeron-playground.github.io",
@@ -28,18 +29,29 @@ export default defineConfig({
       customCss: ["./src/styles/tokens.css", "./src/styles/starlight.css"],
       components: {
         Head: "./src/components/starlight/Head.astro",
+        Footer: "./src/components/starlight/Footer.astro", // the way from a page of the book to its lesson
         SiteTitle: "./src/components/starlight/SiteTitle.astro",
       },
       social: [{ icon: "github", label: "GitHub", href: "https://github.com/aeron-playground/gh-watch" }],
       editLink: { baseUrl: "https://github.com/aeron-playground/gh-watch/edit/main/apps/docs/" },
+      routeMiddleware: "./src/lib/menus.ts", // shows the guide or the book, and always the last group
       sidebar: [
-        { label: "Getting started", items: ["guide", "guide/install", "guide/first-targets", "guide/reading-the-panel"] },
-        {
-          label: "Using it",
-          items: ["guide/what-you-can-watch", "guide/time-windows", "guide/new-items", "guide/refresh", "guide/login"],
-        },
-        "guide/contributing",
-        { label: "More", items: ["guide/gentle", "guide/terminal", "guide/good-to-know"] },
+        { label: "Guide", items: [
+          { label: "Getting started", items: ["guide", "guide/install", "guide/first-targets", "guide/reading-the-panel"] },
+          {
+            label: "Using it",
+            items: ["guide/what-you-can-watch", "guide/time-windows", "guide/new-items", "guide/refresh", "guide/login"],
+          },
+          "guide/contributing",
+          { label: "More", items: ["guide/gentle", "guide/terminal", "guide/good-to-know"] },
+        ] },
+        { label: "Git book", items: BOOK.map(({ title, pages }) => ({ label: title, items: pages.map((p) => `learn/git${p.slug && "/" + p.slug}`) })) },
+        { label: "Also here", items: [
+          { label: "Git lessons", link: "/learn/" },
+          { label: "Git playground", link: "/learn/playground/" },
+          { label: "Git book", link: "/learn/git/" },
+          { label: "gh-watch guide", link: "/guide/" },
+        ] },
       ],
     }),
   ],
