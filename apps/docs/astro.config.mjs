@@ -16,6 +16,8 @@ export default defineConfig({
       fallbacks: ["system-ui", "sans-serif"],
     },
   ],
+  // Every lesson loads both, and one file is smaller than two. Its imports come along.
+  vite: { build: { rolldownOptions: { output: { codeSplitting: { groups: [{ name: "start", test: /git-sim\/dist\/start\.mjs$|lessons\/lumen\.ts$/ }] } } } } },
   integrations: [
     starlight({
       title: "gh-watch",
