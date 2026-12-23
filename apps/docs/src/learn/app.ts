@@ -6,7 +6,9 @@ import type { Extras } from "./extras.ts";
 import { createFiles } from "./files.ts";
 import type { Course, Lesson } from "./lesson.ts";
 import { calm, endEffects } from "./motion.ts";
+import { createReveal } from "./reveal.ts";
 import { named, now, ownInputs, stepOf } from "./runner.ts";
+import { createSheet } from "./sheet.ts";
 import { createStore, forget as drop, type Change, type Disk } from "./store.ts";
 import { createTerminal } from "./terminal.ts";
 
@@ -47,6 +49,7 @@ export async function start(root: HTMLElement, course: Course, early: () => Earl
   const coach = (course.coach ?? createCoach)(root, store), board = createBoard(root, store), files = createFiles(root, store);
   const asked = () => (play.won === null ? stepOf(play) : null); // the step, while it still wants something
   const run = (line: string) => { turn++; void terminal.perform(line); };
+  const reveal = createReveal(root, createSheet(root));
   const undo = root.querySelector<HTMLButtonElement>('[data-a="undo"]')!, other = root.querySelector<HTMLAnchorElement>(".modes a")!;
   const ask = root.querySelector<HTMLDialogElement>(".ask");
   ask?.addEventListener("close", () => {
@@ -66,7 +69,7 @@ export async function start(root: HTMLElement, course: Course, early: () => Earl
     other.target = store.saved() ? "" : "_blank"; // leaving this page would lose the work
   }
 
-  let was = play.won !== null;
+  let was = play.won !== null, at = play.step;
   store.on((c) => {
     if (c.how !== "note") { board.finish(); endEffects(); } // a new change never waits for the last one's motion
     const show = extras?.before(c), won = play.won !== null && !was;
@@ -74,7 +77,10 @@ export async function start(root: HTMLElement, course: Course, early: () => Earl
     was = play.won !== null;
     draw(c);
     show?.();
-    if (won && last() && c.how === "run") extras?.finale();
+    const end = won && last(), jump = c.how === "jump" && !play.lesson.scene;
+    reveal.after(c, end || jump || at !== play.step);
+    at = play.step;
+    if (end && c.how === "run") extras?.finale();
     if (c.result?.fill) terminal.fill(c.result.fill);
     const failed = play.ran.filter((r) => r.code !== 0).length;
     if (c.result?.code && play.won === null && failed >= 2 && nudged !== play.step) {

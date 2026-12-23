@@ -42,10 +42,11 @@ export function createExtras(root: HTMLElement, page: Page): Extras {
   }
   const effects = createEffects(root, page.board), tips = createTips(root), steps = createSteps(root);
   const menu = createMenu(root, { choices: (what) => menuFor(page.now(), what, page.asked()), pick: (c) => (c.fill ? page.fill : page.run)(c.command) });
+  const coarse = matchMedia("(pointer: coarse)");
   const arrow = createArrow(root, () => {
     const want = root.matches(".dragging") ? null : wanted();
     const from = want && root.querySelector(`.board [data-drag="${want.what}"]`), to = want && spotOf(root, want.onto);
-    return from && to ? [from, to] : null;
+    return from && to && !(coarse.matches && from.matches(".who")) ? [from, to] : null; // a finger on a block scrolls the page
   });
   const drag = createDrag(root, {
     command: (what, onto) => dropCommand(page.now(), page.asked(), what, onto),

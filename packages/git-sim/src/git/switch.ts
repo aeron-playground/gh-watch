@@ -7,7 +7,7 @@ import { subjectOf } from "../text.ts";
 import { blockedLines, localChanges, moveFiles, unmergedPaths } from "../trees.ts";
 import { endStopped, isPick, isRebase, reportOp } from "../ops.ts";
 import type { OpKind } from "../world.ts";
-import { checkNewName, checkNoClash, refOf, startLabel } from "./branch.ts";
+import { checkNewName, checkNoClash, refOf, startLabel } from "./names.ts";
 import { follow, remoteOfLabel, trackingLines } from "../track.ts";
 
 const has = (ctx: Ctx, name: string) => Object.hasOwn(ctx.repo.refs, refOf(name));

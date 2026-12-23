@@ -13,6 +13,7 @@ export interface Sizes {
 }
 export const ROOMY: Sizes = { r: 15, ab0: 20, ab: 50, tt: 46, th: 24, lvl: 27, be: 38 };
 export const TIGHT: Sizes = { r: 13, ab0: 15, ab: 44, tt: 41, th: 22, lvl: 25, be: 33 }; // for short windows
+export const FINGER = 28; // lvl on a touch screen: two labels never share a tap
 export const PADL = 46, PADR = 176; // room left of the first column, and right of the last one for labels
 const LINE = 350; // labels of one commit go to a second line after this width
 const GAP = 4, SIDE = 13; // between two labels, and between a dot and the label beside it

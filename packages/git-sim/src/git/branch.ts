@@ -1,29 +1,15 @@
 import { fail, parseArgs, type Ctx, type Span, type Tone } from "../cli.ts";
 import type { ErrCode } from "../errors.ts";
 import { byteOrder, commitAt } from "../objects.ts";
-import { branchNameProblem, detachedFrom, headBranch, headId, labelId, refInTheWay, setRef, short } from "../refs.ts";
+import { detachedFrom, headBranch, headId, labelId, refInTheWay, setRef, short } from "../refs.ts";
 import { follow, remoteOfLabel, shortLabel, trackOf, trackingCounts } from "../track.ts";
 import { find, isAncestor } from "../revs.ts";
 import { isRebase } from "../ops.ts";
 import { subjectOf } from "../text.ts";
 import { NO_ID, WORK_DIR } from "../world.ts";
+import { checkNewName, checkNoClash, refOf, startLabel } from "./names.ts";
 
-export const refOf = (name: string) => "refs/heads/" + name;
 const has = (ctx: Ctx, name: string) => Object.hasOwn(ctx.repo.refs, refOf(name));
-
-// Stops with git's words, or the simulator's, when a new branch cannot have this name.
-export function checkNewName(name: string): void {
-  const problem = branchNameProblem(name);
-  if (problem === "git") fail("branch.bad-name", 128, `fatal: '${name}' is not a valid branch name`);
-  if (problem === "sim") {
-    fail("sim.bad-branch-name", 2, `The simulator takes branch names made of letters, digits, dot, dash, underscore and slash. "${name}" has something else.`);
-  }
-}
-
-export function checkNoClash(ctx: Ctx, name: string): void {
-  const other = refInTheWay(ctx.repo, refOf(name));
-  if (other) fail("branch.ref-clash", 128, `fatal: cannot lock ref '${refOf(name)}': '${other}' exists; cannot create '${refOf(name)}'`);
-}
 
 function list(ctx: Ctx, verbose: number, all: boolean, remotes: boolean): void {
   const store = ctx.world.objects;
@@ -160,12 +146,6 @@ function create(ctx: Ctx, name: string, start: string | undefined, force: boolea
   setRef(ctx, refOf(name), found.id);
   const label = start === undefined ? null : startLabel(ctx, start);
   if (label) follow(ctx, name, label);
-}
-
-// The remote label a new branch starts from, which the branch then follows, as git sets it up.
-export function startLabel(ctx: Ctx, start: string): string | null {
-  for (const full of [start, `refs/remotes/${start}`]) if (remoteOfLabel(ctx.repo, full)) return full;
-  return null;
 }
 
 // git branch -u <label> [<branch>]: the branch follows that remote label.

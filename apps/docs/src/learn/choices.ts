@@ -44,11 +44,12 @@ function commitMenu(n: Now, r: RepoView, id: string): (Choice | false)[] {
   ];
 }
 
-function fileMenu(n: Now, r: RepoView, kind: string, path: string): (Choice | false)[] {
+function fileMenu(n: Now, r: RepoView, kind: string, path: string, step: Step | null): (Choice | false)[] {
   const f = r.files.find((x) => x.path === path);
   if (!f || !(kind === "staged" ? isStaged(f) : waits(f))) return [];
+  const kept = kind === "staged" ? dropCommand(n, step, `staged:${path}`, "next") : null; // null while another file is in conflict
   if (kind === "staged") return [
-    { say: "Save it as a commit", command: MESSAGE, fill: true },
+    kept !== null && (r.op || step?.drag?.onto === "next" ? { say: !r.op || r.op.kind === "merge" ? "Save it as a commit" : `Go on with the ${r.op.kind}`, command: kept } : { say: "Save it as a commit", command: MESSAGE, fill: true }),
     { say: "See what changed", command: `git diff --staged ${path}` },
     { say: "Take it out of Staged", command: `git restore --staged ${path}` },
   ];
@@ -67,7 +68,7 @@ export function menuFor(n: Now, what: string, step: Step | null = null): Choice[
     const SAY: [string, string][] = [["gh repo fork", "Make your own copy"], ["git clone", "Bring it to your laptop"], ["git fetch", "Get the news"], ["git remote", "Give it a name on your laptop"]];
     all = ["place:fork", "place:laptop"].map((onto) => dropCommand(n, step, what, onto)).map((command) => command !== null && { say: SAY.find(([start]) => command.startsWith(start))![1], command });
   } else if (laptop && kind === "commit") all = commitMenu(n, laptop, rest);
-  else if (laptop && (kind === "file" || kind === "staged")) all = fileMenu(n, laptop, kind, rest);
+  else if (laptop && (kind === "file" || kind === "staged")) all = fileMenu(n, laptop, kind, rest, step);
   else if (laptop && kind === "ref") {
     const [, from, name] = /^(\w+):(.+)$/.exec(rest) ?? [], pr = dropCommand(n, step, what, "place:original"), remote = remoteOf(n, "fork");
     if (from === "laptop") all = labelMenu(n, laptop, name, dropCommand(n, step, what, "place:fork"));

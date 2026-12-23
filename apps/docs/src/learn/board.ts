@@ -1,7 +1,7 @@
 // The three places: their commits, labels and lines, as elements that move and are not drawn again.
 import { restore, view, type Event } from "@gh-watch/git-sim/start";
 import { become, build, write, written } from "./dom.ts";
-import { ROOMY, TIGHT, boardPlan, edge, keyOf, tagsOf, type Picture, type Point, type Tag } from "./graph.ts";
+import { FINGER, ROOMY, TIGHT, boardPlan, edge, keyOf, tagsOf, type Picture, type Point, type Tag } from "./graph.ts";
 import { PLACES, dotHTML, laneHTML, prCard, tagHTML, whoHTML, type Place } from "./html.ts";
 import type { Now } from "./lesson.ts";
 import { animate, calm, createMover } from "./motion.ts";
@@ -33,7 +33,7 @@ const path = (cls: string): SVGPathElement => {
 const POP = [{ scale: 0 }, { scale: 1.2, offset: 0.6 }, { scale: 1 }], SHOW = [{ opacity: 0 }, { opacity: 1 }];
 
 export function createBoard(root: HTMLElement, store: Store): Board {
-  const board = root.querySelector<HTMLElement>(".board")!, short = matchMedia(SHORT);
+  const board = root.querySelector<HTMLElement>(".board")!, short = matchMedia(SHORT), coarse = matchMedia("(pointer: coarse)");
   const lanes = new Map<Place, Lane>();
   let widths = new Map<string, number>(), room = 0, left = 0; // left: where the graphs are scrolled to
   const things = new Map<string, HTMLElement>(); // every commit and label, by "place key"
@@ -153,7 +153,7 @@ export function createBoard(root: HTMLElement, store: Store): Board {
     remember(n);
     for (const p of PLACES) settle(n, p);
     const labels: { html: string; el: HTMLElement }[] = [];
-    const drawn = { keep, room: 0, sizes: short.matches ? TIGHT : ROOMY, wide: () => 0 };
+    const drawn = { keep, room: 0, sizes: { ...(short.matches ? TIGHT : ROOMY), ...(coarse.matches ? { lvl: FINGER } : {}) }, wide: () => 0 };
     const shown = boardPlan(n.v, drawn); // which commits are on the board does not depend on sizes
     for (const [p, l] of lanes) {
       const r = n.v.repos.find((x) => x.place === p)!, tags = tagsOf(r), html = new Map(tags.map((t) => [keyOf(t), tagHTML(t, p)]));
@@ -178,7 +178,7 @@ export function createBoard(root: HTMLElement, store: Store): Board {
   }
 
   const again = () => { widths = new Map(); room = 0; draw(now(store.play), null); };
-  short.addEventListener("change", again);
+  for (const m of [short, coarse]) m.addEventListener("change", again);
   new ResizeObserver(() => { if (room) again(); }).observe(board);
   return { draw, dot: (p, id) => lanes.get(p)?.commits.get(id), finish: mover.finish };
 }

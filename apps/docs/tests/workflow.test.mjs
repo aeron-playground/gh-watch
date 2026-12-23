@@ -53,6 +53,11 @@ test("the lessons are tested in three browsers, on every pull request that can c
   assert.match(yml, /push:\n\s+branches: \[main\]/);
 });
 
+test("a new push stops the older lesson run of the same pull request, never one on main", () => {
+  const yml = workflow("lessons");
+  assert.match(yml, /^concurrency:\n  group: lessons-\$\{\{ github\.event_name == 'pull_request' && github\.ref \|\| github\.run_id \}\}\n  cancel-in-progress: true$/m); // each run on main has a group of its own
+});
+
 test("the lessons workflow can only read, and pins every action like the others do", () => {
   const yml = workflow("lessons"), known = ["ci", "docs", "release-cli", "release-omarchy"].map(workflow).join("\n");
   assert.match(yml, /^permissions:\n  contents: read\n/m);

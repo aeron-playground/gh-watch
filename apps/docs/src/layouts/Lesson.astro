@@ -9,6 +9,7 @@ import { promptOf } from "../learn/store.ts";
 import { page } from "../lib/links.ts";
 import "../styles/tokens.css";
 import "../styles/learn.css";
+import "../styles/phone.css";
 
 interface Props { lesson: Lesson; description: string }
 const { lesson, description } = Astro.props;
@@ -17,17 +18,17 @@ const title = free ? "Git playground: try any command" : `${lesson.title}: learn
 ---
 <!doctype html>
 <html lang="en">
-  <head><Meta title={`${title} | gh-watch`} {description} /></head>
+  <head><Meta title={`${title} | gh-watch`} {description} viewport="width=device-width, initial-scale=1, interactive-widget=resizes-content" /></head>
   <body id="learn" data-lesson={lesson.id}>
     <noscript><p class="nojs">This page needs JavaScript. Please turn it on and reload the page.</p></noscript>
     <header>
       <div>
         <a class="home" href={page("")} aria-label="gh-watch home"><Logo badge="dot" /></a>
-        <a class="crumb" href={page("learn/")}>Learn git</a>
+        <a class="crumb" href={page("learn/")}>Learn<b class="long"> git</b></a>
       </div>
       <nav class="modes" aria-label="Lesson or playground">
-        {free ? <><a href={page("learn/")}>Guided lesson</a><span aria-current="page">Playground</span></>
-          : <><span aria-current="page">Guided lesson</span><a href={page(`learn/playground/?from=${lesson.id}`)}>Playground</a></>}
+        {free ? <><a href={page("learn/")}><b class="long">Guided lesson</b><b class="brief">Lesson</b></a><span aria-current="page">Playground</span></>
+          : <><span aria-current="page"><b class="long">Guided lesson</b><b class="brief">Lesson</b></span><a href={page(`learn/playground/?from=${lesson.id}`)}>Playground</a></>}
       </nav>
       <div class="end">
         <p class="honest">A git simulator that runs in your browser, checked against real git</p>
@@ -43,7 +44,7 @@ const title = free ? "Git playground: try any command" : `${lesson.title}: learn
           <p class="said" aria-live="polite"></p>
         </section>
         <section class="term" aria-label="Terminal">
-          <div class="th"><b>Git simulator</b><span>type, or drag on the board</span><button type="button" data-a="undo" data-tip="Take back your last change. Only this simulator can do that, git cannot." disabled>Undo</button></div>
+          <div class="th"><b>Git simulator</b><span class="mouse">type, or drag on the board</span><span class="touch">type, or tap the board</span><button type="button" data-a="undo" data-tip="Take back your last change. Only this simulator can do that, git cannot." disabled>Undo</button><button type="button" class="grow" data-a="sheet">Show more</button></div>
           <div class="log" role="log" aria-label="Terminal output" tabindex="0"><div class="note">This is a simulator. Type help to see what it knows.</div></div>
           <div class="banner" role="status" hidden></div>
           <div class="status" hidden></div>

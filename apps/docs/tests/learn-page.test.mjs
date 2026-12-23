@@ -37,12 +37,13 @@ test("it tells a visitor without scripts what to do", () => {
 });
 
 test("each lesson has a switch to the playground, and back", () => {
+  const guided = '<b class="long">Guided lesson</b><b class="brief">Lesson</b>'; // the short word is for small screens
   for (const id of LESSONS) {
     const nav = element(read(`learn/${id}/index.html`), "nav");
-    assert.match(nav, /<span aria-current="page">Guided lesson<\/span>/);
+    assert.ok(nav.includes(`<span aria-current="page">${guided}</span>`), id);
     assert.ok(nav.includes(`href="/gh-watch/learn/playground/?from=${id}"`), id);
   }
-  assert.match(element(play, "nav"), /<a href="\/gh-watch\/learn\/">Guided lesson<\/a>\s*<span aria-current="page">Playground<\/span>/);
+  assert.ok(element(play, "nav").includes(`<a href="/gh-watch/learn/">${guided}</a><span aria-current="page">Playground</span>`));
 });
 
 test("the head has a title, a description and the page's own address", () => {
