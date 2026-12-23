@@ -77,11 +77,11 @@ test("a remote label lights up the real branch, and says how far it went on", as
   await expect(page.locator(".twin")).toHaveCount(0);
   await tabTo(page, "#laptop .ginner button"); // by keyboard too
   for (let i = 0; i < 12 && !(await label("origin/main").evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press("ArrowRight");
-  await expect(tip).toContainText("It is up to date.");
+  await expect(tip).toContainText("Your fork has nothing newer.");
   await expect(real("fork")).toHaveClass(/twin/);
   await type(page, "git fetch upstream");
   await label("upstream/main").hover();
-  await expect(tip).toContainText("It is up to date.");
+  await expect(tip).toContainText("The original has nothing newer.");
 });
 
 test("the stash is a chip next to the changed files, and a press on it writes the command that brings it back", async ({ page }) => {
