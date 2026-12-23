@@ -16,8 +16,11 @@ export default defineConfig({
       fallbacks: ["system-ui", "sans-serif"],
     },
   ],
-  // Every lesson loads both, and one file is smaller than two. Its imports come along.
-  vite: { build: { rolldownOptions: { output: { codeSplitting: { groups: [{ name: "start", test: /git-sim\/dist\/start\.mjs$|lessons\/lumen\.ts$/ }] } } } } },
+  // Every lesson loads the simulator, the app and the example project, and one file is smaller than three.
+  vite: { build: { rolldownOptions: { output: { codeSplitting: { groups: [
+    { name: "preload-helper", test: /vite\/preload-helper/, priority: 1 }, // every page uses it, so it stays alone
+    { name: "start", test: /git-sim\/dist\/start\.mjs$|learn\/(app|lessons\/lumen)\.ts$/ }, // with all they import
+  ] } } } } },
   integrations: [
     starlight({
       title: "gh-watch",
