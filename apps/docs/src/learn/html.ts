@@ -218,10 +218,10 @@ export function tapThing(drag: { what: string; onto: string }, branch: string): 
   return named(drag.onto.startsWith("label:upstream/") ? `ref:laptop:${drag.onto.slice(6)}` : drag.what, branch); // your own label has no rebase in its menu
 }
 export function tapWords(drag: { what: string; onto: string }, branch: string): string {
-  const [, kind, rest] = /^(\w+):(.+)$/s.exec(tapThing(drag, branch))!, [, repo, name] = /^(\w+):(.+)$/.exec(rest) ?? [];
+  const thing = tapThing(drag, branch), [, kind, rest] = /^(\w+):(.+)$/s.exec(thing)!, [, repo, name] = /^(\w+):(.+)$/.exec(rest) ?? [];
   const where = kind === "repo" ? `<b>${rest === "fork" ? "you/lumen" : "lumen-dev/lumen"}</b> on the board`
     : kind === "ref" ? `the <b>${esc(name)}</b> label on your ${repo}` : `<b>${esc(rest)}</b> in ${kind === "staged" ? "Staged" : "Changed"}`;
-  return `Or tap ${where}, and choose.`;
+  return `Or tap ${where}, and choose.${kind !== "repo" && thing === named(drag.what, branch) ? " Or hold it, then drag." : ""}`;
 }
 
 function taskHTML(p: Play, n: Now): string {
