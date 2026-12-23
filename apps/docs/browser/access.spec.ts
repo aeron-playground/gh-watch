@@ -48,6 +48,16 @@ for (const path of ["", "learn/", "guide/"]) test(`/${path}: all text is dark en
   expect(await faint(page)).toEqual([]);
 });
 
+// Waits until no label moved for ten frames.
+const still = (page: Page): Promise<void> => page.evaluate(async () => {
+  for (let same = 0, was = ""; same < 10;) {
+    await new Promise(requestAnimationFrame);
+    const is = [...document.querySelectorAll(".tag")].map((el) => { const r = el.getBoundingClientRect(); return `${r.x} ${r.y} ${r.width}`; }).join();
+    same = is === was ? same + 1 : 0;
+    was = is;
+  }
+});
+
 // 1280x748 and a phone, both at 200 % zoom. And a phone where only the text is larger, as its font setting does it.
 for (const [width, height, text] of [[640, 374, 1], [195, 332, 1], [390, 664, 1.3], [390, 664, 1.5]] as const) {
   test(`nothing is cut off or out of reach at ${width}x${height}, text x${text}`, async ({ page }) => {
@@ -58,9 +68,11 @@ for (const [width, height, text] of [[640, 374, 1], [195, 332, 1], [390, 664, 1.
       await page.evaluate((times) => {
         const all = [...document.querySelectorAll<HTMLElement>("body *")].map((el) => [el, parseFloat(getComputedStyle(el).fontSize)] as const);
         if (times > 1) for (const [el, size] of all) el.style.fontSize = `${size * times}px`; // every text here is in px, so a larger root font would change nothing
+        for (const el of document.querySelectorAll<HTMLElement>(".commit span")) el.style.lineHeight = "1.35"; // some computers have a font with taller lines
       }, text);
+      await still(page); // the page measures its labels again
       const all = await cutOff(page);
-      await page.evaluate(() => { for (const el of document.querySelectorAll<HTMLElement>("body *")) el.style.fontSize = ""; });
+      await page.evaluate(() => { for (const el of document.querySelectorAll<HTMLElement>("body *")) el.style.fontSize = el.style.lineHeight = ""; });
       await wide();
       return all;
     };
