@@ -34,18 +34,21 @@ export function createReveal(root: HTMLElement, sheet: Sheet): Reveal {
   const news = () => card?.querySelector<HTMLElement>(".news");
   let moving = 0, fingers = 0; // moving: the next frame of a move that runs. fingers: how many are on the page
 
+  const hold = (height = ""): void => { root.style.minHeight = height; };
   function stop(): void {
     cancelAnimationFrame(moving);
     moving = 0;
+    hold();
   }
   function go(top: number): void {
-    if (fingers) return; // the learner holds the page
-    stop();
+    if (fingers) return hold(); // the learner holds the page
+    cancelAnimationFrame(moving);
     const from = scrollY, start = performance.now(), end = Math.min(Math.max(top, 0), document.documentElement.scrollHeight - innerHeight);
     const frame = (now: number): void => { // not the browser's own smooth scrolling, because Firefox does not let a page stop it
       const t = calm() ? 1 : Math.min(1, Math.max(0, now - start) / GLIDE);
       moving = t < 1 ? requestAnimationFrame(frame) : 0;
       scrollTo({ top: from + (end - from) * t * t * (3 - 2 * t), behavior: "instant" });
+      if (!moving) hold();
     };
     frame(start);
   }
@@ -82,6 +85,7 @@ export function createReveal(root: HTMLElement, sheet: Sheet): Reveal {
       else if (c.line) sheet.tall(!!c.result && (c.result.lines.length > (flat.matches ? 0 : 1) || c.result.code > 0), true);
       if (c.line && !c.result?.code && !fine.matches) input.blur(); // the phone's keyboard would hide the board or the output. After an error the learner types again
       if (top) {
+        hold(`${document.documentElement.scrollHeight}px`); // Firefox draws a page at a wrong place when it moves and gets shorter at once
         dock(false);
         return go(0);
       }
