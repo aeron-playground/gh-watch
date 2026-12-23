@@ -45,6 +45,9 @@ export async function tabTo(page: Page, sel: string, key = "Tab"): Promise<void>
   throw new Error(`Tab never reached ${sel}`);
 }
 
+// Safari does not know this setting for Android's keyboard, and says so.
+const SKIPPED = /^Viewport argument key "interactive-widget" not recognized/;
+
 // The helpers that need to know the lesson.
 export function walker(lesson: Lesson) {
   const URL = `/gh-watch/learn/${lesson.id}/`, STEPS = lesson.steps;
@@ -53,7 +56,7 @@ export function walker(lesson: Lesson) {
   async function open(page: Page): Promise<string[]> {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.stack ?? e.message));
-    page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+    page.on("console", (m) => { if (m.type() === "error" && !SKIPPED.test(m.text())) errors.push(m.text()); });
     await page.goto(URL);
     await ready(page).catch((e: Error) => { throw new Error(`The app did not start. ${errors.join("\n") || e.message}`); });
     return errors;
