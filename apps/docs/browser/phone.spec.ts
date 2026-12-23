@@ -322,6 +322,22 @@ test.describe("with motion", () => {
     expect(at).toBeLessThan(100); // it was still far from its end
   });
 
+  test("a slow moment does not make the page skip a part of the way", async ({ page }) => {
+    await small(page, SIZES[0]);
+    await open(page);
+    await page.fill("#in", "gh repo fork lumen-dev/lumen");
+    const [at, end] = await page.evaluate(async () => {
+      document.querySelector<HTMLFormElement>("form.line")!.requestSubmit();
+      for (const t = performance.now(); performance.now() - t < 300;); // the browser is busy
+      for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+      const at = scrollY;
+      await new Promise((ok) => setTimeout(ok, 1500));
+      return [at, scrollY];
+    });
+    expect(at).toBeLessThan(100);
+    expect(end).toBeGreaterThan(300);
+  });
+
   test("the flying dots land where the new commits are, also while the page moves", async ({ page }) => {
     await small(page, SIZES[0]);
     await open(page);

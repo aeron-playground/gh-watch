@@ -24,7 +24,7 @@ export function changedPlace(c: Change): Spot | null {
   return spot(moved.find((p) => p !== "laptop") ?? moved[0], events.some((e) => SHOWN.includes(e.type)) || events.every((e) => FILES.includes(e.type)));
 }
 
-const GLIDE = 500; // ms
+const GLIDE = 500, SLOW = 50; // ms. SLOW: the most that one frame counts for, so a busy phone skips nothing
 const AIR = 8, TOP = 24, UNDER = 18; // px. Above TOP the card counts as in view. UNDER: how far the docked words go behind the terminal
 
 export function createReveal(root: HTMLElement, sheet: Sheet): Reveal {
@@ -43,14 +43,16 @@ export function createReveal(root: HTMLElement, sheet: Sheet): Reveal {
   function go(top: number): void {
     if (fingers) return hold(); // the learner holds the page
     cancelAnimationFrame(moving);
-    const from = scrollY, start = performance.now(), end = Math.min(Math.max(top, 0), document.documentElement.scrollHeight - innerHeight);
+    const from = scrollY, end = Math.min(Math.max(top, 0), document.documentElement.scrollHeight - innerHeight);
+    let t = 0, last = performance.now();
     const frame = (now: number): void => { // not the browser's own smooth scrolling, because Firefox does not let a page stop it
-      const t = calm() ? 1 : Math.min(1, Math.max(0, now - start) / GLIDE);
+      t = calm() ? 1 : Math.min(1, t + Math.min(SLOW, Math.max(0, now - last)) / GLIDE);
+      last = now;
       moving = t < 1 ? requestAnimationFrame(frame) : 0;
       scrollTo({ top: from + (end - from) * t * t * (3 - 2 * t), behavior: "instant" });
       if (!moving) hold();
     };
-    frame(start);
+    frame(last);
   }
   // The words about the last command leave the card, and stand above the terminal. The card keeps its height.
   function dock(on: boolean): void {
