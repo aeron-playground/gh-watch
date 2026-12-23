@@ -3,6 +3,7 @@ import { STEPS, URL, goTo, nth, onStep, open, out, ready, showMe, title, type, w
 
 const APP = /\/app\.[^/]+\.js$/, MORE = /\/more\.[^/]+\.js$/; // the first and the second download
 const FORK = "gh repo fork lumen-dev/lumen";
+const TWO = "/gh-watch/learn/conflicts/"; // the laptop has files from the start
 const cmdlines = (page: Page) => out(page).locator(".cmdline");
 
 // Holds a download back until the test calls the function it gets.
@@ -141,6 +142,21 @@ test("when the second download fails, a note says what to do, and a reload helps
   await page.click('[data-drag="repo:original"]');
   await page.click(".menu button");
   await expect(won(page)).toBeVisible();
+});
+
+test("when the second download fails, Edit and a place say so, and the next press tries again", async ({ page, browserName }) => {
+  await page.route(MORE, (route) => route.abort());
+  await page.goto(TWO);
+  await ready(page);
+  for (const sel of ["#laptop .pen", "#original .who"]) {
+    const notes = out(page).locator(".note", { hasText: "did not load" }), before = await notes.count();
+    await page.click(sel);
+    await expect(notes).toHaveCount(before + 1);
+  }
+  if (browserName !== "chromium") return; // other browsers may remember a failed download until the page is loaded again
+  await page.unroute(MORE);
+  await page.click("#laptop .pen");
+  await expect(page.locator("dialog.edit[open]")).toBeVisible();
 });
 
 test("after a second download that failed, typing the line again works", async ({ page, browserName }) => {

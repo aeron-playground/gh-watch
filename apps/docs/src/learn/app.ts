@@ -9,7 +9,7 @@ import { calm, endEffects } from "./motion.ts";
 import { createReveal } from "./reveal.ts";
 import { named, now, ownInputs, stepOf } from "./runner.ts";
 import { createSheet } from "./sheet.ts";
-import { createStore, forget as drop, type Change, type Disk } from "./store.ts";
+import { createStore, forget as drop, OFFLINE, type Change, type Disk } from "./store.ts";
 import { createTerminal } from "./terminal.ts";
 
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -127,7 +127,7 @@ export async function start(root: HTMLElement, course: Course, early: () => Earl
   // A press on something of the board. Before the extras are here, it waits for them.
   function touch(el: HTMLElement): void {
     if (extras) extras.touch(el);
-    else store.load().then(() => { if (el.isConnected) extras?.touch(el); }, () => {});
+    else store.load().then(() => { if (el.isConnected) extras?.touch(el); }, () => store.say(OFFLINE));
   }
 
   const acts: Record<string, (el: HTMLElement) => void> = {
