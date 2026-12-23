@@ -158,7 +158,7 @@ export async function start(root: HTMLElement, course: Course, early: () => Earl
     touch(el);
   });
 
-  const { click, lines } = early(), same = play.step === 0 && !store.rows.length; // same: the visitor saw this step already
+  const { lines, pressed } = early(), same = play.step === 0 && !store.rows.length; // same: the visitor saw this step already
   draw(null);
   root.dataset.ready = "";
   terminal.focus();
@@ -178,5 +178,5 @@ export async function start(root: HTMLElement, course: Course, early: () => Earl
 
   if (same) for (const line of lines) await terminal.perform(line, true);
   else if (lines.length) terminal.fill(lines.at(-1)!); // it was typed for another step, so the learner decides
-  if (click?.isConnected) click.click(); // gone when the step is another one now, or already done
+  pressed(same)?.click(); // none when the step is another one now, or already done
 }

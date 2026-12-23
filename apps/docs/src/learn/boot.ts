@@ -1,7 +1,7 @@
 // The page's only script. It loads the lesson and the app when the browser is idle, or at a touch.
 import type { Course } from "./lesson.ts";
 
-export interface Early { click: HTMLElement | null; lines: string[] }
+export interface Early { lines: string[]; pressed(same: boolean): HTMLElement | null | undefined } // same: the page still shows what the visitor saw
 
 // Each page brings its own lesson, so no page loads the words of another one.
 export function boot(load: () => Promise<Course>): void {
@@ -41,7 +41,8 @@ export function boot(load: () => Promise<Course>): void {
   function early(): Early {
     until.abort();
     for (const el of rows) el.remove();
-    return { click, lines };
+    const nameOf = (el: Element) => el.getAttribute("aria-label") ?? el.textContent!.trim(), name = click?.closest(".board") ? nameOf(click) : ""; // the board is drawn new, so its buttons are found by name
+    return { lines, pressed: (same) => (same && name ? [...root.querySelectorAll<HTMLElement>(".board :is(button, [role=button])")].find((el) => nameOf(el) === name) : click?.isConnected ? click : null) };
   }
 
   function sorry(text: string, forget?: () => void): void {

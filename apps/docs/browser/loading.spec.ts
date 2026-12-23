@@ -73,6 +73,17 @@ test.describe("before the app is here", () => {
   });
 });
 
+for (const [name, sel, seen] of [["Edit", "#laptop .pen", "dialog.edit[open]"], ["a file", '#laptop .tabs button:has-text("setup.md")', '#laptop .tabs [aria-pressed="true"]:has-text("setup.md")'], ["a place", "#original .who", ".menu"]] as const) {
+  test(`an early press on ${name} counts when the page is ready`, async ({ page }) => {
+    const go = await hold(page, APP);
+    await page.goto(TWO);
+    await page.click(sel);
+    await expect(out(page)).toContainText("still loading");
+    go();
+    await expect(page.locator(seen)).toBeVisible();
+  });
+}
+
 test("Enter before any script is here keeps what you typed", async ({ page }) => {
   const go = await hold(page, /\.js$/);
   await page.goto(URL, { waitUntil: "commit" });
