@@ -68,8 +68,6 @@
   .who > b { font-size: 16px; }
   .where, .who small { display: none; }
   .nick { margin: 0 22px 0 auto; padding: 0; }
-  .files { grid-template-columns: 1fr 1fr; }
-  .file { grid-column: 1 / -1; }
   .pr { flex-direction: column; align-items: stretch; }
   .say { max-width: none; }
 }
@@ -77,6 +75,12 @@
   header { padding: 0 8px; }
   .crumb { font-size: 13px; }
   .modes > *, .over { padding: 6px 8px; }
+}
+@media (max-width: 300px) { /* a phone with a zoomed page: a finger can move the bar sideways */
+  header { justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
+  :is(.nick, .num, .mark small, .term:not(.tall) .banner) { display: none; } /* no room */
+  header > *, .th button { flex: none; white-space: nowrap; }
+  .th h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 
 /* Fingers: a control keeps its look, and an unseen area around it catches the tap */
