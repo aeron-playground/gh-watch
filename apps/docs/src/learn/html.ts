@@ -156,7 +156,7 @@ export function filesPanel(n: Now, open: string, fix?: Step["edit"], conflict?: 
   };
   const chip = (kind: string) => (f: FileState) => `<button type="button" class="chip${kind === "staged" ? " st" : ""}${inConflict(f) ? " torn" : ""}" data-drag="${kind}:${esc(f.path)}" data-tip="${esc(f.path)}">${esc(f.path.slice(f.path.lastIndexOf("/") + 1))}</button>`;
   return `<div class="files"><div class="file"><div class="tabs">${r.files.map(tab).join("")}</div>${path ? `<button type="button" class="pen" data-edit="${esc(path)}">Edit</button>` : ""}<div class="doc" tabindex="0" aria-label="${esc(path)}">${conflict?.(n, files[path] ?? "") ?? docHTML(n, r, path, fix)}</div></div>` +
-    `<div class="zone" data-drop="changed"><small>Changed</small>${r.files.filter((f) => waits(f)).map(chip("file")).join("")}</div>` +
+    `<div class="zone" data-drop="changed">${r.stash ? `<button type="button" class="chip shelf" data-cmd="git stash pop" data-tip="Changes you put aside. git stash pop brings them back.">Stash (${r.stash})</button>` : ""}<small>Changed</small>${r.files.filter((f) => waits(f)).map(chip("file")).join("")}</div>` +
     `<div class="zone staged" data-drop="staged"><small>Staged</small>${r.files.filter((f) => isStaged(f)).map(chip("staged")).join("")}</div></div>`;
 }
 

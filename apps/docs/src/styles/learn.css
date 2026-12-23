@@ -253,6 +253,7 @@ h2 { margin: 14px 0 6px; color: var(--muted); font-size: 13px; font-weight: 600;
 .chip { max-width: 100%; margin: 0 4px 4px 0; padding: 5px 9px; border: 1.5px solid var(--you); border-radius: 8px; background: #fff; font: 600 11.5px var(--mono); overflow: hidden; text-overflow: ellipsis; }
 .chip.st { background: var(--you); color: #1b0f09; }
 .chip.torn { border-color: var(--red); color: #9c1f18; }
+.shelf { float: right; margin: -3px 0 4px; padding-block: 2px; border: 1.5px dashed #9a9a92; color: var(--body); font-family: var(--font-sans); cursor: pointer !important; }
 
 /* Dragging, menus and tooltips */
 [data-drag] { -webkit-user-select: none; user-select: none; }
