@@ -130,7 +130,7 @@ export function createTerminal(root: HTMLElement, store: Store, o: TerminalOptio
   // A letter typed anywhere goes to the input, and so does an Enter that no button or link gets.
   addEventListener("keydown", (e) => {
     const t = e.target as Element;
-    if (e.key === "Enter" && t === document.body && !e.repeat && !document.querySelector("dialog[open]")) {
+    if (e.key === "Enter" && t.matches("body, h1") && !e.repeat && !document.querySelector("dialog[open]")) { // on a phone the title has the focus
       e.preventDefault();
       input.focus({ preventScroll: true });
       return input.form!.requestSubmit();

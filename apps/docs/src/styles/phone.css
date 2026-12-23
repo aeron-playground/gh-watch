@@ -6,7 +6,7 @@
   html { height: auto; scroll-padding: calc(var(--bar) + 8px) 0 calc(var(--low) + var(--news, 0px) + 8px); }
   body { height: auto; min-height: 0; padding-bottom: calc(var(--low) + var(--news, 0px)); overflow-x: hidden; }
 
-  header { position: sticky; z-index: 10; top: 0; display: flex; justify-content: space-between; gap: 6px; height: var(--bar); padding: 0 12px; background: var(--bg); }
+  header { position: sticky; z-index: 10; top: 0; display: flex; justify-content: space-between; gap: 6px; height: var(--bar); padding: 0 12px; overflow-x: auto; background: var(--bg); scrollbar-width: none; } /* with very large text it scrolls */
   .crumb::before { content: "\2039  " / ""; }
   .long { display: none; }
   .brief { display: inline; }
@@ -14,6 +14,7 @@
 
   main { display: flex; flex-direction: column; gap: 10px; padding: 0 12px 12px; }
   .coach, .board { overflow: visible; }
+  .panel .ginner { margin-bottom: 10px; } /* room for the commit numbers in large text */
   .laptop .side:is(*, :has(.clash)) { max-height: none; } /* the page scrolls, so nothing has to be cut */
 
   .term { position: fixed; z-index: 10; right: 0; bottom: var(--keys, 0px); left: 0; height: min(calc((100dvh - var(--keys, 0px)) * 0.6), var(--out, 100vh)); border-radius: 18px 18px 0 0; }
@@ -48,11 +49,13 @@
   .term:not(.tall) .banner { align-self: center; flex: none; margin: 0 2px; padding: 6px; }
   .term:not(.tall):has(.banner:not([hidden])) :is(.line label, .th :not(.grow)) { display: none; } /* else the input has no room */
   .term:not(.tall):has(.banner:not([hidden])) .line { padding-inline: 14px 2px; }
+  .term:not(.tall) .line { flex: 1; min-width: 0; }
+  .term:not(.tall) .th { align-items: center; padding: 0 12px; border-top: 1px solid #1f2530; }
+}
+@media (max-width: 920px) and (max-height: 480px) and (orientation: landscape) { /* not an upright phone at 200 % zoom */
   .away .news { display: flex; align-items: flex-start; gap: 14px; }
   .away .news .won { flex: 1; margin-bottom: 30px; }
   .away .news .row { top: 0; bottom: auto; flex-direction: column; align-items: flex-start; max-width: 40%; }
-  .term:not(.tall) .line { flex: 1; min-width: 0; }
-  .term:not(.tall) .th { align-items: center; padding: 0 12px; border-top: 1px solid #1f2530; }
 }
 @media (max-width: 620px) and (max-height: 480px) { .term:not(.tall) .th :not(.grow) { display: none; } }
 
@@ -68,8 +71,6 @@
   .who > b { font-size: 16px; }
   .where, .who small { display: none; }
   .nick { margin: 0 22px 0 auto; padding: 0; }
-  .files { grid-template-columns: 1fr 1fr; }
-  .file { grid-column: 1 / -1; }
   .pr { flex-direction: column; align-items: stretch; }
   .say { max-width: none; }
 }
@@ -77,6 +78,12 @@
   header { padding: 0 8px; }
   .crumb { font-size: 13px; }
   .modes > *, .over { padding: 6px 8px; }
+}
+@media (max-width: 300px) { /* a phone with a zoomed page: a finger can move the bar sideways */
+  header { justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
+  :is(.nick, .num, .mark small, .term:not(.tall) .banner) { display: none; } /* no room */
+  header > *, .th button { flex: none; white-space: nowrap; }
+  .th h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 
 /* Fingers: a control keeps its look, and an unseen area around it catches the tap */

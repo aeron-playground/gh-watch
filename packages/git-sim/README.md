@@ -10,7 +10,7 @@ A project on a pretend GitHub, your fork of it, and your laptop, with these comm
 
 - `git status`, `git add`, `git restore`, `git commit` (with `-m`, `-a`, `--amend`, `--no-edit`, `--allow-empty`)
 - `git diff`, `git log`, `git show`, `git reflog`
-- `git branch`, `git switch`, `git checkout`, `git reset`
+- `git branch`, `git switch`, `git checkout` (with `--ours`, `--theirs`), `git reset`
 - `git merge` (with `--no-ff`, `--ff-only`, `--squash`, `--continue`, `--abort`)
 - `git cherry-pick`, `git revert`, `git rebase` (with `--onto`, `--continue`, `--skip`, `--abort`, `--quit`)
 - `git stash`, `git stash push -m`, `list`, `apply`, `pop` and `drop`

@@ -148,6 +148,7 @@ const MOVES = [
   [4, () => true, (r, w, f) => r.pick(["git push", "git push", `git push -u origin ${r.pick(f.branches)}`, `git push -u origin ${r.pick(f.branches)}`,
     "git push --force-with-lease", "git push --force", `git push origin --delete ${branchName(r, f)}`])],
   [2, () => true, (r, w, f, n) => teammate(r, w, n)],
+  [6, (f) => f.conflicted.length, (r, w, f) => `git ${r.pick(["checkout", "restore"])} --${r.pick(["ours", "theirs"])} ${r.pick([r.pick(f.conflicted), r.pick(f.conflicted), path(r, f), "."])}`],
 ];
 
 // The next random input for this world: a command line or an edit.

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { CONFLICTS } from "../src/learn/lessons/conflicts.ts";
 import { FIRST } from "../src/learn/lessons/first-contribution.ts";
 import { now, offPath, ownInputs, stepOf } from "../src/learn/runner.ts";
 import { createStore } from "../src/learn/store.ts";
@@ -125,6 +126,19 @@ test("old progress that cannot be played again offline is kept, not lost", async
   assert.match(out[2], /step 15/);
 });
 
+test("Start over gives up old progress for good, also when it was only kept for later", async () => {
+  const st = memory(), a = await createStore(FIRST, st, more);
+  await upTo(a, "rebase");
+  put(st, (l) => { l.version = 0; });
+  const saved = fresh(`
+    let data = process.argv[1];
+    const st = { getItem: () => data, setItem: (k, v) => { data = v; } }, s = await createStore(FIRST, st, offline);
+    s.startOver();
+    await s.run("gh repo fork lumen-dev/lumen");
+    console.log(data);`, st.getItem(KEY));
+  assert.deepEqual([saved.lessons[FIRST.id].step, saved.lessons[FIRST.id].version, saved.lessons[FIRST.id].won !== null], [0, FIRST.version, true]);
+});
+
 const JUNK = ["{", "null", "[]", '"x"', "{}", '{"v":2}', '{"v":1}', '{"v":1,"lessons":null}', `{"v":1,"lessons":{"${FIRST.id}":7}}`, `{"v":1,"lessons":{"${FIRST.id}":{"version":1,"engine":2,"step":3}}}`];
 for (const junk of JUNK) {
   test(`junk in storage starts fresh: ${junk}`, async () => {
@@ -212,6 +226,17 @@ test("an error is followed by its hint line", async () => {
   s.run("git status");
   await 0;
   assert.equal(s.rows.length, 9);
+});
+
+test("a hint after a success stays away while the card says that this was the wrong way", async () => {
+  const s = await createStore(CONFLICTS, null, more), kinds = () => s.rows.slice(s.rows.findLastIndex((r) => r.kind === "cmd") + 1).map((r) => r.kind);
+  await s.load(); // the hints
+  await upTo(s, "choose");
+  await s.run("git checkout --ours README.md");
+  assert.match(offPath(s.play), /Jonas's whole file/);
+  assert.ok(!kinds().includes("hint"), "the hint would say git add");
+  await s.run("git checkout --theirs README.md");
+  assert.equal(kinds().at(-1), "hint");
 });
 
 test("words in backticks are a command to press in the page's own words, and only there", async () => {

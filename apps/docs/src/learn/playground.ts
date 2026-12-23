@@ -27,7 +27,6 @@ export const COURSE: Course = {
         const n = now(store.play);
         for (const el of scenes) el.setAttribute("aria-pressed", String(el.dataset.scene === store.play.lesson.scene));
         for (const el of deeds) el.setAttribute("aria-disabled", String(!ready(n, el.dataset.deed as Deed)));
-        return false;
       },
     };
   },

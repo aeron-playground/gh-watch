@@ -28,6 +28,10 @@ parity("git diff with two conflicts near each other", [...close, "git merge fix"
 parity("git diff with clean changes next to a conflict", ["git switch -c fix", typo, port, docs, c("Fix"), "git switch main", name, sub("README.md", "teh small", "a tiny"), c("Tiny"), "git merge fix", ...see]);
 parity("git diff when both sides added the file", ["git switch -c fix", edit("new.txt", "one\ntwo\n"), "git add .", c("Add"), "git switch main", edit("new.txt", "one\nthree\n"), "git add .", c("Add too"), "git merge fix", ...see]);
 parity("git diff when one side deleted the file", ["git switch -c fix", rm("docs/setup.md"), c("Delete"), "git switch main", sub("docs/setup.md", "Setup", "Set up"), c("Change"), "git merge fix", "git diff", "git diff --staged"]);
+// docs/setup.md comes before src/server.js by name, and a.txt before both.
+parity("git diff shows files with two sides first, then the others by name", [edit("a.txt", "a\n"), "git add .", c("Add a"), "git switch -c fix", port, rm("docs/setup.md"), typo, c("Fix"), "git switch main",
+  sub("src/server.js", "8080", "7070"), sub("README.md", "teh small", "a tiny"), sub("docs/setup.md", "Setup", "Set up"), c("Change"), "git merge fix", sub("a.txt", "a", "b"), "git diff", "git diff docs/setup.md a.txt",
+  sub("docs/setup.md", "Set up", "Start"), "git diff", "git diff docs/setup.md", "rm docs/setup.md", "git diff"]);
 parity("git diff when the file in conflict is gone", [...clash, "git merge fix", "rm README.md", ...see]);
 
 parity("git diff cuts a long heading", ["git switch -c fix", edit("a.txt", `${"long ".repeat(30)}\n  1\n  2\n  3\n  4\n  5\n`), "git add .", c("Add"), "git switch main",

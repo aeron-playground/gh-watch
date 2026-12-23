@@ -43,7 +43,7 @@ function names(w: World, words: string[], word: string): string[] {
   if (words.length === 1) return here ? [...Object.keys(GIT), "clone"] : ["clone"]; // clone is the one git command that runs outside a project
   if (!here) return [];
   const repo = laptop!, local = under(repo, "refs/heads/"), args = rest.filter((x) => !x.startsWith("-"));
-  if (rest.includes("--") || TAKES_PATHS.has(sub)) return paths(w, repo, word, true, false);
+  if (rest.some((x) => /^--(ours|theirs)?$/.test(x)) || TAKES_PATHS.has(sub)) return paths(w, repo, word, true, false);
   if (TALKS_TO_REMOTE.has(sub)) {
     const remotes = Object.keys(repo.remotes ?? {});
     if (!args.length) return remotes;

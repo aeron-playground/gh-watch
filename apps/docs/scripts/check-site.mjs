@@ -6,10 +6,10 @@ import { findBrokenLinks } from "./links.mjs";
 
 const BASE = "/gh-watch";
 const FONT_CSS = "https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap";
-// Gzip KB a page may use.
-const LESSON = { html: 4.6, css: 8, start: 60, total: 95 };
+// Gzip KB a page may use, about 15 percent more than today.
+const LESSON = { html: 5, css: 8.5, start: 60, total: 95 }; // the design allows no more than 60 and 95
 const BUDGETS = [
-  ["home page", "index.html", pageWeight, { html: 40, css: 25, js: 35 }], // js includes the demo, which loads later
+  ["home page", "index.html", pageWeight, { html: 8, css: 7.7, js: 12.8 }], // js includes the demo, which loads later
   ["lesson 1", "learn/first-contribution/index.html", lessonWeight, LESSON],
   ["lesson 2", "learn/conflicts/index.html", lessonWeight, LESSON],
   ["playground", "learn/playground/index.html", lessonWeight, LESSON],

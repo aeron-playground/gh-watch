@@ -4,7 +4,7 @@ import { animate } from "./motion.ts";
 import { stepOf } from "./runner.ts";
 import type { Store } from "./store.ts";
 
-export interface Coach { draw(): boolean } // true when the focused button was replaced, so somebody must take the focus
+export interface Coach { draw(): void }
 
 export function createCoach(root: HTMLElement, store: Store): Coach {
   const bars = root.querySelector(".prog")!, body = root.querySelector(".cbody")!, said = root.querySelector(".said")!;
@@ -20,11 +20,10 @@ export function createCoach(root: HTMLElement, store: Store): Coach {
         bar.querySelector("i")!.style.transform = to.querySelector("i")!.style.transform;
       });
       next.innerHTML = coachCard(play);
-      const off = next.querySelector(".off p")?.textContent;
-      const text = `Step ${play.step + 1}: ${stepOf(play).title}.${play.won === null ? "" : " Done."}${off ? ` ${off}` : ""}`;
+      const off = next.querySelector(".off p")?.textContent, news = next.querySelector(".won");
+      const text = `Step ${play.step + 1}: ${stepOf(play).title}.${news ? ` Done. ${news.querySelector("b")!.textContent}. ${news.querySelector("p")!.textContent}` : ""}${off ? ` ${off}` : ""}`;
       if (text !== spoken) said.textContent = spoken = text;
-      if (next.innerHTML === shown) return false; // compared as the browser writes it, so the first card can stay
-      const lost = body.contains(document.activeElement);
+      if (next.innerHTML === shown) return; // compared as the browser writes it, so the first card can stay
       body.innerHTML = shown = next.innerHTML;
       const up = (el: Element, delay: number) => animate(el, [{ opacity: 0, translate: "0 10px" }, { opacity: 1, translate: "0 0" }], { duration: 380, delay, fill: "backwards" });
       if (play.step !== at) [...body.children].forEach((el, i) => up(el, i * 40)); // a new step comes in line by line
@@ -34,7 +33,6 @@ export function createCoach(root: HTMLElement, store: Store): Coach {
       }
       at = play.step;
       won = play.won !== null;
-      return lost;
     },
   };
 }

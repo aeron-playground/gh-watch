@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
-import { STEPS, goTo, next, nth, onStep, open, out, showMe, type, won } from "./page.ts";
+import { CONFLICTS } from "../src/learn/lessons/conflicts.ts";
+import { FIRST } from "../src/learn/lessons/first-contribution.ts";
+import { SCENES } from "../src/learn/scenes.ts";
+import { STEPS, goTo, next, onStep, open, out, showMe, type, walker, won } from "./page.ts";
 
 test.use({ contextOptions: { reducedMotion: "no-preference" } });
 const label = (page: Page) => page.locator(".line label");
@@ -190,28 +193,43 @@ test.describe("with less motion", () => {
   });
 });
 
-test("no click makes the page hang: each task stays under 100 ms", async ({ page, browserName }) => {
-  test.skip(browserName !== "chromium", "only Chromium reports long tasks");
-  test.slow();
-  // A busy computer makes single tasks slow by chance. A slow step is slow in every round.
-  const best: number[] = [];
-  for (let round = 0; round < 3 && (!round || Math.max(...best) > 100); round++) {
-    await open(page);
-    await page.evaluate(() => { (window as any).slow = []; new PerformanceObserver((l) => (window as any).slow.push(...l.getEntries().map((e) => e.duration))).observe({ type: "longtask" }); });
-    for (const chapter of [0, 1, 2, 3, 4, 5]) {
-      await page.click(`[data-ch="${chapter}"]`);
-      const first = STEPS.findIndex((s) => s.chapter === chapter), count = STEPS.filter((s) => s.chapter === chapter).length;
-      for (let i = first; i < first + count; i++) {
+// Does the same clicks up to three times, and names the ones that were slow in every round. A busy computer makes single clicks slow by chance.
+async function slowIn3(round: (time: (name: string, act: () => Promise<void>) => Promise<void>) => Promise<void>, page: Page): Promise<Record<string, number>> {
+  const best: Record<string, number> = {}, slow = () => Object.fromEntries(Object.entries(best).filter(([, ms]) => ms > 100));
+  await page.addInitScript(() => { (window as any).slow = []; new PerformanceObserver((l) => (window as any).slow.push(...l.getEntries().map((e) => e.duration))).observe({ type: "longtask" }); });
+  for (let k = 0; k < 3 && (!k || Object.keys(slow()).length); k++) await round(async (name, act) => {
+    await page.evaluate(() => { (window as any).slow = []; });
+    await act();
+    best[name] = Math.min(best[name] ?? Infinity, await page.evaluate(() => Math.max(0, ...(window as any).slow)));
+  });
+  return slow();
+}
+test.describe("no click makes the page hang: each task stays under 100 ms", () => {
+  test.skip(({ browserName }) => browserName !== "chromium", "only Chromium reports long tasks");
+  for (const lesson of [FIRST, CONFLICTS]) test(lesson.id, async ({ page }) => {
+    test.slow();
+    const { STEPS, open, onStep } = walker(lesson);
+    expect(await slowIn3(async (time) => {
+      await open(page);
+      for (const [i, s] of STEPS.entries()) {
+        if (s.chapter !== STEPS[i - 1]?.chapter) await page.click(`[data-ch="${s.chapter}"]`);
         await onStep(page, i);
-        await page.evaluate(() => { (window as any).slow = []; });
-        await showMe(page);
-        const worst = await page.evaluate(() => Math.max(0, ...(window as any).slow));
-        best[i] = Math.min(best[i] ?? Infinity, worst);
-        if (i < STEPS.length - 1) await next(page);
+        await time(s.id, () => showMe(page));
+        if (STEPS[i + 1]?.chapter === s.chapter) await next(page);
       }
-    }
-  }
-  const slow = best.map((ms, i) => ({ step: STEPS[i].id, ms })).filter((x) => x.ms > 100);
-  expect(slow).toEqual([]);
-  expect(nth("fork")).toBe(0);
+    }, page)).toEqual({});
+  });
+  test("the starts of the playground", async ({ page }) => {
+    const { open } = walker(SCENES[1]);
+    expect(await slowIn3(async (time) => {
+      await open(page);
+      for (const { scene } of [...SCENES.slice(2), ...SCENES.slice(0, 2)]) { // the open one comes last
+        await time(scene!, async () => {
+          await page.click(`[data-scene="${scene}"]`);
+          await expect(page.locator(`[data-scene="${scene}"]`)).toHaveAttribute("aria-pressed", "true");
+          await page.waitForTimeout(600); // the graphs glide for 420 ms
+        });
+      }
+    }, page)).toEqual({});
+  });
 });

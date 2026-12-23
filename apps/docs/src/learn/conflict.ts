@@ -31,7 +31,7 @@ export function conflictHTML(n: Now, text: string): string | null {
   blocks.forEach((b: Block, i) => {
     const kind = madeBy(n, lines[b.to]), [top, bottom] = FROM[kind], sides = mineIsTop(kind) ? ["mine", "theirs"] : ["theirs", "mine"], mid = b.from + b.top.length + 1;
     const mark = (line: number, cls: string, what: string, from = "") =>
-      `<div class="mark ${cls}" data-line="${line}"><span>${esc(lines[line])}</span>${from ? `<small>${from}</small>` : ""}<button type="button" class="k-${cls}" data-keep="${i}:${what}">Keep ${what}</button></div>`;
+      `<div class="mark ${cls}" data-line="${line}"><span>${esc(lines[line])}</span>${from ? `<small>${from}</small>` : ""}<button type="button" class="k-${cls}" data-keep="${i}:${what}"${blocks.length > 1 ? ` aria-label="Keep ${what}, conflict ${i + 1} of ${blocks.length}"` : ""}>Keep ${what}</button></div>`;
     const side = (cls: string, from: number, to: number) => `<div class="half ${cls}">${rows(from, to) || "<div><small>nothing here</small></div>"}</div>`;
     html += rows(at, b.from) + `<div class="clash">${mark(b.from, "top", sides[0], top)}${side("top", b.from + 1, mid)}${mark(mid, "both", "both")}${side("bottom", mid + 1, b.to)}${mark(b.to, "bottom", sides[1], bottom)}</div>`;
     at = b.to + 1;

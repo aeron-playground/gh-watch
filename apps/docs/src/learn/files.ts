@@ -8,7 +8,7 @@ import { inConflict } from "./state.ts";
 import type { Store } from "./store.ts";
 
 export interface Files {
-  draw(n: Now): boolean; // true when the focused button went away, so somebody must take the focus
+  draw(n: Now): void;
   open(path: string): void;
   shown(): string; // the open file
   use(draw: typeof conflictHTML): void; // from now on, conflicts have buttons
@@ -27,12 +27,12 @@ export function createFiles(root: HTMLElement, store: Store): Files {
   let shown = "", marked = new Set<string>(), clashes = 0; // the file on screen, its changed lines, and how many conflicts it has
 
   // Draws the panel, and keeps the scroll place and the focus. New changes scroll into view.
-  function paint(n: Now): boolean {
+  function paint(n: Now): void {
     const side = root.querySelector<HTMLElement>("#laptop .side"), html = filesPanel(n, path, asked.edit, conflict);
-    if (!side) return false; // nothing is cloned yet
+    if (!side) return; // nothing is cloned yet
     const top = side.querySelector(".doc")?.scrollTop ?? 0, active = side.contains(document.activeElement) ? document.activeElement as HTMLElement : null;
     side.hidden = !html;
-    if (!write(side, html)) return false;
+    if (!write(side, html)) return;
     const doc = side.querySelector<HTMLElement>(".doc");
     if (doc) {
       const fresh = [...doc.querySelectorAll<HTMLElement>(".fresh")], key = (el: HTMLElement) => `${el.dataset.line} ${el.textContent}`;
@@ -49,11 +49,10 @@ export function createFiles(root: HTMLElement, store: Store): Files {
       clashes = torn.length;
       shown = path;
     }
-    if (!active) return false;
+    if (!active) return;
     const { file, drag, keep, edit } = active.dataset;
     const again = [...side.querySelectorAll<HTMLElement>("[data-file], [data-drag], [data-keep], [data-edit], .doc")].find((el) => (edit ? el.dataset.edit : keep ? el.dataset.keep : file ? el.dataset.file === file : drag ? el.dataset.drag === drag : active.matches(".doc") && el.matches(".doc")));
     again?.focus({ preventScroll: true });
-    return !again;
   }
 
   return {
@@ -62,7 +61,7 @@ export function createFiles(root: HTMLElement, store: Store): Files {
       const is: Ask = { edit: play.won === null ? stepOf(play).edit : undefined, torn: laptop?.files.filter(inConflict).map((f) => f.path) ?? [] };
       path = toOpen(path, asked, is);
       asked = is;
-      return paint(n);
+      paint(n);
     },
     open(to) {
       path = to;

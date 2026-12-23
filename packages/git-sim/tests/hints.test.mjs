@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ERR, GH, GIT, SHELL_COMMANDS, act, createWorld, exec, hintFor, parseLine } from "./helpers/sim.mjs";
-import { take, world } from "./helpers/parity.mjs";
+import { rm, sub, take, world } from "./helpers/parity.mjs";
 import { CLONED, GITHUB, SEED, text } from "./helpers/seed.mjs";
-import { c, clash, typo } from "./helpers/steps.mjs";
+import { c, clash, tiny, typo } from "./helpers/steps.mjs";
 
 const said = (h) => h.spans.map((s) => s.text).join("");
 // Runs the line on a copy and returns its hint's text.
@@ -151,4 +151,15 @@ test("a file that is fixed after git add is not blamed: git still has the older 
   const older = "Git still has an older copy of README.md, with the marker lines. git add README.md gives it the file as it is now.";
   assert.equal(after("git commit --no-edit"), older);
   assert.equal(hintFor(w, "git add README.md", exec(w, "git add README.md")), null);
+});
+
+test("after one side was taken, the hint names the git add that is still missing", () => {
+  const w = world([...clash, "git merge fix"]);
+  assert.equal(hintText(w, "git checkout --theirs README.md"), "Next: git add README.md.");
+  assert.equal(hintText(w, "git restore --ours README.md"), "Next: git add README.md.");
+  assert.equal(hintText(w, "git checkout --theirs README.md && git add README.md"), "");
+  const gone = world(["git switch -c fix", typo, sub("docs/setup.md", "Setup", "Set up"), c("Change both"), "git switch main", tiny, rm("docs/setup.md"), c("Delete one"), "git merge fix"]);
+  assert.equal(hintText(gone, "git checkout --theirs README.md"), "Next: git add README.md.", "a deleted file that nobody asked for stays out");
+  assert.equal(hintText(gone, "git restore --theirs ."), "Next: git add README.md docs/setup.md.");
+  assert.equal(hintText(w, "git status"), "");
 });

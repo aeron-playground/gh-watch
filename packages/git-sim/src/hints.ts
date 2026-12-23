@@ -1,6 +1,8 @@
 import { nearest, parseLine, type Line, type Result, type Span } from "./cli.ts";
 import type { ErrCode } from "./errors.ts";
+import { sideOf } from "./git/add.ts";
 import { blobText } from "./objects.ts";
+import { matchPaths } from "./paths.ts";
 import { inProject, laptopOf } from "./places.ts";
 import { headBranch } from "./refs.ts";
 import { SHELL_COMMANDS } from "./shell.ts";
@@ -172,6 +174,8 @@ const table = (): Record<ErrCode, Hint> => ({
   "switch.missing": "Name a branch, like `git switch main`.",
   "checkout.no-match": NO_FILE,
   "checkout.unmerged": solve,
+  "checkout.no-side": (a) => { const f = /path '(.+?)'/.exec(a.said)?.[1] ?? a.file; return `That side has no ${f}. Take the other side or \`rm ${f}\`, then \`git add ${f}\`.`; },
+  "checkout.side": (a) => `This option only takes files, like \`git ${a.words[1] === "restore" ? "restore" : "checkout"} --ours ${a.file}\`.`,
   "remote.bad-name": "Use a plain word for a remote, like origin or upstream.",
   "remote.exists": "That remote is here already. `git remote -v` shows where it points.",
   "remote.missing": NO_REMOTE,
@@ -242,16 +246,22 @@ function spans(text: string): Span[] {
   return text.split("`").map((t, i): Span => (i % 2 ? { text: t, tone: "cmd" } : { text: t })).filter((s) => s.text);
 }
 
+export const marked = (text = "") => /^(<{7}|>{7}) /m.test(text); // a marker line of a conflict is in it
+
 // Git takes marker lines like any other text, so a beginner can commit them without a word from git.
+// And after a command took one side of a file, git still waits for git add.
 function leftMarkers(w: World, words: string[]): Line | null {
+  const { index = {}, files = {} } = laptopOf(w)?.work ?? {}, side = sideOf(words);
+  const asked = (p: string) => words.slice(2).some((x) => !x.startsWith("-") && matchPaths(x, [p])[0]);
+  const taken = side && Object.keys(index).filter((p) => !index[p].id && !marked(files[p]) && asked(p)).join(" ");
+  if (taken) return { kind: "hint", spans: spans(`Next: \`git add ${taken}\`.`) };
   if (words[0] !== "git" || (words[1] !== "add" && words[1] !== "commit")) return null;
-  const { index = {}, files = {} } = laptopOf(w)?.work ?? {}, torn = (text = "") => /^(<{7}|>{7}) /m.test(text);
-  const path = Object.keys(index).find((p) => index[p].id && torn(blobText(w.objects, index[p].id)));
-  return path ? { kind: "hint", spans: spans(torn(files[path]) ? `${path} still has the marker lines of the conflict. Git does not check that, so take them out.`
+  const path = Object.keys(index).find((p) => index[p].id && marked(blobText(w.objects, index[p].id)));
+  return path ? { kind: "hint", spans: spans(marked(files[path]) ? `${path} still has the marker lines of the conflict. Git does not check that, so take them out.`
     : `Git still has an older copy of ${path}, with the marker lines. \`git add ${path}\` gives it the file as it is now.`) } : null;
 }
 
-// A way out of an error: what it means, then what to type. After a success, only a word about leftover markers.
+// A way out of an error: what it means, then what to type. After a success, only a word about leftover markers, or about the git add that is still missing.
 export function hintFor(w: World, line: string, r: Result): Line | null {
   const parsed = parseLine(line);
   if (r.code === 0) return "err" in parsed ? null : parsed.parts.map((p) => leftMarkers(w, p.words)).find((h) => h) ?? null;

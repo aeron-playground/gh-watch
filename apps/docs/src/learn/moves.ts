@@ -15,6 +15,22 @@ export const remoteOf = (n: Now, p: "original" | "fork"): string | undefined => 
   return Object.keys(all).find((name) => slugOf(all[name]) === SLUG[p]);
 };
 export const has = (n: Now, a: string, b: string): boolean => isAncestor(n.w.objects, a, b); // a is inside b
+
+// The real branch behind a label like origin/main, and how far it went on since the last fetch.
+export function realBranch(n: Now, label: string): { place: Place; name: string; say: string } | null {
+  const cut = label.indexOf("/"), name = label.slice(cut + 1), url = n.w.repos.laptop?.remotes?.[label.slice(0, cut)];
+  const p = url === undefined ? undefined : (["original", "fork"] as const).find((x) => slugOf(url) === SLUG[x]), r = p && place(n, p);
+  const old = place(n, "laptop")?.labels.find((l) => l.kind === "remote" && l.name === label)?.id;
+  if (!p || !r || !old) return null;
+  const id = r.labels.find((l) => l.name === name)?.id, news = id ? r.commits.filter((c) => has(n, c.id, id) && !has(n, c.id, old)).length : 0;
+  const [who, whose] = p === "fork" ? ["Your fork", "your fork"] : ["The original", "the original"];
+  const say = !id ? `That branch is gone from ${whose}.`
+    : id === old ? `${who} has nothing newer.`
+      : !has(n, old, id) ? "The real branch has other commits now." // somebody replaced them
+        : `${who} has ${news} newer commit${news === 1 ? "" : "s"}.`;
+  return { place: p, name, say };
+}
+
 export const unsaved = (r: RepoView): boolean => r.files.some((f) => f.x !== "?" && f.x + f.y !== "  ");
 export const hasMarks = (n: Now, path: string): boolean => /^(<{7} |>{7} )/m.test(n.w.repos.laptop?.work?.files[path] ?? "");
 

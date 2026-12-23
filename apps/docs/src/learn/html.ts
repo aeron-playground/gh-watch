@@ -42,11 +42,15 @@ export function whoHTML(n: Now, place: Place): string {
     (nick ? `<span class="nick"><small>Your laptop calls it</small><code>${esc(nick)}</code></span>` : "") + (place === "laptop" ? LEGEND : "");
 }
 
+// What a screen reader says. The same commit can be in three places, so its name says which one.
+const AT: Record<Place, string> = { original: "in the original project", fork: "in your fork", laptop: "on your laptop" };
+const HEADING: Record<Place, string> = { original: "The original project: lumen-dev/lumen", fork: "Your fork: you/lumen", laptop: "Your laptop" };
+
 type Commit = RepoView["commits"][number];
 export function dotHTML(c: Commit, place: Place, live: boolean): string {
   const cls = `commit${c.mine ? " you" : ""}${c.parents.length > 1 ? " merge" : ""}${live ? "" : " old"}`;
   return `<button type="button" tabindex="-1" class="${cls}" data-id="${c.id}" data-tip="${esc(c.subject)}" data-by="${c.mine ? "you" : esc(c.by)}"` +
-    `${place === "laptop" ? ` data-drag="commit:${c.id}"` : ""} aria-label="Commit ${short(c.id)}: ${esc(c.subject)}"><span>${short(c.id)}</span></button>`;
+    `${place === "laptop" ? ` data-drag="commit:${c.id}"` : ""} aria-label="Commit ${short(c.id)}: ${esc(c.subject)}, ${AT[place]}"><span>${short(c.id)}</span></button>`;
 }
 
 function tagTip(t: Tag, place: Place): string {
@@ -54,22 +58,21 @@ function tagTip(t: Tag, place: Place): string {
   if (place !== "laptop") return `${t.name}: a branch on GitHub`;
   if (t.here) return `HEAD: you are here, on the branch ${t.name}`;
   if (t.kind === "local") return `${t.name}: a branch on your laptop. Click it, or drag it.`;
-  if (t.name.startsWith("origin/")) return `${t.name}: what your laptop remembers about your fork. Fetch and push update it.`;
-  return `${t.name}: what your laptop remembers about the original. Fetch updates it.`;
+  return `${t.name}: what your laptop remembers about this branch on GitHub. Fetch and push update it.`; // tips.ts adds whose branch it is
 }
 export function tagHTML(t: Tag, place: Place): string {
   const remote = t.kind === "remote" ? (t.name.startsWith("origin/") ? " r-origin" : " r-upstream") : "";
   const drag = t.kind === "head" || place === "original" ? "" : ` data-drag="ref:${place}:${esc(t.name)}"`;
   return `<button type="button" tabindex="-1" class="tag${remote}${t.kind === "head" ? " det" : t.here ? " head" : ""}" data-key="${esc(keyOf(t))}" data-name="${esc(t.name)}"` +
-    ` data-dot="${t.id}" data-tip="${esc(tagTip(t, place))}"${drag}>${t.here && t.kind !== "head" ? "<i>HEAD</i>" : ""}<span>${esc(t.name)}</span></button>`;
+    ` data-dot="${t.id}" data-tip="${esc(tagTip(t, place))}"${drag} aria-label="${t.here && t.kind !== "head" ? "HEAD " : ""}${esc(t.name)}, ${t.kind === "local" ? "a branch " : ""}${AT[place]}">${t.here && t.kind !== "head" ? "<i>HEAD</i>" : ""}<span>${esc(t.name)}</span></button>`;
 }
 
 // A place's inside. graph is the drawn commits, and side is what sits under them.
 export function laneHTML(n: Now, place: Place, graph: string, side: string): string {
-  const [title, text] = LANES[place].empty;
-  if (!n.v.repos.some((r) => r.place === place)) return `<b>${title}</b><small>${text}</small>`;
+  const [title, text] = LANES[place].empty, head = `<h2 class="unseen">${HEADING[place]}</h2>`;
+  if (!n.v.repos.some((r) => r.place === place)) return `${head}<b>${title}</b><small>${text}</small>`;
   const drag = place === "laptop" ? "" : ` data-drag="repo:${place}" tabindex="0" role="button"`;
-  return `<div class="who"${drag}>${whoHTML(n, place)}</div><div class="panel"><div class="gscroll">${graph}</div><aside class="side"${side ? "" : " hidden"}>${side}</aside></div>`;
+  return `${head}<div class="who"${drag}>${whoHTML(n, place)}</div><div class="panel"><div class="gscroll">${graph}</div><aside class="side"${side ? "" : " hidden"}>${side}</aside></div>`;
 }
 
 const guess = (t: Tag): number => Math.min(230, 7.2 * t.name.length + 20 + (t.here ? 40 : 0)); // before the page can measure a label
@@ -152,7 +155,7 @@ export function filesPanel(n: Now, open: string, fix?: Step["edit"], conflict?: 
   };
   const chip = (kind: string) => (f: FileState) => `<button type="button" class="chip${kind === "staged" ? " st" : ""}${inConflict(f) ? " torn" : ""}" data-drag="${kind}:${esc(f.path)}" data-tip="${esc(f.path)}">${esc(f.path.slice(f.path.lastIndexOf("/") + 1))}</button>`;
   return `<div class="files"><div class="file"><div class="tabs">${r.files.map(tab).join("")}</div>${path ? `<button type="button" class="pen" data-edit="${esc(path)}">Edit</button>` : ""}<div class="doc" tabindex="0" aria-label="${esc(path)}">${conflict?.(n, files[path] ?? "") ?? docHTML(n, r, path, fix)}</div></div>` +
-    `<div class="zone" data-drop="changed"><small>Changed</small>${r.files.filter((f) => waits(f)).map(chip("file")).join("")}</div>` +
+    `<div class="zone" data-drop="changed">${r.stash ? `<button type="button" class="chip shelf" data-cmd="git stash pop" data-tip="Changes you put aside. git stash pop brings them back.">Stash (${r.stash})</button>` : ""}<small>Changed</small>${r.files.filter((f) => waits(f)).map(chip("file")).join("")}</div>` +
     `<div class="zone staged" data-drop="staged"><small>Staged</small>${r.files.filter((f) => isStaged(f)).map(chip("staged")).join("")}</div></div>`;
 }
 
@@ -202,7 +205,7 @@ function wonHTML(p: Play, n: Now): string {
   const saw = (type: string) => p.ran.some((r) => r.events.some((e) => e.type === type));
   const refused = !!s.refused && saw("rejected"), stopped = !!s.stops && saw("conflict");
   const title = refused ? "Rejected, as planned" : stopped ? "Stopped, as planned" : p.already ? "You did this one already" : after ? "What just happened" : "You did it";
-  const go = after ? `<button type="button" class="pill" data-a="next">${after.chapter === s.chapter ? `Next: ${after.title}` : `Chapter ${after.chapter + 1}: ${p.lesson.chapters[after.chapter]}`}<kbd>Enter</kbd></button>`
+  const go = after ? `<button type="button" class="pill" data-a="next">${after.chapter === s.chapter ? `Next: ${after.title}` : `Chapter ${after.chapter + 1}: ${p.lesson.chapters[after.chapter]}`}<kbd aria-hidden="true">Enter</kbd></button>`
     : p.lesson.then ? `<a class="pill" href="../${p.lesson.then.id}/">${p.lesson.then.name}</a><button type="button" class="link" data-ch="0">Do it again</button>` : '<button type="button" class="pill" data-ch="0">Do it again</button>';
   const news = (html: string) => (after ? `<div class="news">${html}</div>` : html); // a small screen docks it above the terminal
   return news(`<div class="won${refused || stopped ? " no" : ""}"><b>${ICON.check}${title}</b><p>${tell(typeof s.after === "string" ? s.after : s.after(n), n.branch)}</p></div>` +

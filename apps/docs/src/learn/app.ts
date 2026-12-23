@@ -9,7 +9,7 @@ import { calm, endEffects } from "./motion.ts";
 import { createReveal } from "./reveal.ts";
 import { named, now, ownInputs, stepOf } from "./runner.ts";
 import { createSheet } from "./sheet.ts";
-import { createStore, forget as drop, type Change, type Disk } from "./store.ts";
+import { createStore, forget as drop, OFFLINE, type Change, type Disk } from "./store.ts";
 import { createTerminal } from "./terminal.ts";
 
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -59,13 +59,20 @@ export async function start(root: HTMLElement, course: Course, early: () => Earl
     terminal.focus();
   });
 
+  const focused = (): boolean => { const el = document.activeElement; return !!el && el !== document.body && !el.matches(":disabled") && el.getClientRects().length > 0; };
+  // Back to the terminal. On a phone to the title, because the terminal would open the keyboard.
+  function home(): void {
+    terminal.focus();
+    if (!focused()) root.querySelector<HTMLElement>("h1")!.focus({ preventScroll: true });
+  }
   function draw(c: Change | null): void {
-    const n = now(play);
+    const n = now(play), had = focused();
     board.draw(n, c);
-    const lost = files.draw(n), gone = coach.draw();
+    files.draw(n);
+    coach.draw();
     terminal.draw(n); // after the card, which can take some of its room
-    if (gone || lost) terminal.focus();
     undo.disabled = !store.canUndo();
+    if (had && !focused()) home(); // the focused button is gone
     other.target = store.saved() ? "" : "_blank"; // leaving this page would lose the work
   }
 
@@ -124,7 +131,7 @@ export async function start(root: HTMLElement, course: Course, early: () => Earl
   // A press on something of the board. Before the extras are here, it waits for them.
   function touch(el: HTMLElement): void {
     if (extras) extras.touch(el);
-    else store.load().then(() => { if (el.isConnected) extras?.touch(el); }, () => {});
+    else store.load().then(() => { if (el.isConnected) extras?.touch(el); }, () => store.say(OFFLINE));
   }
 
   const acts: Record<string, (el: HTMLElement) => void> = {
@@ -155,16 +162,16 @@ export async function start(root: HTMLElement, course: Course, early: () => Earl
     touch(el);
   });
 
-  const { click, lines } = early(), same = play.step === 0 && !store.rows.length; // same: the visitor saw this step already
+  const { lines, pressed } = early(), same = play.step === 0 && !store.rows.length; // same: the visitor saw this step already
   draw(null);
   root.dataset.ready = "";
   terminal.focus();
   attach = () => {
     extras ??= late && late.createExtras(root, {
       board, asked, now: () => now(play), fill: terminal.fill,
-      run(line) { terminal.focus(); run(line); },
+      run(line) { home(); run(line); },
       act(a) { stop(); return store.act(a); },
-      stop, focus: terminal.focus,
+      stop, focus: home, say: store.say,
       file: files.shown,
     });
     if (late) files.use(late.conflictHTML);
@@ -175,5 +182,5 @@ export async function start(root: HTMLElement, course: Course, early: () => Earl
 
   if (same) for (const line of lines) await terminal.perform(line, true);
   else if (lines.length) terminal.fill(lines.at(-1)!); // it was typed for another step, so the learner decides
-  if (click?.isConnected) click.click(); // gone when the step is another one now, or already done
+  pressed(same)?.click(); // none when the step is another one now, or already done
 }

@@ -65,6 +65,45 @@ test("each button of the other people does what it says, and the board shows it"
   expect(errors).toEqual([]);
 });
 
+test("a remote label lights up the real branch, and says how far it went on", async ({ page }) => {
+  await open(page);
+  await chip(page, "Behind").click();
+  const tip = page.locator(".tt"), label = (name: string) => page.locator(`#laptop .tag[data-name="${name}"]`), real = (place: string) => page.locator(`#${place} .tag[data-name="main"]`);
+  await label("upstream/main").hover();
+  await expect(tip).toContainText("The original has 2 newer commits.");
+  await expect(real("original")).toHaveClass(/twin/);
+  await expect(page.locator(".twin")).toHaveCount(1);
+  await title(page).hover();
+  await expect(page.locator(".twin")).toHaveCount(0);
+  await tabTo(page, "#laptop .ginner button"); // by keyboard too
+  for (let i = 0; i < 12 && !(await label("origin/main").evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press("ArrowRight");
+  await expect(tip).toContainText("Your fork has nothing newer.");
+  await expect(real("fork")).toHaveClass(/twin/);
+  await type(page, "git fetch upstream");
+  await label("upstream/main").hover();
+  await expect(tip).toContainText("The original has nothing newer.");
+});
+
+test("the stash is a chip next to the changed files, and a press on it writes the command that brings it back", async ({ page }) => {
+  const errors = await open(page), stash = page.locator("#laptop .shelf");
+  await expect(stash).toHaveCount(0);
+  await type(page, 'echo "one" >> README.md && git stash');
+  await expect(stash).toHaveText("Stash (1)");
+  await type(page, 'echo "two" >> README.md && git stash');
+  await expect(stash).toHaveText("Stash (2)");
+  await stash.hover();
+  await expect(page.locator(".tt")).toContainText("put aside");
+  for (const left of [1, 0]) {
+    await stash.click();
+    await expect(page.locator("#in")).toHaveValue("git stash pop");
+    await expect(page.locator("#in")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(stash).toHaveText(left ? ["Stash (1)"] : []);
+    if (left) await type(page, "git restore .");
+  }
+  expect(errors).toEqual([]);
+});
+
 test("a button that cannot work now looks so, and says what to do first", async ({ page }) => {
   await open(page);
   for (const [name, why] of [["Change your line", "Change a line and commit it first. Then Jonas can change the same line."], ["Merge", "Open a pull request first."]]) {

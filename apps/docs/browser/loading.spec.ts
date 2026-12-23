@@ -1,16 +1,20 @@
 import { expect, test, type Page } from "@playwright/test";
 import { STEPS, URL, goTo, nth, onStep, open, out, ready, showMe, title, type, won } from "./page.ts";
 
-const APP = /\/app\.[^/]+\.js$/, MORE = /\/more\.[^/]+\.js$/; // the first and the second download
+const APP = /\/start\.[^/]+\.js$/, MORE = /\/more\.[^/]+\.js$/; // the first and the second download
 const FORK = "gh repo fork lumen-dev/lumen";
+const TWO = "/gh-watch/learn/conflicts/"; // the laptop has files from the start
 const cmdlines = (page: Page) => out(page).locator(".cmdline");
 
-// Holds a download back until the test calls the function it gets.
-async function hold(page: Page, what: RegExp): Promise<() => void> {
-  let go = () => {};
+// Holds a download back until the test calls the function it gets. That fails when there was nothing to hold.
+async function hold(page: Page, what: RegExp): Promise<() => Promise<void>> {
+  let go = () => {}, held = 0;
   const wait = new Promise<void>((done) => { go = done; });
-  await page.route(what, async (route) => { await wait; await route.continue(); });
-  return () => go();
+  await page.route(what, async (route) => { held++; await wait; await route.continue(); });
+  return async () => {
+    await expect.poll(() => held, `no download is named ${what}`).toBeGreaterThan(0);
+    go();
+  };
 }
 
 test.describe("before the app is here", () => {
@@ -20,7 +24,7 @@ test.describe("before the app is here", () => {
     await page.click('[data-a="show"]');
     await page.click('[data-a="show"]');
     await expect(out(page)).toContainText("still loading");
-    go();
+    await go();
     await expect(won(page)).toBeVisible();
     await expect(cmdlines(page)).toHaveCount(1);
     await expect(out(page)).not.toContainText("still loading");
@@ -34,7 +38,7 @@ test.describe("before the app is here", () => {
     await type(page, FORK);
     await expect(cmdlines(page)).toHaveCount(2); // they are on the screen at once
     await page.fill("#in", "git clo"); // not sent yet, so it must stay
-    go();
+    await go();
     await expect(won(page)).toBeVisible();
     await expect(cmdlines(page)).toHaveText([/\$ pwd$/, /\$ gh repo fork lumen-dev\/lumen$/]);
     await expect(page.locator("#in")).toHaveValue("git clo");
@@ -45,7 +49,7 @@ test.describe("before the app is here", () => {
     await page.goto(URL);
     await type(page, FORK);
     await page.click('[data-a="show"]');
-    go();
+    await go();
     await expect(won(page)).toBeVisible();
     await page.waitForTimeout(400);
     await expect(cmdlines(page)).toHaveCount(1);
@@ -62,7 +66,7 @@ test.describe("before the app is here", () => {
     await page.click('[data-a="show"]');
     await expect(page.locator("#learn")).not.toHaveAttribute("data-ready");
     await type(page, "git status");
-    go();
+    await go();
     await ready(page);
     await onStep(page, nth("typo"));
     await page.waitForTimeout(400);
@@ -72,12 +76,23 @@ test.describe("before the app is here", () => {
   });
 });
 
+for (const [name, sel, seen] of [["Edit", "#laptop .pen", "dialog.edit[open]"], ["a file", '#laptop .tabs button:has-text("setup.md")', '#laptop .tabs [aria-pressed="true"]:has-text("setup.md")'], ["a place", "#original .who", ".menu"]] as const) {
+  test(`an early press on ${name} counts when the page is ready`, async ({ page }) => {
+    const go = await hold(page, APP);
+    await page.goto(TWO);
+    await page.click(sel);
+    await expect(out(page)).toContainText("still loading");
+    await go();
+    await expect(page.locator(seen)).toBeVisible();
+  });
+}
+
 test("Enter before any script is here keeps what you typed", async ({ page }) => {
   const go = await hold(page, /\.js$/);
   await page.goto(URL, { waitUntil: "commit" });
   await page.fill("#in", FORK);
   await page.press("#in", "Enter");
-  go();
+  await go();
   await ready(page);
   expect(page.url()).not.toContain("?");
   await expect(page.locator("#in")).toHaveValue(FORK);
@@ -90,7 +105,7 @@ test("a wrong command on a slow connection does not hold up the next one", async
   await type(page, FORK);
   await expect(won(page)).toBeVisible();
   await expect(cmdlines(page)).toHaveCount(2);
-  go();
+  await go();
 });
 
 test("a command that waits for the second download says so", async ({ page }) => {
@@ -98,9 +113,17 @@ test("a command that waits for the second download says so", async ({ page }) =>
   await open(page);
   await type(page, "git stauts"); // only the whole list of commands can tell that this is wrong
   await expect(out(page)).toContainText("still loading");
-  go();
+  await go();
   await expect(out(page)).toContainText("status");
   await expect(out(page)).not.toContainText("still loading");
+});
+
+test("a command works in Safari before 17.4, which has no checkVisibility", async ({ page }) => {
+  await page.addInitScript(() => { delete (Element.prototype as Partial<Element>).checkVisibility; });
+  const errors = await open(page);
+  await type(page, FORK);
+  await expect(won(page)).toBeVisible();
+  expect(errors).toEqual([]);
 });
 
 test("a browser that cannot save says so", async ({ page }) => {
@@ -124,7 +147,7 @@ test("a click before the second download opens its menu when that is here", asyn
   const go = await hold(page, MORE), errors = await open(page);
   await page.click('[data-drag="repo:original"]');
   await expect(page.locator(".menu")).toHaveCount(0);
-  go();
+  await go();
   await expect(page.locator(".menu")).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -141,6 +164,21 @@ test("when the second download fails, a note says what to do, and a reload helps
   await page.click('[data-drag="repo:original"]');
   await page.click(".menu button");
   await expect(won(page)).toBeVisible();
+});
+
+test("when the second download fails, Edit and a place say so, and the next press tries again", async ({ page, browserName }) => {
+  await page.route(MORE, (route) => route.abort());
+  await page.goto(TWO);
+  await ready(page);
+  for (const sel of ["#laptop .pen", "#original .who"]) {
+    const notes = out(page).locator(".note", { hasText: "did not load" }), before = await notes.count();
+    await page.click(sel);
+    await expect(notes).toHaveCount(before + 1);
+  }
+  if (browserName !== "chromium") return; // other browsers may remember a failed download until the page is loaded again
+  await page.unroute(MORE);
+  await page.click("#laptop .pen");
+  await expect(page.locator("dialog.edit[open]")).toBeVisible();
 });
 
 test("after a second download that failed, typing the line again works", async ({ page, browserName }) => {
