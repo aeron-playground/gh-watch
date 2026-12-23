@@ -24,13 +24,14 @@ const unless = (kind: string, { ok, say }: Need): Need => ({ ok: (n) => doing(n)
 const NOT_MERGED = need((n) => myPr(n)?.state !== "merged", "Your pull request is merged already. This lesson needs it open.");
 const WORDS = need((n) => has(committed(n, README), MINE.fast, MINE.install), "The two lines you changed in <code>README.md</code> are not in your last commit any more. This lesson needs them.");
 const NPM = need((n) => has(working(n, README), MINE.install), (n) => doing(n) === "rebase" && working(n, README) === JONAS_1
-  ? "This is Jonas's whole file, so your line about npm is gone too. In a rebase, your own side is called <code>--theirs</code>."
+  ? stateOf(n, README).startsWith("U") ? "This is Jonas's whole file, so your line about npm is gone too. In a rebase, your own side is called <code>--theirs</code>."
+    : "This is Jonas's whole file, and <code>git add</code> took it as your answer. <b>Restart this step</b> brings your line about npm back."
   : "Your line about npm is gone from <code>README.md</code>. The next chapter needs it, so only change the line with the conflict.");
 const NO_MERGE = need((n) => doing(n) !== "merge" && !joined(n), "You used a merge. That works too, and it comes in the last chapter. Here we practice a rebase.");
 const stopped = (what: string) => (n: Now): string => `The ${what} is stopped, ` + (tidy(n) ? `and everything is back to how it was. Type <code>git ${what} upstream/main</code> to begin it again.`
   : "but your folder has changes that are not in a commit. Type <code>git reset --hard</code> to throw them away.");
 const REBASING = need((n) => doing(n) === "rebase" || onTop(n), stopped("rebase"));
-const KEPT = need((n) => doing(n) === "rebase" || own(n).length > 0, "Your own commit is gone from this branch. <code>--skip</code> or a reset does that. <b>Restart this step</b> brings it back.");
+const KEPT = need((n) => doing(n) === "rebase" || own(n).length > 0, "Your own commit is gone from this branch. That happens after <code>--skip</code>, after a reset, or when nothing of your change is left. <b>Restart this step</b> brings it back.");
 const NOT_SAVED = need((n) => !marked(committed(n, README)), "The marker lines are saved in a commit now. Git does not check that. Press <b>Restart this step</b> to try again.");
 const HERE = need((n) => working(n, README) !== undefined, "<code>README.md</code> is gone from your folder. Press <b>Restart this step</b> to get it back.");
 const WHOLE = need((n) => !marked(working(n, README)) || conflictBlocks(working(n, README)!).length > 0, "A marker line is still in <code>README.md</code>, without the others. Press <b>Edit</b> and take it out.");
@@ -103,7 +104,8 @@ export const CONFLICTS: Lesson = {
       goal: (n) => doing(n) === "rebase" || onTop(n),
       after: (n) => (doing(n) === "rebase"
         ? "This is a <b>conflict</b>. It is a question, not an error. You and Jonas both changed line 3, and git asks which words you want. Nothing is lost."
-        : "The rebase is finished already. So the next steps are done too."),
+        : onTop(n) && own(n).length ? "The rebase is finished already. So the next steps are done too."
+          : "You left the rebase, so your commit is not on top yet. You can always do that. Next takes you back into the conflict."),
     },
     {
       id: "where", chapter: 1, title: "Ask git where you are",
@@ -112,8 +114,8 @@ export const CONFLICTS: Lesson = {
       parts: [["git", "the tool that keeps the history"], ["status", "show where I am and which files need me"]],
       needs: IN_REBASE, goal: (n) => didRun(n, /^git status\b/) || doing(n) !== "rebase",
       after: (n) => (didRun(n, /^git status .*-(s|-short)/)
-        ? "The <code>UU</code> in front of <code>README.md</code> means that both sides changed it. This is the short form. <code>git status</code> alone also names the command to go on, and the one to go back."
-        : "Read it slowly, it says everything. <b>both modified</b> is the file with the question. It also names the command to go on, and the one to go back."),
+        ? "<code>UU</code> in front of a file means that both sides changed it, and git waits for your answer. This is the short form. <code>git status</code> alone also names the command to go on, and the one to go back."
+        : "Read it slowly, it says everything. <b>both modified</b> marks a file with a question. It also names the command to go on, and the one to go back."),
     },
     {
       id: "choose", chapter: 2, title: "Choose the words",

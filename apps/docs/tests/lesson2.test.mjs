@@ -54,8 +54,9 @@ test("the short status is explained in its own letters", () => {
   for (const line of ["git status -s", "git status --short", "git status -sb"]) {
     const p = play(CONFLICTS, nth("where"));
     put(p, line);
-    assert.match(afterText(p), /<code>UU<\/code> in front of <code>README\.md<\/code> means that both sides changed it/, line);
+    assert.match(afterText(p), /<code>UU<\/code> in front of a file means that both sides changed it, and git waits for your answer/, line);
     assert.doesNotMatch(afterText(p), /both modified/, line);
+    assert.doesNotMatch(afterText(p), /README/, "true also when the question is answered already");
   }
   const p = play(CONFLICTS, nth("where"));
   put(p, "git status");
@@ -113,6 +114,32 @@ test("--ours in the rebase takes Jonas's whole file: the card says so, and names
     if (back) put(p, back); else { restart(p); showMe(p); }
     assert.deepEqual([p.won !== null, offPath(p)], [true, null]);
     onward(p, String(back));
+  }
+});
+
+test("after git add only Restart brings the npm line back, and the card says so", () => {
+  const p = play(CONFLICTS, nth("choose"));
+  for (const line of ["git checkout --ours README.md", "git add README.md"]) put(p, line);
+  assert.match(offPath(p), /git add<\/code> took it as your answer\. <b>Restart this step<\/b>/);
+  assert.doesNotMatch(offPath(p), /--theirs/, "that does nothing any more");
+  put(p, "git rebase --continue");
+  assert.match(offPath(p), /nothing of your change is left/);
+  restart(p);
+  showMe(p);
+  onward(p, "after Restart");
+});
+
+test("leaving the rebase right after it stopped is not called finished", () => {
+  for (const line of ["git rebase --abort", "git rebase --quit", "git rebase --skip"]) {
+    const p = play(CONFLICTS, nth("rebase"));
+    showMe(p);
+    assert.match(afterText(p), /This is a <b>conflict<\/b>/);
+    put(p, line);
+    assert.doesNotMatch(afterText(p), /finished/, line);
+    assert.match(afterText(p), /You left the rebase/, line);
+    assert.equal(next(p), "put-back", line);
+    showMe(p);
+    onward(p, line);
   }
 });
 
