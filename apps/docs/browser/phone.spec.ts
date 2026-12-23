@@ -528,6 +528,18 @@ test("on a phone on its side, a short answer and the way out of a stopped merge 
   expect((await box(page, "#in")).width).toBeGreaterThan(120);
 });
 
+for (const size of [[844, 390], [667, 331], [568, 320]] as const) test(`on its side at ${size.join("x")}, a stopped rebase leaves room to type, also with a wide font`, async ({ page }) => {
+  const two = walker(CONFLICTS);
+  await small(page, size);
+  await two.open(page);
+  await page.addStyleTag({ content: ".term * { letter-spacing: 0.4px; }" });
+  await two.goTo(page, "continue");
+  expect(await isTall(page)).toBe(false);
+  expect((await box(page, "#in")).width).toBeGreaterThan(80);
+  expect(await inside(page, "#in")).toBe(true);
+  expect(await inside(page, '.banner [data-run="git rebase --abort"]')).toBe(true);
+});
+
 for (const size of [[390, 664], [766, 374]] as const) test(`a button with the focus is never behind the docked words at ${size.join("x")}`, async ({ page, browserName }) => {
   test.skip(browserName === "webkit", "Tab skips buttons in Safari");
   await small(page, size);

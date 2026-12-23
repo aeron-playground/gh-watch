@@ -44,7 +44,9 @@
   :root, :root:has(.banner:not([hidden])) { --low: 56px; }
   .term:not(.tall) { flex-direction: row-reverse; }
   .term:not(.tall) :is(.log, .banner p, .th span) { display: none; }
-  .term:not(.tall) .banner { align-self: center; flex: none; margin: 0 8px; padding: 6px; }
+  .term:not(.tall) .banner { align-self: center; flex: none; margin: 0 2px; padding: 6px; }
+  .term:not(.tall):has(.banner:not([hidden])) :is(.line label, .th :not(.grow)) { display: none; } /* else the input has no room */
+  .term:not(.tall):has(.banner:not([hidden])) .line { padding-inline: 14px 2px; }
   .away .news { display: flex; align-items: flex-start; gap: 14px; }
   .away .news .won { flex: 1; margin-bottom: 30px; }
   .away .news .row { top: 0; bottom: auto; flex-direction: column; align-items: flex-start; max-width: 40%; }
