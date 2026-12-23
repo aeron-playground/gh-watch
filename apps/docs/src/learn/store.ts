@@ -108,7 +108,7 @@ export async function createStore(lesson: Lesson, disk: Disk | null, more: () =>
     throw e;
   }));
 
-  const old = readAll(disk)[lesson.id] as Saved | undefined;
+  const own = disk, old = readAll(disk)[lesson.id] as Saved | undefined;
   const oldStep = isObject(old) && Number.isInteger(old.step) && lesson.steps[old.step] ? old.step : -1;
   const same = oldStep >= 0 && old!.version === lesson.version && old!.engine === ENGINE_VERSION;
   let p = same ? revive(lesson, old!) : null;
@@ -301,6 +301,7 @@ export async function createStore(lesson: Lesson, disk: Disk | null, more: () =>
       land(play(lesson, step), from, `Chapter ${i + 1}: ${lesson.chapters[i]}. The steps before it are done for you. Undo takes you back.`);
     },
     startOver() {
+      disk = own; // the old progress is given up now
       Object.assign(state, play(lesson));
       fresh();
       rows = [];

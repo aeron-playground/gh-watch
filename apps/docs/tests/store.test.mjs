@@ -125,6 +125,19 @@ test("old progress that cannot be played again offline is kept, not lost", async
   assert.match(out[2], /step 15/);
 });
 
+test("Start over gives up old progress for good, also when it was only kept for later", async () => {
+  const st = memory(), a = await createStore(FIRST, st, more);
+  await upTo(a, "rebase");
+  put(st, (l) => { l.version = 0; });
+  const saved = fresh(`
+    let data = process.argv[1];
+    const st = { getItem: () => data, setItem: (k, v) => { data = v; } }, s = await createStore(FIRST, st, offline);
+    s.startOver();
+    await s.run("gh repo fork lumen-dev/lumen");
+    console.log(data);`, st.getItem(KEY));
+  assert.deepEqual([saved.lessons[FIRST.id].step, saved.lessons[FIRST.id].version, saved.lessons[FIRST.id].won !== null], [0, FIRST.version, true]);
+});
+
 const JUNK = ["{", "null", "[]", '"x"', "{}", '{"v":2}', '{"v":1}', '{"v":1,"lessons":null}', `{"v":1,"lessons":{"${FIRST.id}":7}}`, `{"v":1,"lessons":{"${FIRST.id}":{"version":1,"engine":2,"step":3}}}`];
 for (const junk of JUNK) {
   test(`junk in storage starts fresh: ${junk}`, async () => {
