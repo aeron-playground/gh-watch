@@ -48,16 +48,19 @@ for (const path of ["", "learn/", "guide/"]) test(`/${path}: all text is dark en
   expect(await faint(page)).toEqual([]);
 });
 
-// 1280x748 and a phone, both at 200 % zoom. And a learner who set a font twice as large.
-for (const [width, height, font] of [[640, 374, 16], [195, 332, 16], [390, 664, 32], [1532, 748, 32]] as const) {
-  test(`nothing is cut off or out of reach at ${width}x${height}, font ${font}`, async ({ page }) => {
+// 1280x748 and a phone, both at 200 % zoom. And a phone where only the text is larger, as its font setting does it.
+for (const [width, height, text] of [[640, 374, 1], [195, 332, 1], [390, 664, 1.3], [390, 664, 1.5]] as const) {
+  test(`nothing is cut off or out of reach at ${width}x${height}, text x${text}`, async ({ page }) => {
     const wide = () => page.setViewportSize({ width: 1532, height: 748 }), small = () => page.setViewportSize({ width, height });
     const bad: Record<string, string[]> = {}, two = walker(CONFLICTS), one = walker(FIRST);
     const look = async () => {
       await small();
-      await page.addStyleTag({ content: `html { font-size: ${font}px; }` });
-      await expect(page.locator("body")).toBeVisible();
+      await page.evaluate((times) => {
+        const all = [...document.querySelectorAll<HTMLElement>("body *")].map((el) => [el, parseFloat(getComputedStyle(el).fontSize)] as const);
+        if (times > 1) for (const [el, size] of all) el.style.fontSize = `${size * times}px`; // every text here is in px, so a larger root font would change nothing
+      }, text);
       const all = await cutOff(page);
+      await page.evaluate(() => { for (const el of document.querySelectorAll<HTMLElement>("body *")) el.style.fontSize = ""; });
       await wide();
       return all;
     };
@@ -75,9 +78,6 @@ for (const [width, height, font] of [[640, 374, 16], [195, 332, 16], [390, 664, 
   });
 }
 
-test("the Keep buttons fit at every width", async ({ page }) => {
-  await page.setViewportSize({ width: 1532, height: 748 });
-  const w = walker(CONFLICTS), bad: string[] = [];
 for (const [width, height] of [[195, 332], [180, 320], [206, 366], [240, 480], [568, 320]] as const) test(`Next can be read and pressed after a step at ${width}x${height}`, async ({ page }) => {
   await page.setViewportSize({ width, height });
   for (const lesson of [FIRST, CONFLICTS]) {

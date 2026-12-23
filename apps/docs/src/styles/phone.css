@@ -6,7 +6,7 @@
   html { height: auto; scroll-padding: calc(var(--bar) + 8px) 0 calc(var(--low) + var(--news, 0px) + 8px); }
   body { height: auto; min-height: 0; padding-bottom: calc(var(--low) + var(--news, 0px)); overflow-x: hidden; }
 
-  header { position: sticky; z-index: 10; top: 0; display: flex; justify-content: space-between; gap: 6px; height: var(--bar); padding: 0 12px; background: var(--bg); }
+  header { position: sticky; z-index: 10; top: 0; display: flex; justify-content: space-between; gap: 6px; height: var(--bar); padding: 0 12px; overflow-x: auto; background: var(--bg); scrollbar-width: none; } /* with very large text it scrolls */
   .crumb::before { content: "\2039  " / ""; }
   .long { display: none; }
   .brief { display: inline; }
