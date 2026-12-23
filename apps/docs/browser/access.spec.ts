@@ -281,8 +281,8 @@ test("arrow keys stay in the graph you are in, and the graph scrolls with them",
   await page.locator('#laptop .ginner button[tabindex="0"]').focus();
   for (const [key, side] of [["Home", "left"], ["End", "right"], ["ArrowLeft", ""], ["ArrowLeft", ""], ["ArrowLeft", ""]]) {
     await page.keyboard.press(key);
-    const at = await page.evaluate(() => { const el = document.activeElement!, r = el.getBoundingClientRect(), p = el.closest(".gscroll")?.getBoundingClientRect(); return p && { lane: el.closest(".lane")!.id, left: r.left - p.left, right: p.right - r.right }; });
-    expect(at?.lane, key).toBe("laptop");
-    expect(Math.min(at!.left, at!.right), `${key} ${side}`).toBeGreaterThanOrEqual(-1);
+    const at = () => page.evaluate(() => { const el = document.activeElement!, r = el.getBoundingClientRect(), p = el.closest(".gscroll")?.getBoundingClientRect(); return p && { lane: el.closest(".lane")!.id, room: Math.min(r.left - p.left, p.right - r.right) }; });
+    expect((await at())?.lane, key).toBe("laptop");
+    await expect.poll(async () => (await at())?.room, { message: `${key} ${side}` }).toBeGreaterThanOrEqual(-1); // a browser may scroll a moment after the focus
   }
 });
