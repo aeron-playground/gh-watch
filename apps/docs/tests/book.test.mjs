@@ -98,6 +98,13 @@ test("every git command that the book uses is in the table of commands", () => {
 });
 
 const NEW = /does not have (\\"git [\w-]+\\"|interactive rebase) yet|is not a git command/; // what the simulator says about a command it does not know
+test("the simulator never says that a command of the book does not exist", () => {
+  const names = new Set([...source("commands").matchAll(/^\| \[`git ([a-z][a-z-]+)/gm)].map((m) => m[1]));
+  assert.ok(names.size > 30, `only ${names.size} commands found`);
+  const unknown = [...names].filter((n) => exec(createWorld(STARTS.cloned), `git ${n}`).err === "git.unknown-command");
+  assert.deepEqual(unknown, ["lfs"]); // an extra program: without it, real git says the same
+});
+
 test("a page leads to the playground only when the simulator knows one of its commands", () => {
   const commands = [...source("commands").matchAll(/^\| \[`(.+?)`\]\(\.\.\/([\w-]+)\/.*?\)/gm)].map(([, line, slug]) => ({ slug, known: !NEW.test(JSON.stringify(exec(createWorld(STARTS.cloned), line).lines.map((l) => l.spans.map((s) => s.text).join("")))) }));
   const leads = PAGES.filter((p) => /<aside class="practise(?:(?!<\/aside>)[\s\S])*learn\/playground\/[?"]/.test(built(p.slug))).map((p) => p.slug), pages = new Set(commands.map((c) => c.slug));

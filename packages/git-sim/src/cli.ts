@@ -362,11 +362,12 @@ export type Handler = (ctx: Ctx, argv: string[]) => number | void;
 // Git commands that may run outside the project.
 export const TOP_GIT: Record<string, TopHandler> = { clone };
 
-// Real git commands that the simulator does not have yet.
-const NOT_YET = new Set(["tag", "rm", "mv", "init", "bisect", "blame", "config", "clean", "worktree", "submodule", "grep", "describe", "gc",
-  "apply", "am", "format-patch", "notes", "shortlog", "rev-parse", "ls-files", "cat-file", "help", "version",
-  "stage", "difftool", "mergetool", "refs", "show-branch", "range-diff", "sparse-checkout", "archive", "bundle", "fsck", "prune", "maintenance",
-  "whatchanged", "ls-tree", "show-ref", "rerere", "cherry", "gui", "svn"]);
+// Real git commands that the simulator does not have yet. One text is smaller than a list.
+const NOT_YET = new Set((
+  "tag rm mv init bisect blame config clean worktree submodule grep describe gc apply am format-patch notes shortlog " +
+  "rev-parse ls-files cat-file help version stage difftool mergetool refs show-branch range-diff sparse-checkout archive bundle " +
+  "fsck prune maintenance whatchanged ls-tree show-ref rerere cherry gui svn check-ignore hash-object"
+).split(" "));
 
 // Steps to turn a into b: add, drop or change a letter, or swap two neighbours.
 function distance(a: string, b: string): number {
