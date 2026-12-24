@@ -8,7 +8,10 @@ const { draw: { boss, day, groups, crowd }, to } = Astro.props;
 <div class="people">
   <div class="few">
     <a class="boss" {...to(boss.part)}><b>{boss.name}</b><span>{boss.sub}</span></a>
-    <a class="day" {...to(day.part)}>{day.pieces.map(([name, share]) => <span style={`flex: ${share}`}><b>{share}%</b> <small>{name}</small></span>)}</a>
+    <div class="group">
+      <p>{day.name}</p>
+      <a class="day" {...to(day.part)}>{day.pieces.map(([name, share]) => <span style={`--share: ${share}`}><b>{share}%</b><small>{name}</small></span>)}</a>
+    </div>
     {groups.map((g) => (
       <div class="group">
         <p>{g.name}</p>
@@ -18,42 +21,48 @@ const { draw: { boss, day, groups, crowd }, to } = Astro.props;
   </div>
   <div class="crowd">
     <p>{crowd.name}</p>
-    {crowd.kinds.map((k) => <a class:list={{ fresh: k.fresh }} {...to(k.part)}><b>{k.name}</b><span aria-hidden="true">{Array.from({ length: k.count }, () => <i></i>)}</span></a>)}
+    {crowd.kinds.map((k) => <a class:list={{ fresh: k.fresh }} {...to(k.part)}><b>{k.name}</b>{k.count > 0 && <span aria-hidden="true">{Array.from({ length: k.count }, () => <i></i>)}</span>}</a>)}
   </div>
 </div>
 
 <style>
-  .people { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 12px 32px; }
-  .few, .group, .crowd { display: grid; align-content: start; gap: 6px; }
-  .few { gap: 10px; }
+  .people { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: 12px 28px; height: 100%; max-height: 470px; margin-block: auto; }
+  .few, .crowd { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+  .group { display: grid; gap: 4px; }
   a { border: 2px solid var(--line); text-decoration: none; }
-  p { color: var(--dim); font-size: 13px; }
+  p { color: var(--dim); font-size: 13px; line-height: 1.4; }
   b { color: var(--hi); }
   small { font-size: 12.5px; }
 
-  .boss { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; padding: 9px 14px; }
+  .boss { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; padding: 8px 14px; }
   .boss b { font-size: 19px; }
   .day { display: flex; gap: 2px; border: 0; }
-  .day span { min-width: 0; padding: 5px 10px; border: 2px solid var(--line); line-height: 1.35; white-space: nowrap; }
-  .group div { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; }
-  .group a { display: grid; align-content: center; padding: 4px 10px; line-height: 1.35; }
+  .day span { display: grid; flex: var(--share) 1 0; grid-template-columns: minmax(0, 1fr); min-width: 0; line-height: 1.5; }
+  .day b { padding: 0 8px; border: 2px solid var(--line); font-size: 13px; }
+  .day small { white-space: nowrap; }
+  .day span:last-child small { justify-self: end; }
+  .group div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .group div a { display: grid; align-content: center; padding: 3px 9px; line-height: 1.4; }
+  .group b { font-size: 13px; }
 
-  .crowd a { display: grid; gap: 8px; padding: 9px 12px 12px; }
+  .crowd a { display: grid; gap: 8px; padding: 7px 12px 9px; }
+  .crowd a:last-child { padding-block: 5px; }
   .crowd span { display: flex; flex-wrap: wrap; gap: 5px; }
   .crowd i { width: 15px; height: 15px; border: 2px solid var(--them); }
   .crowd .fresh i { border-color: var(--ora); background: var(--ora); }
 
-  a:hover { border-color: var(--ac); }
-  .day:hover span { border-color: var(--ac); }
+  a:hover, .day:hover b { border-color: var(--ac); }
   a[aria-current] { border-color: var(--ac); background: var(--up); }
   a[aria-current] :is(b, small, span) { color: var(--hi); }
-  .day[aria-current] span { border-color: var(--ac); }
+  .day[aria-current] { background: none; }
+  .day[aria-current] b { border-color: var(--ac); background: var(--ac); color: var(--bg); }
 
-  @media (max-width: 1000px) { .people { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 1000px) { .people { grid-template-columns: minmax(0, 1fr); height: auto; max-height: none; } }
   @media (max-width: 760px) {
     .group div { grid-template-columns: 1fr 1fr; }
-    .group a { overflow-wrap: anywhere; }
     .day { flex-direction: column; }
+    .day span { grid-template-columns: 52px 1fr; gap: 10px; }
+    .day span:last-child small { justify-self: start; }
     .crowd i { width: 13px; height: 13px; }
   }
 </style>

@@ -6,6 +6,7 @@ const next = one<HTMLAnchorElement>(".next"), back = one<HTMLAnchorElement>(".ba
 const other = { href: next.dataset.href!, text: next.dataset.text! }; // after the last part comes the other page
 const picOf = (stop: HTMLElement) => stop.closest<HTMLElement>(".pic")!;
 const find = (id: string) => stops.findIndex((s) => s.id === id || picOf(s).id === id);
+const phone = matchMedia("(max-width: 760px)"), calm = matchMedia("(prefers-reduced-motion: reduce)");
 let now = Math.max(0, find(location.hash.slice(1)));
 
 const hide = (el: HTMLElement, away: boolean) => (away ? el.setAttribute("hidden", "until-found") : el.removeAttribute("hidden"));
@@ -33,7 +34,8 @@ function go(i: number) {
   // The browser's Back button goes from picture to picture, not from part to part.
   history[turned ? "pushState" : "replaceState"](null, "", "#" + stops[now].id);
   said.textContent = (turned ? picOf(stops[now]).querySelector("h2")!.textContent + " " : "") + words.innerText;
-  if (turned && frame.getBoundingClientRect().top < 0) frame.scrollIntoView({ block: "start" });
+  // On a phone the words stand below the picture, so they may be off the screen.
+  if (turned ? frame.getBoundingClientRect().top < 0 : phone.matches) (turned ? frame : stops[now]).scrollIntoView({ block: turned ? "start" : "nearest", behavior: calm.matches || turned ? "auto" : "smooth" });
 }
 
 main.addEventListener("click", (e) => {

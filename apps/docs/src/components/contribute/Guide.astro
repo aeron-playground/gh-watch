@@ -84,6 +84,7 @@ const linkTo = (p: Picture) => (part: string) => ({ href: `#${p.id}-${part}`, "a
   .pics { display: grid; flex: 1; min-height: 0; }
   .pic { display: grid; grid-area: 1 / 1; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); min-width: 0; }
   .pic[hidden], .tell[hidden] { position: absolute; }
+  .pic, .tell { scroll-margin-top: 100svh; } /* a link to a part must not move the page: it is all on one screen */
   header { padding: 14px 24px 0; }
   h2 { font-size: 23px; }
   header p { color: var(--dim); }
@@ -109,11 +110,11 @@ const linkTo = (p: Picture) => (part: string) => ({ href: `#${p.id}-${part}`, "a
   .run button { flex: none; min-width: 76px; background: var(--up); color: var(--hi); font-size: 13px; }
   .run button:hover { background: var(--ac); color: var(--bg); }
 
-  .step { display: grid; grid-template-columns: 120px 1fr auto; align-items: stretch; min-height: 48px; border-top: 2px solid var(--line); }
+  .step { position: sticky; z-index: 3; bottom: 0; display: grid; grid-template-columns: 120px 1fr auto; align-items: stretch; min-height: 48px; border-top: 2px solid var(--line); background: var(--bg); }
   .step > * { display: flex; align-items: center; }
   .step a { gap: 12px; min-height: 100%; padding: 0 24px; text-decoration: none; }
   .back { display: flex; align-items: center; }
-  .back[hidden] { display: none; }
+  .step .back[hidden] { display: none; }
   .back:hover { background: var(--up); color: var(--hi); }
   .count { justify-content: center; color: var(--dim); }
   .next { background: var(--ac); color: var(--bg); font-weight: 700; }
@@ -128,6 +129,7 @@ const linkTo = (p: Picture) => (part: string) => ({ href: `#${p.id}-${part}`, "a
     .side li span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .side li + li::before { display: none; }
     .side b { width: auto; height: 34px; font-size: 14px; }
+    .go span { display: none; }
     .show { flex: 1; }
   }
   @media (max-width: 760px) {
@@ -135,9 +137,10 @@ const linkTo = (p: Picture) => (part: string) => ({ href: `#${p.id}-${part}`, "a
     .tell { grid-template-columns: minmax(0, 1fr); }
     .tells { min-height: 0; padding: 12px 14px 14px; }
     .words p { font-size: 14.5px; line-height: 1.5; }
+    .pic, .tell { scroll-margin-block: var(--bar) 56px; }
     .step { grid-template-columns: auto 1fr; }
     .step a { padding: 0 14px; }
-    .count { display: none; }
+    .step .count { display: none; }
     .next { justify-content: space-between; }
   }
 

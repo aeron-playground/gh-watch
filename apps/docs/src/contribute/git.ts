@@ -18,7 +18,7 @@ export const GIT: Picture[] = [
         { part: "master", name: "master", sub: "accepted", legs: [{ from: 11, to: 26 }], marks: [{ at: 11 }] },
         { part: "next", name: "next", sub: "a week of testing", legs: [{ from: 4, to: 11 }], marks: [{ at: 4 }] },
         { part: "seen", name: "seen", sub: "tried, not accepted", legs: [{ from: 0, to: 4 }], marks: [{ at: 0 }, { at: 1 }] },
-        { part: "list", name: "Mailing list", sub: "people read it", legs: [{ from: 0, to: 0 }, { from: 0, to: 1 }], marks: [{ at: 0 }, { at: 1, text: "version 1, and a day later version 2" }] },
+        { part: "list", name: "Mailing list", sub: "people read it", legs: [{ from: 0, to: 0 }, { from: 0, to: 1 }], marks: [{ at: 0 }, { at: 1, text: "version 1, a day later version 2" }] },
         { part: "laptop", name: "Your laptop", sub: "you commit", legs: [{ from: 0, to: 0 }], marks: [{ at: 0 }] },
       ],
     },
@@ -111,13 +111,13 @@ export const GIT: Picture[] = [
     draw: {
       kind: "people",
       boss: { part: "junio", name: "Junio C Hamano", sub: "the maintainer, on GitHub: gitster" },
-      day: { part: "day", pieces: [["talking on the list", 45], ["putting changes together", 50], ["own code", 5]] },
+      day: { part: "day", name: "Where the hours for Git go", pieces: [["talking on the list", 45], ["putting changes together", 50], ["own code", 5]] },
       groups: [
         { name: "They look after one part", boxes: [
           { part: "keepers", name: "Johannes Sixt", sub: "gitk, git gui" },
           { part: "keepers", name: "Jiang Xin", sub: "translations" },
-          { part: "keepers", name: "Jean-Noël Avila", sub: "manual in other languages" },
-          { part: "keepers", name: "Johannes Schindelin", sub: "GitGitGadget, Windows" },
+          { part: "keepers", name: "Jean-Noël Avila", sub: "translated manual" },
+          { part: "keepers", name: "Johannes Schindelin", sub: "Git for Windows" },
         ] },
         { name: "They know an area very well", boxes: [
           { part: "reviewers", name: "Patrick Steinhardt", sub: "refs, storage" },
@@ -130,14 +130,14 @@ export const GIT: Picture[] = [
           { part: "reviewers", name: "brian m. carlson", sub: "hashes, Rust, docs" },
         ] },
       ],
-      crowd: { name: "161 people made Git 2.98", kinds: [{ part: "new", name: "83 were there for the first time", count: 83, fresh: true }, { part: "old", name: "78 came back", count: 78 }] },
+      crowd: { name: "161 people made Git 2.98", kinds: [{ part: "new", name: "83 were there for the first time", count: 83, fresh: true }, { part: "old", name: "78 came back", count: 78 }, { part: "conduct", name: "When somebody is rude", count: 0 }] },
     },
     parts: [
       { id: "junio", name: "Junio C Hamano", text: "Only Junio puts changes into Git. Linus Torvalds wrote the first version in April 2005 and gave the job to Junio in July 2005. Never write to Junio alone: always send your mail to the list too.",
         links: [["Junio on GitHub", HUB + "gitster"], ["Linus: Meet the new maintainer", LORE + "Pine.LNX.4.58.0507262004320.3227@g5.osdl.org/"], ["Junio's note for everybody", NOTE]] },
       { id: "day", name: "A maintainer's day", text: "Of the hours for Git, 45% are talking on the list and 50% putting changes of other people together. Only 5% are own code. So a change that is easy to read is a real help.",
         links: [["How Junio works", FILE + "Documentation/howto/maintain-git.adoc"]] },
-      { id: "keepers", name: "One part each", text: "Four parts have a person of their own. The manual in other languages and Git for Windows are projects of their own, with issues and pull requests on GitHub.",
+      { id: "keepers", name: "One part each", text: "These four have a repo of their own and take changes there. Johannes Schindelin also made GitGitGadget. Git for Windows and the translated manual work with pull requests on GitHub.",
         links: [["Johannes Sixt", HUB + "j6t"], ["Jiang Xin", HUB + "jiangxin"], ["Jean-Noël Avila", HUB + "jnavila"], ["Johannes Schindelin", HUB + "dscho"]] },
       { id: "reviewers", name: "The people who know", text: "They have no title, but when they say yes, it counts. This command finds the people who know the lines that you changed. Send them a copy of your mail.",
         run: ["perl contrib/contacts/git-contacts origin/master.."], links: [["pks-t", HUB + "pks-t"], ["peff", HUB + "peff"], ["newren", HUB + "newren"], ["ttaylorr", HUB + "ttaylorr"], ["phillipwood", HUB + "phillipwood"], ["KarthikNayak", HUB + "KarthikNayak"], ["derrickstolee", HUB + "derrickstolee"], ["bk2204", HUB + "bk2204"]] },
@@ -227,22 +227,22 @@ export const GIT: Picture[] = [
   },
   {
     id: "laptop", menu: "On your laptop", ask: "How do I build and test Git?",
-    hint: "Six commands, with what they really print.",
+    hint: "Six commands, and what you see after each one.",
     draw: {
       kind: "shell", lines: [
-        { part: "clone", cmd: "git clone https://github.com/git/git && cd git" },
-        { part: "branch", cmd: "git switch -c my-fix origin/master", out: "branch 'my-fix' set up to track 'origin/master'." },
-        { part: "build", cmd: "make DEVELOPER=1 -j4", out: "    LINK git" },
+        { part: "clone", cmd: "git clone https://github.com/git/git && cd git", out: "Cloning into 'git'..." },
+        { part: "branch", cmd: "git switch -c my-fix origin/master", out: "Switched to a new branch 'my-fix'" },
+        { part: "build", cmd: "make DEVELOPER=1 -j4 && ./git --version", out: "git version 2.98.0" },
         { part: "test", cmd: "(cd t && ./t6300-for-each-ref.sh)", out: "# passed all 430 test(s)" },
         { part: "commit", cmd: "git commit -s", out: "Signed-off-by: Your Name <you@example.com>" },
-        { part: "push", cmd: "git push my-fork my-fix", out: "GitHub now runs all tests on Linux, macOS and Windows" },
+        { part: "push", cmd: "git push my-fork my-fix", out: " * [new branch]      my-fix -> my-fix" },
       ],
     },
     parts: [
       { id: "clone", name: "Get the code", text: "About 300 MB, with the whole history since April 2005. Git is written in C, with some shell and a little Rust.", run: ["git clone https://github.com/git/git && cd git"] },
       { id: "branch", name: "Make a branch", text: "Start from `master`. For a bug in the last release start from `origin/maint`. Never start from `next` or `seen`, because these two are built again and again.", run: ["git switch -c my-fix origin/master"] },
       { id: "build", name: "Build it", text: "The new Git is the file `./git`. Your normal Git stays as it is. `DEVELOPER=1` shows all warnings. No Rust installed? Add `NO_RUST=1`. A warning stops you on a very new system? Add `DEVOPTS=no-error`.",
-        run: ["make DEVELOPER=1 -j4", "./git --version"] },
+        run: ["make DEVELOPER=1 -j4 && ./git --version"] },
       { id: "test", name: "Test it", text: "`t/` has one file for each topic. This one took 7 seconds. Write your test first and see it fail. Then repair the code and see it pass. `make test` runs all files, and that takes a while.",
         run: ["cd t && ./t6300-for-each-ref.sh"], links: [["How to write a test", FILE + "t/README"]] },
       { id: "commit", name: "Commit it", text: "`-s` adds the line `Signed-off-by` with your name. It says: I am allowed to give this code away. A nickname is fine when people know you by it.", run: ["git commit -s"],
@@ -252,7 +252,7 @@ export const GIT: Picture[] = [
   },
   {
     id: "mail", menu: "The mail, line by line", ask: "What does a good patch look like?",
-    hint: "The mail of our real change, a little shorter. The names of the parts stand on the right.",
+    hint: "The mail of our real change, a little shorter. Each part of it has a name and a job.",
     draw: {
       kind: "mail", lines: [
         { part: "tag", text: "Subject: [PATCH v2]" },
@@ -306,11 +306,11 @@ export const GIT: Picture[] = [
         { part: "first", who: "You", when: "Nov 25, 08:38", text: "[PATCH] remote-curl: honor --no-thin when pushing", mine: true },
         { part: "wish", who: "Junio", when: "Nov 25, 17:57", text: "\"Sounds like a clean fix.\" Then a wish: the reason stands below the three dashes, but it should be in the commit message." },
         { part: "second", who: "You", when: "Nov 26, 09:19", text: "[PATCH v2] remote-curl: honor --no-thin when pushing", mine: true },
-        { part: "yes", who: "Junio", when: "Nov 26, 17:52", text: "\"Will replace. Let me mark the topic as ready for 'next' unless somebody objects\"" },
+        { part: "yes", who: "Junio", when: "Nov 26, 17:52", text: "\"Will replace. Let me mark the topic as ready for 'next' unless somebody objects […]\"" },
       ],
     },
     parts: [
-      { id: "first", name: "Version 1", text: "One mail with one commit. The sender wrote why it matters: a push took much too long at work. But this stood below the three dashes, so it would never have reached the history.", links: [["Read the mail", V1]] },
+      { id: "first", name: "Version 1", text: "One mail with one commit. The sender wrote why it matters: at work, such a push first fetched a lot of data that nobody needed. But this stood below the three dashes, so it would never have reached the history.", links: [["Read the mail", V1]] },
       { id: "wish", name: "The first answer", text: "First a kind word, then one wish. Junio even wrote the missing sentence. A wish like this is not a no. It means that somebody read your change carefully.", links: [["Read the mail", ANSWER]] },
       { id: "second", name: "Version 2", text: "The code is the same, only the message is new. A `Helped-by` line thanks Junio. Below the three dashes stands what changed, so nobody has to search for it.", links: [["Read the mail", V2]] },
       { id: "yes", name: "This is a yes", text: "Will replace means: version 2 takes the place of version 1 in `seen`. Unless somebody objects means: everybody has some days to say no. Nobody did, and three days later it was in `next`.", links: [["Read the mail", YES]] },

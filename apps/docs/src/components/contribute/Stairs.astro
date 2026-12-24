@@ -38,7 +38,7 @@ const long = (l: Lane) => l.legs.filter((leg) => leg.to - leg.from >= days / 9);
 
   svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
   path { fill: none; stroke: var(--line); stroke-width: 4; vector-effect: non-scaling-stroke; }
-  .mark { position: absolute; top: calc(50% - 9px); width: 18px; height: 18px; margin-left: -9px; border: 4px solid var(--line); background: var(--bg); }
+  .mark { position: absolute; z-index: 1; top: calc(50% - 9px); width: 18px; height: 18px; margin-left: -9px; border: 4px solid var(--line); background: var(--bg); }
   .mark small { position: absolute; top: -5px; left: 20px; color: var(--fg); font-style: normal; white-space: nowrap; }
   .mark.last small { right: 20px; left: auto; }
   .days { position: absolute; top: calc(50% - 23px); transform: translateX(-50%); white-space: nowrap; }
@@ -51,5 +51,14 @@ const long = (l: Lane) => l.legs.filter((leg) => leg.to - leg.from >= days / 9);
   .dates .track { grid-column: 2; }
   .dates small { position: absolute; transform: translateX(-50%); white-space: nowrap; }
 
+  /* On a phone the name stands above its line. */
+  @media (max-width: 760px) {
+    .stairs { --lane: 58px; }
+    .lane, .dates { grid-template: auto 1fr / minmax(0, 1fr); }
+    .who { display: flex; align-items: baseline; gap: 10px; padding: 3px 0 0 8px; line-height: 1.35; }
+    .track { margin: 0 14px; }
+    .dates .track { grid-column: 1; }
+    .dates small { font-size: 11.5px; }
+  }
   @media (prefers-reduced-motion: no-preference) { path, .mark { transition: stroke 0.25s, background 0.25s, border-color 0.25s; } }
 </style>

@@ -11,12 +11,12 @@ const { draw: { heads, rows }, to } = Astro.props;
 </div>
 
 <style>
-  .pairs { display: grid; gap: 6px; }
+  .pairs { display: grid; grid-auto-rows: minmax(30px, 1fr); grid-template-rows: auto; gap: 5px; height: 100%; max-height: 540px; margin-block: auto; }
   .heads, a { display: grid; grid-template-columns: minmax(150px, 2fr) 44px 5fr; }
   .heads span { color: var(--dim); }
   .heads span + span { grid-column: 3; }
-  a { align-items: stretch; min-height: clamp(33px, 5svh, 52px); text-decoration: none; }
-  b, code { display: flex; align-items: center; min-width: 0; padding: 3px 12px; border: 2px solid var(--line); color: var(--hi); overflow-wrap: anywhere; }
+  a { align-items: stretch; text-decoration: none; }
+  b, code { display: flex; align-items: center; min-width: 0; padding: 2px 12px; border: 2px solid var(--line); color: var(--hi); line-height: 1.4; overflow-wrap: anywhere; }
   b { font-weight: 400; }
   code { background: var(--deep); }
   i { align-self: center; height: 4px; background: var(--line); }
@@ -25,6 +25,7 @@ const { draw: { heads, rows }, to } = Astro.props;
   a[aria-current] b { background: var(--ac); color: var(--bg); font-weight: 700; }
   a[aria-current] i { background: var(--ac); }
   @media (max-width: 760px) {
+    .pairs { height: auto; max-height: none; grid-template-rows: none; grid-auto-rows: auto; gap: 8px; }
     .heads { display: none; }
     a { grid-template-columns: 1fr; }
     b, code { padding: 5px 10px; }

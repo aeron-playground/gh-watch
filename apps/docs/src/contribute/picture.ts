@@ -21,7 +21,7 @@ export type Draw =
   | { kind: "stairs"; days: number; lanes: Lane[]; dates: [day: number, text: string][]; band?: { from: number; to: number; text: string } }
   | { kind: "pairs"; heads: [string, string]; rows: { part: string; left: string; right: string }[] }
   | { kind: "flow"; columns: { head: string; boxes: Box[] }[] }
-  | { kind: "people"; boss: Box; day: { part: string; pieces: [name: string, share: number][] }; groups: { name: string; boxes: Box[] }[]; crowd: { name: string; kinds: { part: string; name: string; count: number; fresh?: true }[] } }
+  | { kind: "people"; boss: Box; day: { part: string; name: string; pieces: [name: string, share: number][] }; groups: { name: string; boxes: Box[] }[]; crowd: { name: string; kinds: { part: string; name: string; count: number; fresh?: true }[] } }
   | { kind: "rooms"; plan: string[]; small: string[]; rooms: Room[] } // small: the plan on a phone
   | { kind: "weeks"; phases: { part: string; name: string; date: string; weeks: number[] }[] }
   | { kind: "squares"; rows: { part: string; name: string; count?: number; each?: number; links?: Link[] }[] } // each: how many one square stands for
