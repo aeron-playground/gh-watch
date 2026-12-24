@@ -85,6 +85,21 @@ test("a block that is not run says why", () => {
   for (const p of PAGES) for (const e of examples(source(p.slug))) if (e.skip !== undefined) assert.ok(e.skip.length > 8, `${p.slug}: ${e.runs[0]?.line}`);
 });
 
+const fences = (mdx) => [...mdx.matchAll(/^ *```(?:console|sh)\b.*\n([\s\S]*?)^ *```$/gm)].map((m) => m[1]);
+
+test("every git command that the book uses is in the table of commands", () => {
+  const table = source("commands"), used = new Set(PAGES.flatMap((p) => fences(source(p.slug))).flatMap((b) => [...b.matchAll(/^ *(?:\$ )?git ([a-z][a-z-]+)/gm)].map((m) => m[1])));
+  assert.ok(used.size > 35);
+  assert.deepEqual([...used].filter((c) => c !== "tree" && !new RegExp(`^\\| .*\`git ${c}[ \`]`, "m").test(table)), []); // git tree is a made-up short name
+});
+
+test("every error that the book shows is explained on the page of errors", () => {
+  const known = [...source("errors").matchAll(/^#+ `(.+)`$/gm)].map((m) => new RegExp("^" + m[1].split("…").map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".*")));
+  const shown = new Set(PAGES.flatMap((p) => examples(source(p.slug))).flatMap((e) => e.runs.flatMap((r) => r.out)).filter((l) => /^(error|fatal|CONFLICT)\b/.test(l)));
+  assert.ok(known.length > 20 && shown.size > 5);
+  assert.deepEqual([...shown].filter((l) => !known.some((k) => k.test(l.replace(/^(error|fatal): /, "")))), []);
+});
+
 const version = execFileSync("git", ["--version"], { encoding: "utf8" }).trim(), same = /^git version 2\.56(\.|$)/.test(version);
 for (const { title, pages } of BOOK) for (const p of pages) {
   const count = examples(source(p.slug)).filter((e) => e.skip === undefined).length;

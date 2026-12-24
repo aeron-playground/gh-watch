@@ -86,6 +86,12 @@ export const BOOK: { title: string; pages: Page[] }[] = [
     { slug: "settings" },
     { slug: "inside-git" },
   ] },
+  { title: "Look it up", pages: [
+    { slug: "cheat-sheet" },
+    { slug: "commands" },
+    { slug: "errors" },
+    { slug: "words" },
+  ] },
 ];
 
 export const PAGES = BOOK.flatMap((c) => c.pages);

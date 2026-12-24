@@ -1,0 +1,164 @@
+---
+title: Error messages, explained
+description: The messages that git prints most often, what each one means in simple words, and what to do next.
+---
+
+Git's messages look unfriendly, but most of them say exactly what is wrong. Look for a line that begins with `fatal:` or
+`error:`. Then find it here with the search of your browser, <kbd>Ctrl</kbd> + <kbd>F</kbd>. The three dots stand for a
+name.
+
+## Where you are
+
+### `not a git repository (or any of the parent directories): .git`
+
+You are in the wrong folder. Go into your project with `cd`. Is it a new project? Then run
+[`git init`](../first-project/).
+
+### `git: '…' is not a git command. See 'git --help'.`
+
+A typo in the command. Git often tells you the right word below.
+
+### `detected dubious ownership in repository at '…'`
+
+The folder belongs to another user of this computer, so git is careful. If you trust it, copy the command that git
+prints below the message.
+
+### `Unable to create '….lock': File exists.`
+
+Another git is working in this folder, perhaps in your editor. Wait a moment and try again. If no git is running, an old
+one was stopped in the middle. Only then delete the file that the message names.
+
+## Commit
+
+### `Author identity unknown`
+
+Git does not know your name yet. [Tell it once](../name-and-login/).
+
+### `nothing to commit, working tree clean`
+
+There is no change. Did you save the file in your editor?
+
+### `no changes added to commit (use "git add" and/or "git commit -a")`
+
+You changed something, but you did not choose it. Run [`git add`](../add/) first.
+
+### `pathspec '…' did not match any files`
+
+There is no file with this name here. Check capital letters, and the folder you are in.
+
+### `Aborting commit due to empty commit message.`
+
+You closed the editor without a message, so there is no commit. Your files are still staged. Commit again.
+
+## Branches
+
+### `invalid reference: …`
+
+There is no branch with this name. Look at the names with `git branch -a`. For a new one, use `git switch -c`.
+
+### `a branch named '…' already exists`
+
+Go there without `-c`: `git switch the-name`.
+
+### `the branch '…' is not fully merged`
+
+This branch has commits that are nowhere else. [Read this](../branches/) before you use `-D`.
+
+### `Your local changes to the following files would be overwritten by …:`
+
+You changed a file, and git would have to write over it. It stops, so nothing is lost.
+[Commit or stash](../switch/#with-changes-that-are-not-in-a-commit) first.
+
+### `The following untracked working tree files would be overwritten by …:`
+
+The same, with a new file that git does not know. Move it, or delete it if you do not need it.
+
+### `'…' is already used by worktree at '…'`
+
+This branch is open in [another folder](../worktrees/).
+
+## Merge and rebase
+
+### `CONFLICT (content): Merge conflict in …`
+
+Two changes in the same lines. This is normal, and [here is how to fix it](../conflicts/).
+
+### `You have not concluded your merge (MERGE_HEAD exists).`
+
+You are still in the middle of a merge. Finish it with `git commit`, or go back with `git merge --abort`.
+
+### `cannot rebase: You have unstaged changes.`
+
+### `Please commit or stash them.`
+
+A [rebase](../rebase/) wants a clean folder. Commit, or use [`git stash`](../stash/).
+
+### `refusing to merge unrelated histories`
+
+The two sides have no commit in common. Often you made a project on GitHub **with** a README, and another one on your
+computer. If they really belong together: `git pull origin main --allow-unrelated-histories`.
+
+## Pull and push
+
+### `The current branch … has no upstream branch.`
+
+The first push of a branch needs a place: [`git push -u origin the-branch`](../push/).
+
+### `failed to push some refs to '…'`
+
+This line only says that it did not work. The reason is **above** it, often `[rejected]`.
+[Read what to do](../rejected/).
+
+### `src refspec … does not match any`
+
+There is no branch with this name on your computer. Often it is `main` and not `master`, or there is no commit yet.
+
+### `Need to specify how to reconcile divergent branches.`
+
+You and somebody else both have new commits. [Git asks what it should do](../fetch-and-pull/).
+
+### `There is no tracking information for the current branch.`
+
+Git does not know from where to pull. Say it: `git pull origin main`.
+
+### `Not possible to fast-forward, aborting.`
+
+You told git to pull only when nothing has to be combined, and now something has to be. Use `git pull --rebase`, or
+`git pull --no-rebase` for a merge.
+
+### `remote … already exists.`
+
+There is an address with this name. Look with `git remote -v`. To change it: `git remote set-url origin` and the new
+address.
+
+## GitHub does not let you in
+
+### `Permission denied (publickey).`
+
+GitHub does not know your SSH key. [Log in](../name-and-login/) shows both ways.
+
+### `Authentication failed for '…'`
+
+The login is wrong or too old. GitHub does not take your normal password here. [Log in](../name-and-login/) again.
+
+### `repository '…' not found`
+
+A typo in the address, or a private project that you may not see. GitHub does not tell you which one.
+
+### `The requested URL returned error: 403`
+
+GitHub knows you, but you may not write there. Push to [your own fork](../push/).
+
+### `Could not resolve host: github.com`
+
+Your computer has no connection to the internet at the moment.
+
+## Not an error
+
+### `LF will be replaced by CRLF the next time Git touches it`
+
+Windows ends a line in another way than macOS and Linux, and git translates. You can ignore this.
+
+### `You are in 'detached HEAD' state.`
+
+You are on a commit and not on a branch. [HEAD](../head/) explains it, and shows the way out.
