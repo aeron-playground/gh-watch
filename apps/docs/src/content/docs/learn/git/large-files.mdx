@@ -33,7 +33,7 @@ And add it to [`.gitignore`](../ignore/).
 ## Git LFS
 
 LFS stands for "large file storage". Git then keeps only a small note, and the file itself is stored in another place.
-It is an extra program. [Install it](https://git-lfs.com) first. Then, once for each project:
+It is an extra program. [Install it](https://git-lfs.com) first. Then:
 
 ```sh
 git lfs install
@@ -42,8 +42,8 @@ git add .gitattributes
 git commit -m "Keep videos in LFS"
 ```
 
-From now on, use `git add` as always. Everybody who works on the project needs LFS too. GitHub gives you some space for
-free, and more costs money.
+You need the first line only once on each computer, and the others once for each project. From now on, use `git add` as
+always. Everybody who works on the project needs LFS too. GitHub gives you some space for free, and more costs money.
 
 ## The project is huge, and the clone takes for ever
 

@@ -5,13 +5,13 @@ import { CONFLICTS } from "../../learn/lessons/conflicts.ts";
 import { FIRST } from "../../learn/lessons/first-contribution.ts";
 import { page } from "../../lib/links.ts";
 
-const steps = PAGES.find((p) => p.slug === Astro.props.slug)?.steps ?? [];
+const { slug } = Astro.props, { steps = [], own } = PAGES.find((p) => p.slug === slug) ?? {};
 const lessons = [FIRST, CONFLICTS].map((lesson, i) => ({
   lesson, number: i + 1,
   mine: steps.filter(([id]) => id === lesson.id).map(([, id]) => lesson.steps.findIndex((s) => s.id === id)),
 })).filter((l) => l.mine.length);
 ---
-<aside class="practise not-content" aria-labelledby="practise">
+{slug !== "first-project" && <aside class="practise not-content" aria-labelledby="practise">
   <h2 id="practise">{lessons.length ? "Practise it" : "Try it yourself"}</h2>
   {lessons.map(({ lesson, number, mine }) => (
     <p>
@@ -19,8 +19,10 @@ const lessons = [FIRST, CONFLICTS].map((lesson, i) => ({
       <span>{mine.map((i) => `Step ${i + 1}, ${lesson.steps[i].title}`).join(". ")}.</span>
     </p>
   ))}
-  <p><a href={page("learn/playground/")}>Open the playground</a><span>A git simulator in your browser. Nothing there can break.</span></p>
-</aside>
+  {own
+    ? <p><a href={page("learn/git/first-project/")}>Make a small test project</a><span>The playground does not know this yet. In a test project, nothing important can break.</span></p>
+    : <p><a href={page("learn/playground/")}>Open the playground</a><span>A git simulator in your browser. Nothing there can break.</span></p>}
+</aside>}
 
 <style>
   .practise { margin-top: 2.5rem; padding: 20px 24px; border-radius: 22px; background: var(--sky); color: #0b121c; }
