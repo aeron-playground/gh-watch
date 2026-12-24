@@ -15,7 +15,7 @@ export interface Effects {
 type Box = Pick<DOMRect, "left" | "top" | "width" | "height">;
 const MANY = 10; // more dots than this do not fly one by one
 const FLY = 460, GAP = 70;
-const COLORS = ["#2869dd", "#f5781f", "#7cc98a", "#f6c66b", "#e5484d", "#8db5ff"];
+const COLORS = ["ac", "ora", "grn", "red", "hi", "them"].map((c) => `var(--${c})`);
 const nameOf = (path: string): string => `[data-drag="${path}"]`;
 
 // Comes with the second download. Until then a change is only drawn.
@@ -28,7 +28,7 @@ export function createEffects(root: HTMLElement, board: Board): Effects {
     return { left: r.left + (r.width - width) / 2, top: r.top + (r.height - height) / 2, width, height };
   }
   const small = matchMedia(SMALL), down = () => (small.matches ? scrollY : 0); // a small page scrolls, and these shows move along with it
-  const ink = (el: Element) => (el.matches(".you") ? "var(--you)" : "var(--blue)");
+  const ink = (el: Element) => (el.matches(".you") ? "var(--you)" : "var(--them)");
 
   // Something small in front of the page, gone when its show ends.
   function extra(cls: string, box: Box, color: string): HTMLElement {
@@ -140,7 +140,7 @@ export function createEffects(root: HTMLElement, board: Board): Effects {
       }
       case "files": {
         const left = all("#laptop .clash"), solved = left.length < old.torn.length ? old.torn.find((x, i) => x.text !== left[i]?.textContent) : undefined;
-        if (solved) return () => { const el = extra("shut", solved.box, "#ffcfa6"); animate(el, [{ scale: "1 1", opacity: 0.9 }, { scale: "1 0", opacity: 0.4 }], { duration: 300 }, () => el.remove()); };
+        if (solved) return () => { const el = extra("shut", solved.box, "var(--ora)"); animate(el, [{ scale: "1 1", opacity: 0.9 }, { scale: "1 0", opacity: 0.4 }], { duration: 300 }, () => el.remove()); };
         return () => { for (const line of all("#laptop .doc .fresh").slice(0, 20)) animate(line, [{ opacity: 0.2 }, { opacity: 1 }], { duration: 500 }); };
       }
       case "conflict": return () => flash("laptop", "var(--red)");

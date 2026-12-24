@@ -50,7 +50,7 @@ const IN_REBASE = [...PROJECT, NO_MERGE, unless("rebase", ATTACHED), unless("reb
 const IN_MERGE = [...PROJECT, unless("rebase", ATTACHED), unless("rebase", BRANCH), KEPT, NO_REBASE, FOLLOWS, PR_OPEN, NEWS, NOT_SAVED, HERE];
 
 const CURRENT = "ref:laptop:{branch}";
-const NEWS_DRAG = { say: "Or drag the blue <b>lumen-dev/lumen</b> block down to your laptop.", what: "repo:original", onto: "place:laptop" };
+const NEWS_DRAG = { say: "Or drag the <b>lumen-dev/lumen</b> block down to your laptop.", what: "repo:original", onto: "place:laptop" };
 const ADD_DRAG = { say: "Or drag <b>README.md</b> from Changed to Staged.", what: `file:${README}`, onto: "staged" };
 const MERGE_DRAG = { say: "Or drag the <b>upstream/main</b> label onto your <b>{branch}</b> label.", what: "ref:laptop:upstream/main", onto: "label:{branch}" };
 const FETCH: [string, string][] = [["git fetch", "download new commits, and change nothing else"], ["upstream", "from the original project"]];
@@ -92,7 +92,7 @@ export const CONFLICTS: Lesson = {
       text: "Jonas changed <code>README.md</code> too, and his change is in the project already. Look at your PR: it says <b>Conflicts</b> now. First, get his commit.",
       command: "git fetch upstream", parts: FETCH, drag: NEWS_DRAG,
       needs: [...SHARED, STILL, WORDS], goal: NEWS.ok,
-      after: "You both started from the same dot, and you both changed line 3. Git cannot put these two together alone.",
+      after: "You both started from the same commit, and you both changed line 3. Git cannot put these two together alone.",
     },
     {
       id: "rebase", chapter: 1, title: "Move your work on top", stops: true,
@@ -136,9 +136,9 @@ export const CONFLICTS: Lesson = {
       text: "The rebase is still waiting. Tell it to go on. It saves your commit in its new place.",
       command: "git rebase --continue",
       parts: [["git rebase", "the rebase that stopped"], ["--continue", "go on, my files are fixed"]],
-      drag: { say: "Or drag the staged file onto the dashed circle.", what: `staged:${README}`, onto: "next" }, fix: addAgain,
+      drag: { say: "Or drag the staged file onto the dashed square.", what: `staged:${README}`, onto: "next" }, fix: addAgain,
       needs: [...IN_REBASE, ANSWERED], goal: (n) => !doing(n) && onTop(n) && own(n).length > 0,
-      after: (n) => `Your commit sits on top of the one from Jonas now, with a new id. ${synced(n) ? "" : "Your fork still has the old copy. It is the dot with the green label <code>origin/{branch}</code>. "}On your own computer, git first shows your message in an editor. Save it and close it.`,
+      after: (n) => `Your commit sits on top of the one from Jonas now, with a new id. ${synced(n) ? "" : "Your fork still has the old copy. It is the commit with the label <code>origin/{branch}</code>. "}On your own computer, git first shows your message in an editor. Save it and close it.`,
     },
     {
       id: "force", chapter: 2, title: "Update your pull request",
@@ -202,9 +202,9 @@ export const CONFLICTS: Lesson = {
       text: "A merge ends with a commit. Git has a message ready for it, so take that one.",
       command: "git commit --no-edit",
       parts: [["git commit", "save the staged changes in the history"], ["--no-edit", "take the message that git has ready"]],
-      drag: { say: "Or drag the staged file onto the dashed circle.", what: `staged:${README}`, onto: "next" }, fix: addAgain,
+      drag: { say: "Or drag the staged file onto the dashed square.", what: `staged:${README}`, onto: "next" }, fix: addAgain,
       needs: [...IN_MERGE, MERGING, ANSWERED], goal: (n) => !doing(n) && joined(n) && onTop(n),
-      after: "Two lines meet in the new dot: one from you, and one from Jonas. Your own commit still has the same id, because nothing was copied.",
+      after: "Two lines meet in the new commit: one from you, and one from Jonas. Your own commit still has the same id, because nothing was copied.",
     },
     {
       id: "push", chapter: 3, title: "Push, without force",

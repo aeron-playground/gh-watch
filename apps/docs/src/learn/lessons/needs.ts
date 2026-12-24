@@ -13,7 +13,7 @@ export const need = (ok: Check, say: Need["say"]): Need => ({ ok, say });
 export const CLONED = need((n) => !!laptop(n) && originIsFork(n), "Your laptop does not know your fork as <code>origin</code> any more. The next steps need that name.");
 export const INSIDE = need(inside, "You left the project folder. Type <code>cd lumen</code> to go back in.");
 export const UPSTREAM = need((n) => upstreamIs(n) === "right", "Your laptop does not know the original as <code>upstream</code> any more. The next steps need that name.");
-export const CALM = need((n) => !laptop(n)?.op, "Git is in the middle of something. The yellow bar shows how to finish it or how to go back.");
+export const CALM = need((n) => !laptop(n)?.op, "Git is in the middle of something. The box above the input shows how to finish it or how to go back.");
 export const ATTACHED = need((n) => !!laptop(n)?.head.branch, (n) => `You are standing on a commit, not on a branch. Type <code>git switch ${hasOwn(n) ? "{branch}" : "main"}</code> to go back, or restart this step.`);
 export const MAIN_CLEAN = need((n) => within(n, at(laptop(n), "main"), newest(n)) && within(n, at(fork(n), "main"), newest(n)), "One of your <code>main</code> branches has changed. In this lesson, <code>main</code> only follows the original project.");
 export const OTHERS = need((n) => ["src/server.js", "src/router.js", "docs/setup.md"].every((p) => untouched(n, p)), "You changed another file too. This lesson only changes <code>README.md</code>.");

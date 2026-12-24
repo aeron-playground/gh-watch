@@ -30,7 +30,7 @@ const LANES: Record<Place, { icon: string; where: string; name: string; sub: str
   fork: { icon: ICON.cloud, where: "On GitHub", name: "you/<wbr>lumen", sub: 'Your fork<span class="more">: your own copy</span>', empty: ["Your fork goes here", "You don't have one yet"] },
   laptop: { icon: ICON.laptop, where: "On your computer", name: "Your laptop", sub: "The folder ~/lumen", empty: ["Your laptop", "Nothing cloned yet"] },
 };
-const LEGEND = '<div class="legend"><span><i></i>someone else\'s commit</span><span><i class="y"></i>your commit</span>' +
+const LEGEND = '<div class="legend"><span><i></i>somebody else</span><span><i class="y"></i>you</span>' +
   '<span><i class="m"></i>a merge</span><span><i class="g"></i>your next commit</span></div>';
 
 // The block left of a place's graph: what it is, and what the laptop calls it.
