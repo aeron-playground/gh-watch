@@ -127,7 +127,7 @@ export const GIT: Picture[] = [
           { part: "reviewers", name: "Phillip Wood", sub: "rebase, stash" },
           { part: "reviewers", name: "Karthik Nayak", sub: "refs, reftable" },
           { part: "reviewers", name: "Derrick Stolee", sub: "very big repos" },
-          { part: "reviewers", name: "brian m. carlson", sub: "hashes, Rust, docs" },
+          { part: "reviewers", name: "brian m. carlson", sub: "hashes, Rust" },
         ] },
       ],
       crowd: { name: "161 people made Git 2.98", kinds: [{ part: "new", name: "83 were there for the first time", count: 83, fresh: true }, { part: "old", name: "78 came back", count: 78 }, { part: "conduct", name: "When somebody is rude", count: 0 }] },

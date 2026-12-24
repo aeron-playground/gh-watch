@@ -24,6 +24,7 @@ export type Draw =
   | { kind: "people"; boss: Box; day: { part: string; name: string; pieces: [name: string, share: number][] }; groups: { name: string; boxes: Box[] }[]; crowd: { name: string; kinds: { part: string; name: string; count: number; fresh?: true }[] } }
   | { kind: "rooms"; plan: string[]; small: string[]; rooms: Room[] } // small: the plan on a phone
   | { kind: "weeks"; phases: { part: string; name: string; date: string; weeks: number[] }[] }
+  | { kind: "years"; from: string; to: string; today: string; rows: { part: string; name: string; sub: string; from: string; to: string }[] }
   | { kind: "squares"; rows: { part: string; name: string; count?: number; each?: number; links?: Link[] }[] } // each: how many one square stands for
   | { kind: "shell"; lines: { part: string; cmd: string; out?: string }[] }
   | { kind: "mail"; lines: { part: string; text: string }[] }

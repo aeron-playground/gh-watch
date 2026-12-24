@@ -3,8 +3,8 @@
 import { left, rich, type Picture } from "../../contribute/picture.ts";
 import Drawing from "./Drawing.astro";
 
-interface Props { title: string; lead: string; pictures: Picture[]; other: { href: string; text: string; lead: string } }
-const { title, lead, pictures, other } = Astro.props;
+interface Props { title: string; lead: string; pictures: Picture[]; other: { href: string; text: string; lead: string }; end?: { href: string; text: string } } // end: where the last Next leads
+const { title, lead, pictures, other, end = other } = Astro.props;
 const HIDE = "until-found"; // hidden, but a search in the page still finds it
 const [first] = pictures;
 // What every link to a part needs. The first part is open from the start.
@@ -50,7 +50,7 @@ const linkTo = (p: Picture) => (part: string) => ({ href: `#${p.id}-${part}`, "a
     <nav class="step" aria-label="Step by step">
       <span><a class="back" href={"#" + first.id} hidden>Back</a></span>
       <span class="count">Picture 1 of {pictures.length}, part 1 of {first.parts.length}</span>
-      <a class="next" href={`#${first.id}-${first.parts[1].id}`} data-href={other.href} data-text={other.text}><span>Next: {first.parts[1].name}</span><kbd aria-hidden="true">→</kbd></a>
+      <a class="next" href={`#${first.id}-${first.parts[1].id}`} data-href={end.href} data-text={end.text}><span>Next: {first.parts[1].name}</span><kbd aria-hidden="true">→</kbd></a>
     </nav>
     <p class="said" role="status"></p>
   </section>

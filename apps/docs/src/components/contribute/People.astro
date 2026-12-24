@@ -57,6 +57,12 @@ const { draw: { boss, day, groups, crowd }, to } = Astro.props;
   .day[aria-current] { background: none; }
   .day[aria-current] b { border-color: var(--ac); background: var(--ac); color: var(--bg); }
 
+  @media (max-width: 1400px) and (min-width: 1001px) {
+    .people { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); column-gap: 20px; }
+    .group div a { padding-inline: 6px; }
+    .crowd span { gap: 4px; }
+    .crowd i { width: 11px; height: 11px; }
+  }
   @media (max-width: 1000px) { .people { grid-template-columns: minmax(0, 1fr); height: auto; max-height: none; } }
   @media (max-width: 760px) {
     .group div { grid-template-columns: 1fr 1fr; }
