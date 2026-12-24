@@ -31,10 +31,11 @@ const PLACES = [["", "gh-watch"], ["learn/", "learn"], ["learn/git/", "git book"
 </script>
 
 <style>
-  .bar { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch; height: var(--bar); padding: 0 10px; background: var(--bg); color: var(--hi); view-transition-name: bar; }
+  .bar { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch; height: var(--bar); padding: 0 10px; font-size: 14px; background: var(--bg); color: var(--hi); view-transition-name: bar; }
   nav, .tray { display: flex; }
   .tray { justify-content: flex-end; }
-  a, button, .clock { display: flex; align-items: center; gap: 8px; padding: 0 13px; text-decoration: none; white-space: nowrap; }
+  a, button, .clock { display: flex; align-items: center; gap: 8px; padding: 0 13px; border: 0; background: none; color: inherit; font: 14px var(--font-mono); text-decoration: none; white-space: nowrap; cursor: pointer; }
+  .clock { cursor: default; }
   a:hover, button:hover, .barIcon[aria-expanded="true"] { background: var(--up); }
   nav b { color: var(--dim); font-weight: 400; }
   a:hover b { color: inherit; }

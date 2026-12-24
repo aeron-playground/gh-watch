@@ -40,7 +40,12 @@ export default defineConfig({
         Footer: "./src/components/starlight/Footer.astro", // the way from a page of the book to its lesson
         Header: "./src/components/starlight/Header.astro",
         ThemeProvider: "./src/components/starlight/ThemeProvider.astro",
+        ThemeSelect: "./src/components/starlight/ThemeSelect.astro",
       },
+      expressiveCode: { styleOverrides: {
+        borderColor: "var(--line)", borderWidth: "2px", codeBackground: "var(--deep)",
+        frames: { editorBackground: "var(--deep)", terminalBackground: "var(--deep)", frameBoxShadowCssValue: "none" },
+      } },
       social: [{ icon: "github", label: "GitHub", href: "https://github.com/aeron-playground/gh-watch" }],
       editLink: { baseUrl: "https://github.com/aeron-playground/gh-watch/edit/main/apps/docs/" },
       routeMiddleware: "./src/lib/menus.ts", // shows the guide or the book, and always the last group

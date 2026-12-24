@@ -66,6 +66,7 @@ const key = [["theirs", "somebody else", commits.some((c) => !c.mine)], ["mine",
 
 <style>
   .commits { margin: 1.5rem 0; padding: 14px 18px; border: 2px solid var(--line); background: var(--deep); }
+  @media (max-width: 480px) { .commits { padding: 12px 8px; } }
   div { overflow-x: auto; direction: rtl; } /* a narrow screen begins at the newest commit */
   svg { display: block; max-width: none; margin-right: auto; direction: ltr; }
   figcaption { margin-top: 6px; color: var(--fg); font-size: var(--sl-text-sm); }

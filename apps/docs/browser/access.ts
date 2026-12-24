@@ -41,7 +41,7 @@ export const faint = (page: Page): Promise<string[]> => page.evaluate(() => {
 
 const CONTROLS = "button:not(:disabled), a[href], [role=button], input, textarea";
 
-// The names that belong to more than one control that can be used. Two buttons for the same command may share one.
+// Names that more than one usable control has. Two buttons for the same command may share one.
 export const sameNames = (page: Page): Promise<string[]> => page.evaluate((controls) => {
   const seen = new Map<string, HTMLElement[]>();
   for (const el of document.querySelectorAll<HTMLElement>(controls)) {

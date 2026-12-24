@@ -58,13 +58,20 @@ body { background: var(--deep); font-size: 15px; }
 :is(h1, h2, h3) { letter-spacing: -0.03em; }
 h3 > code:only-child { font-size: 0.8em; letter-spacing: 0; } /* an error message is long */
 .page > .header { border: 0; padding: 0; }
-.sl-menu-button { background: none !important; color: var(--hi) !important; }
+.sl-menu-button.sl-menu-button { display: flex; align-items: center; justify-content: center; top: 0; right: 0; height: var(--bar); background: none; color: var(--hi); }
+.bar site-search button[data-open-modal] { height: 100%; width: auto; min-width: 0; padding: 0 13px; border: 0; background: none; color: var(--hi); font-size: 14px; }
+.bar site-search button[data-open-modal]:hover { background: var(--up); }
+
+.expressive-code .frame.is-terminal:not(.has-title) .header { display: none; } /* three round dots */
+.expressive-code .frame pre { border: 2px solid var(--line); background: var(--deep); }
 
 /* Sample output is for reading. Only real commands get a copy button. */
 .expressive-code:has(pre:is([data-language="plaintext"], [data-language="console"])) .copy { display: none; }
 
 .main-pane { margin: 10px; border: 2px solid var(--line); background: var(--bg); }
 .main-pane:hover { border-color: var(--ac); }
+@media (max-width: 480px) { .main-pane { margin: 0; border: 0; } } /* a small phone needs the width for the pictures */
+@media (min-width: 50rem) { .sl-menu-button.sl-menu-button { display: none; } }
 @media (min-width: 50rem) {
   .sidebar-pane { inset-block: calc(var(--bar) + 10px) 10px; left: 10px; width: calc(var(--sl-sidebar-width) - 10px); border: 2px solid var(--line); }
   .sidebar-pane:hover { border-color: var(--ac); }
@@ -72,5 +79,6 @@ h3 > code:only-child { font-size: 0.8em; letter-spacing: 0; } /* an error messag
 @media (min-width: 72rem) {
   .right-sidebar-container { flex: none; width: calc(var(--sl-sidebar-width) - 20px); }
   [data-has-sidebar][data-has-toc] .main-pane { flex: 1; width: auto; min-width: 0; margin-right: 0; --sl-content-margin-inline: auto; }
+  .right-sidebar-panel .sl-container { width: auto; max-width: none; }
   .right-sidebar { top: calc(var(--bar) + 10px); right: 10px; width: calc(var(--sl-sidebar-width) - 40px); height: auto; max-height: calc(100vh - var(--bar) - 20px); padding-top: 0; border: 2px solid var(--line); background: var(--bg); }
 }
