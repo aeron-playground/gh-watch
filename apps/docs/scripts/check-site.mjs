@@ -5,7 +5,6 @@ import { checkFonts } from "./fonts.mjs";
 import { findBrokenLinks } from "./links.mjs";
 
 const BASE = "/gh-watch";
-const FONT_CSS = "https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap";
 // Gzip KB a page may use, about 15 percent more than today.
 const LESSON = { html: 5, css: 8.5, start: 60, total: 95 }; // the design allows no more than 60 and 95
 const BUDGETS = [
@@ -24,7 +23,7 @@ const problems = [
   ...externalRequests(dist).map((p) => "request to another website: " + p),
   ...weights.flatMap(({ name, limits, size }) => Object.keys(limits).filter((k) => size[k] > limits[k] * 1024)
     .map((k) => `${name}: ${k} is ${kb(size[k])}, over the ${limits[k]} KB budget`)),
-  ...(await checkFonts(dist, FONT_CSS)).map((p) => "font: " + p),
+  ...checkFonts(dist).map((p) => "font: " + p),
 ];
 
 for (const problem of problems) console.log(problem);

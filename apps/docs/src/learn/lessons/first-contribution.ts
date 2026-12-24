@@ -119,7 +119,7 @@ export const FIRST: Lesson = {
       parts: [["git commit", "save the staged changes in the history"], ["-m", "the message comes next"], ['"Fix typo in README"', "a short line that says what you did"]],
       drag: { say: "Or drag the staged file onto the dashed square.", what: "staged:README.md", onto: "next" },
       needs: [...EDITING, TITLE_LATER, TYPO_FIXED], goal: FIX_SAVED.ok,
-      after: "The dashed square became a real commit. It has your colour, because it is yours. The label <code>{branch}</code> moved forward with it, and <code>main</code> stayed behind.",
+      after: "The dashed square became a real commit. It has your color, because it is yours. The label <code>{branch}</code> moved forward with it, and <code>main</code> stayed behind.",
     },
     {
       id: "push", chapter: 2, title: "Push it up",
