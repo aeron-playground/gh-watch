@@ -71,7 +71,7 @@ The widget only reads public data, but logged-in requests get a much bigger budg
 
 ## Why it won't get your account blocked
 
-- **Free checks first.** Each refresh asks GitHub "anything new?" with an ETag. A `304 Not Modified` answer does not count against your limit, so quiet targets cost nothing.
+- **Small checks first.** Each refresh asks GitHub "anything new?" with an ETag. With a login, a `304 Not Modified` answer does not count against your limit, so quiet targets cost nothing. Without a login, every check counts.
 - **Search only when needed.** The exact counts come from GitHub search, which runs only for targets that changed, or that weren't searched in the last hour.
 - **One request at a time.** Requests are never sent in parallel. Searches are spaced 2.5 s apart (7 s without a login).
 - **GitHub sets the pace.** It follows `X-Poll-Interval`, `Retry-After` and the rate-limit headers. When GitHub asks it to wait, it waits, and the footer shows how long.
