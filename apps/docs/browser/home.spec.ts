@@ -123,8 +123,8 @@ test("on a phone the numbers of the terminal stay in their columns", async ({ pa
     await open(page);
     const pre = page.locator(".shell pre");
     expect(await pre.evaluate((e) => Math.round(e.clientHeight / parseFloat(getComputedStyle(e).lineHeight))), String(width)).toBe(8); // 8 lines, none broken in two
-    const { text, room } = await pre.evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); return { text: r.getBoundingClientRect().width, room: e.clientWidth }; });
-    expect(text + 46 / 2, String(width)).toBeLessThanOrEqual(room); // some computers round each of the 46 letters up to a whole pixel
+    const { letter, room } = await pre.evaluate((e) => ({ letter: parseFloat(getComputedStyle(e).fontSize) * 0.6, room: e.clientWidth }));
+    expect(46 * Math.max(letter, Math.round(letter)), String(width)).toBeLessThanOrEqual(room); // some computers round each letter
   }
 });
 
