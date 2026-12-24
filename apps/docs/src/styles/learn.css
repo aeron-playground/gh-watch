@@ -380,7 +380,9 @@ h2 { margin: 14px 0 6px; color: var(--dim); font-size: 12.5px; }
   .files { grid-template-columns: minmax(0, 1fr) 122px 122px; }
   .more { display: none; }
   header .honest { max-width: 256px; font-size: 11px; line-height: 1.25; white-space: normal; }
+  .who { padding-right: 6px; }
   .who > b { font-size: 13.5px; }
+  .who small { font-size: 11px; }
   .where { font-size: 11px; }
 }
 @media (max-width: 1180px) { .honest { display: none; } }

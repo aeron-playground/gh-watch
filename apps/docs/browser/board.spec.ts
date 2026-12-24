@@ -57,7 +57,7 @@ test("a rebase that stops shows the file, the banner, and a button that takes it
   await tab(page, "src/server.js").click();
   await type(page, "git rebase fix-typo");
   const banner = page.locator(".banner");
-  await expect(banner).toContainText("The rebase is not finished.");
+  await expect(banner).toContainText("Unfinished rebase.");
   await expect(tab(page, "README.md")).toContainText("conflict");
   await expect(doc(page)).toContainText("<<<<<<<");
   await banner.getByText("git rebase --abort").click();

@@ -182,7 +182,7 @@ export function banner(n: Now): string {
   if (r.op) {
     const { kind, paths } = r.op, go = finishLine(kind);
     const text = paths.length ? `${paths.map((p) => `<code>${esc(p)}</code>`).join(", ")} was changed in two ways. Stop here to go back to where you were.` : "Everything is ready. Finish it, or stop it.";
-    return `<p><b>The ${kind} is not finished.</b><span class="roomy"> ${text}</span></p>${paths.length ? "" : wayOut(go, "Finish it. Everything is ready.")}${wayOut(`git ${kind} --abort`, "Stop, and go back to where you were.")}`;
+    return `<p><b>Unfinished ${kind}.</b><span class="roomy"> ${text}</span></p>${paths.length ? "" : wayOut(go, "Finish it. Everything is ready.")}${wayOut(`git ${kind} --abort`, "Stop, and go back to where you were.")}`;
   }
   if (r.head.branch !== undefined) return "";
   const back = r.labels.some((l) => l.kind === "local" && l.name === n.branch) ? n.branch : "main";
