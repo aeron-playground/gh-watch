@@ -14,6 +14,7 @@ async function open(path, viewport = { width: 1532, height: 748 }, deviceScaleFa
     const name = new URL(route.request().url()).pathname.replace("/gh-watch/", "dist/").replace(/\/$/, "/index.html");
     return existsSync(file(name)) ? route.fulfill({ path: file(name) }) : route.abort();
   });
+  await page.addInitScript(() => { localStorage["gh-watch:look"] = "tokyo-night"; });
   await page.goto(SITE + path);
   await page.evaluate(() => document.fonts.ready);
   return page;
@@ -21,17 +22,20 @@ async function open(path, viewport = { width: 1532, height: 748 }, deviceScaleFa
 const photo = async (part, options) => `data:image/png;base64,${(await part.screenshot(options)).toString("base64")}`;
 
 // The playground brings our font and colours. Only its body is replaced.
-async function card(name, css, html) {
+async function card(name, place, css, html) {
   const page = await open("learn/playground/", { width: 1200, height: 630 }, 1);
-  await page.evaluate(([css, html]) => { document.body.innerHTML = `<style>${css}</style><div class="card">${html}<b class="name">gh-watch<i></i></b></div>`; }, [`
-    body { margin: 0; overflow: hidden; }
-    .card { position: relative; width: 1200px; height: 630px; overflow: hidden; color: var(--ink); }
-    .card * { position: absolute; margin: 0; }
-    h1 { font-weight: 500; line-height: 1; letter-spacing: -0.035em; }
-    p { font-size: 32px; line-height: 1.3; color: var(--body); }
-    .name { right: 56px; top: 58px; font-weight: 600; font-size: 40px; line-height: 1; letter-spacing: -0.05em; }
-    .name i { left: calc(100% + 1px); top: -4px; width: 14px; height: 14px; border-radius: 50%; background: var(--red); }
-    ${css}`, html]);
+  const bar = ["gh-watch", "learn", "git book", "guide"].map((p, i) => `<span${p === place ? ' class="on"' : ""}><i>${i + 1}</i> ${p}</span>`).join("");
+  await page.evaluate(([css, html]) => { document.body.innerHTML = `<style>${css}</style>${html}`; }, [`
+    body { position: relative; display: block; width: 1200px; height: 630px; min-height: 0; overflow: hidden; background: var(--deep); }
+    .top { display: flex; height: 48px; padding: 0 10px; background: var(--bg); font-size: 19px; line-height: 48px; }
+    .top span { padding: 0 16px; }
+    .top i { color: var(--dim); font-style: normal; }
+    .top .on, .top .on i { background: var(--ac); color: var(--bg); font-weight: 700; }
+    h1, p, img { position: absolute; left: 48px; margin: 0; }
+    h1 { top: 88px; font-size: 76px; line-height: 1; letter-spacing: -0.04em; }
+    p { top: 188px; color: var(--fg); font-size: 27px; }
+    img { border: 2px solid var(--line); }
+    ${css}`, `<div class="top">${bar}</div>${html}`]);
   await page.waitForTimeout(200);
   await page.screenshot({ path: file(`public/share/${name}.png`) });
   await page.close();
@@ -43,12 +47,12 @@ mkdirSync(file("public/share"), { recursive: true });
 const home = await open("", { width: 1200, height: 630 }, 1);
 await home.addStyleTag({ content: `
   .git, .shell, .more, footer, .hello p, .cmd, .tray .look, .refresh, .made { display: none !important; }
-  .bar { height: 48px !important; font-size: 19px; }
+  .bar { height: 48px !important; }
+  .bar :is(a, .clock) { font-size: 19px !important; }
   .screen { grid-template: minmax(0, 1fr) / 440px minmax(0, 1fr) !important; height: 582px !important; min-height: 0 !important; }
   .hello .in { padding-inline: 30px !important; }
   h1 { font-size: 43px !important; }
   .panel { zoom: 1.32; }` });
-await home.evaluate(() => { document.documentElement.dataset.look = "tokyo-night"; });
 await home.locator("#panel[data-ready]").waitFor();
 await home.waitForTimeout(300);
 await home.screenshot({ path: file("public/share/home.png") });
@@ -59,21 +63,14 @@ await play.fill("#in", "git fetch upstream");
 await play.press("#in", "Enter");
 await play.waitForTimeout(1500);
 const board = await photo(play.locator("#laptop"));
-await card("lessons", `
-  .card { background: var(--sky); }
-  h1 { left: 56px; top: 52px; font-size: 92px; }
-  p { left: 60px; top: 158px; }
-  img { left: 56px; top: 236px; width: 1310px; border-radius: 40px; }`,
-`<h1>Learn git by doing it</h1><p>Type a command or drag a commit, and see what it does.</p><img src="${board}">`);
+await card("lessons", "learn", "img { top: 258px; width: 1310px; border: 0; }",
+  `<h1>Learn git by doing it</h1><p>Type a command or drag a commit, and see what it does.</p><img src="${board}">`);
 
 const merge = await open("learn/git/merge/", { width: 900, height: 900 });
 const answer = await photo(merge.locator("main .expressive-code").first()), graph = await photo(merge.locator("main figure.commits svg").nth(1));
-await card("book", `
-  .card { background: var(--rose); }
-  h1 { left: 56px; top: 52px; font-size: 92px; }
-  p { left: 60px; top: 158px; }
-  .answer { left: 56px; top: 226px; width: 700px; }
-  .graph { right: 56px; bottom: 32px; width: 620px; border-radius: 22px; }`,
+await card("book", "git book", `
+  .answer { top: 258px; width: 700px; border: 0; }
+  .graph { top: auto; right: 48px; bottom: 32px; left: auto; width: 620px; }`,
 `<h1>The git book</h1><p>Short pages in simple words. Every example was run in real git.</p><img class="answer" src="${answer}"><img class="graph" src="${graph}">`);
 
 await browser.close();
