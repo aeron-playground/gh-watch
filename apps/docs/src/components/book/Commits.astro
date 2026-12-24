@@ -20,7 +20,7 @@ for (const line of run) {
 }
 const all = view(world).repos.find((r) => r.place === place)!;
 const repo = { ...all, labels: all.labels.filter((l) => !labels || labels.includes(l.name)) };
-const depth = depths({ repos: [repo] }), ids = visible({ repos: [repo] }, place, new Set()), gap = 104;
+const depth = depths({ repos: [repo] }), ids = visible({ repos: [repo] }, place, new Set()), gap = 84;
 const wide = (t: Tag) => Math.round(7.3 * t.name.length + 20 + (t.here ? 46 : 0));
 const pic = picture(repo, ids, depth, { gap, width: PADL + Math.max(...ids.map((id) => depth.get(id)!)) * gap + 40, sizes: ROOMY, wide, next: false });
 const commits = repo.commits.filter((c) => pic.dots.has(c.id));

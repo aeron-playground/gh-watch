@@ -20,14 +20,14 @@ const ways = [["git add", "git restore --staged"], ["git commit", ""]];
   .p2 { background: var(--mint); }
   b { font-size: 17px; font-weight: 600; }
   small { color: #3a3f48; font-size: 13px; line-height: 1.35; }
-  .way { flex: none; display: grid; align-content: center; justify-items: center; gap: 5px; padding: 0 8px; }
-  code { font-size: 12px; white-space: nowrap; }
+  .way { flex: none; display: grid; align-content: center; justify-items: center; gap: 5px; padding: 0 8px; color: var(--sl-color-white); }
+  code { color: inherit; font-size: 12px; white-space: nowrap; }
   i { position: relative; width: 100%; min-width: 70px; height: 2px; background: currentColor; }
   i::after { content: ""; position: absolute; top: -3px; right: 0; width: 6px; height: 6px; border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(45deg); }
   i.back { margin-top: 5px; transform: scaleX(-1); }
   @media (max-width: 700px) {
     .places { flex-direction: column; }
-    .place { min-height: 0; }
+    .place { flex: none; min-height: 0; }
     .way { padding: 8px 0; }
     i, i.back { width: 2px; min-width: 0; height: 18px; margin: 0; transform: none; }
     i::after { top: auto; right: -3px; bottom: 0; transform: rotate(135deg); }

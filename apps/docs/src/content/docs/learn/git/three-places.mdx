@@ -63,7 +63,7 @@ one is only in your folder. The commit takes only the first. Run `git add` again
 | your folder | staged | [`git add`](../add/) |
 | staged | history | [`git commit`](../commit/) |
 | staged | back to your folder only | `git restore --staged file` |
-| history | your folder, over your change | `git restore file` |
+| staged, or the last commit when nothing is staged | your folder, over your change | `git restore file` |
 
 :::caution
 The last one throws your change away. It was never saved in a commit, so git cannot bring it back.
