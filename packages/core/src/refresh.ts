@@ -131,9 +131,9 @@ export function dropSearches(state: State, jobs: Job[]): State {
   return out;
 }
 
-// Counts what GitHub charges: a 304 and our own rate_limit calls are free.
-export function requestCost(job: Job, resp: Resp): number {
-  if (!resp || !resp.ok || job.type === "rate" || resp.status === 304) return 0;
+// Counts what GitHub charges: rate_limit calls are free, and a 304 is free only with a login.
+export function requestCost(job: Job, resp: Resp, loggedIn: boolean): number {
+  if (!resp || !resp.ok || job.type === "rate" || (loggedIn && resp.status === 304)) return 0;
   return 1;
 }
 

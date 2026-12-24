@@ -50,10 +50,10 @@ export function nextJob(run: Run, liveKeys: string[], loggedIn: boolean, nowMs: 
 }
 
 export function applyResponse(state: State, run: Run, job: Job, resp: HttpResponse | null | undefined,
-  targets: Target[], nowMs: number): { state: State; run: Run } {
+  targets: Target[], loggedIn: boolean, nowMs: number): { state: State; run: Run } {
   let s = state;
   const r = clone(run);
-  r.cost += requestCost(job, resp);
+  r.cost += requestCost(job, resp, loggedIn);
   // Bad credentials: stop now rather than spend more requests on a login GitHub refused.
   if (isAuthFailure(resp)) return abortRun(s, r, "auth-failed");
   if (resp && resp.ok) {

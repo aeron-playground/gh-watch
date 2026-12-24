@@ -166,7 +166,7 @@ Item {
 
   function handleResponse(job, resp) {
     var now = Date.now()
-    _runCost += Model.requestCost(job, resp)
+    _runCost += Model.requestCost(job, resp, authMode !== "none")
     if (Model.isAuthFailure(resp)) {
       // Bad credentials: stop now, and ask GitHub itself before trusting this login again.
       authRejected = true

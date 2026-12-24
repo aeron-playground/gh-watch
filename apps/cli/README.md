@@ -39,8 +39,8 @@ GitHub allows 60 requests an hour instead of 5,000. The token is only sent to `a
 ## Gentle on your account
 
 - One request at a time, at least a second apart, and searches spaced 2.5 seconds apart (7 without a login).
-- Repo and people checks use ETags, so an unchanged repo costs nothing. A second run within a minute sends no
-  requests at all.
+- Repo and people checks use ETags, so with a login an unchanged repo costs nothing. Without a login every check
+  counts. A second run within a minute sends no requests at all.
 - If GitHub says to slow down, `gh-watch` waits as long as GitHub asks, even across runs.
 
 ## Files

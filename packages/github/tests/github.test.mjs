@@ -130,6 +130,17 @@ test("progress reports done and remaining", async () => {
   assert.deepEqual(seen, [[1, 2], [2, 4], [3, 3], [4, 2], [5, 1], [6, 0]]);
 });
 
+test("a refresh with nothing new costs a request only without a login", async () => {
+  const first = await G.refresh({ state: Core.emptyState(), targets: [repo], token: TOKEN, transport: fakeTransport(github) });
+  for (const [token, cost] of [[TOKEN, 0], ["", 1]]) {
+    const quiet = fakeTransport((url) => url.includes("/events") ? new Response(null, { status: 304 }) : github(url));
+    quiet.clock += 120000; // within a minute it would send nothing
+    const again = await G.refresh({ state: first.state, targets: [repo], token, transport: quiet });
+    assert.equal(quiet.calls.length, 3); // two free rate checks around the one that asks "anything new?"
+    assert.equal(again.run.cost, cost);
+  }
+});
+
 test("a down network costs one request", async () => {
   const t = fakeTransport(() => { throw new TypeError("fetch failed"); });
   const out = await G.refresh({ state: Core.emptyState(), targets: [repo], token: TOKEN, transport: t });
