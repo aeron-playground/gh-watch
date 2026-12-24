@@ -1,0 +1,11 @@
+---
+// The tags that give a shared link its picture.
+import { page } from "../lib/links.ts";
+import { shareOf } from "../lib/share.ts";
+
+const { file, alt } = shareOf(Astro.url.pathname);
+---
+<meta property="og:image" content={new URL(page(`share/${file}`), Astro.site)} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content={alt} />

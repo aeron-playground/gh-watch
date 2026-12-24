@@ -2,6 +2,7 @@
 // The head of a page that does not use the guide's layout.
 import { Font } from "astro:assets";
 import { page } from "../lib/links.ts";
+import Share from "./Share.astro";
 
 interface Props { title: string; description: string; viewport?: string }
 const { title, description, viewport = "width=device-width, initial-scale=1" } = Astro.props;
@@ -16,6 +17,8 @@ const url = new URL(Astro.url.pathname, Astro.site);
 <meta property="og:description" content={description} />
 <meta property="og:type" content="website" />
 <meta property="og:url" content={url} />
+<Share />
+<meta name="twitter:card" content="summary_large_image" />
 <meta name="theme-color" content="#f3f3f0" />
 <Font cssVariable="--font-sans" preload />
 <link rel="icon" href={page("favicon.svg")} type="image/svg+xml" />
