@@ -7,79 +7,79 @@ These are the commands for almost every day. The names in the examples are made 
 
 ## Start
 
-```sh
-git clone https://github.com/you/lumen.git   # get a project from GitHub
-git init                                     # or make a folder a git project
-```
+| Command | What it does |
+|---|---|
+| `git clone <address>` | get a project from GitHub |
+| `git init` | or make a folder a git project |
 
 ## Look
 
-```sh
-git status                 # where am I, and what did I change?
-git diff                   # which lines did I change?
-git diff --staged          # which lines go into the next commit?
-git log --oneline --graph  # what happened before?
-```
+| Command | What it does |
+|---|---|
+| `git status` | where am I, and what did I change? |
+| `git diff` | which lines did I change? |
+| `git diff --staged` | which lines go into the next commit? |
+| `git log --oneline --graph` | what happened before? |
 
 ## Save
 
-```sh
-git add README.md          # choose a file for the next commit
-git commit -m "Fix typo"   # save the step
-```
+| Command | What it does |
+|---|---|
+| `git add README.md` | choose a file for the next commit |
+| `git commit -m "Fix typo"` | save the step |
 
 ## Branch
 
-```sh
-git switch -c fix-typo     # make a branch and go there
-git switch main            # go to another branch
-git merge fix-typo         # bring its commits here
-git branch -d fix-typo     # delete it, after the merge
-```
+| Command | What it does |
+|---|---|
+| `git switch -c fix-typo` | make a branch and go there |
+| `git switch main` | go to another branch |
+| `git merge fix-typo` | bring its commits here |
+| `git branch -d fix-typo` | delete it, after the merge |
 
 ## Share
 
-```sh
-git fetch                  # get the news, change nothing
-git pull                   # get the news, and use it
-git push -u origin fix-typo  # the first push of a branch
-git push                   # every push after that
-```
+| Command | What it does |
+|---|---|
+| `git fetch` | get the news, change nothing |
+| `git pull` | get the news, and use it |
+| `git push -u origin fix-typo` | the first push of a branch |
+| `git push` | every push after that |
 
 ## Update your branch
 
-```sh
-git fetch upstream
-git rebase upstream/main
-git push --force-with-lease
-```
+| Command | What it does |
+|---|---|
+| `git fetch upstream` | get the news from the original |
+| `git rebase upstream/main` | put my commits on top |
+| `git push --force-with-lease` | replace my branch on GitHub, carefully |
 
 ## In a conflict
 
-```sh
-git status                 # which files?
-git add README.md          # this file is done now
-git rebase --continue      # go on. After a merge: git commit
-git rebase --abort         # or go back. After a merge: git merge --abort
-```
+| Command | What it does |
+|---|---|
+| `git status` | which files? |
+| `git add README.md` | this file is done now |
+| `git rebase --continue` | go on. After a merge: `git commit` |
+| `git rebase --abort` | or go back. After a merge: `git merge --abort` |
 
 ## Undo
 
-```sh
-git restore README.md            # throw my changes away. Cannot be undone
-git restore --staged README.md   # not in the next commit
-git commit --amend               # fix the last commit
-git reset --soft HEAD~1          # undo the last commit, keep the changes
-git revert a1b2c3d               # undo a commit that others have
-git reflog                       # where was I? Find lost commits
-```
+| Command | What it does |
+|---|---|
+| `git restore README.md` | throw my changes away. Cannot be undone |
+| `git restore --staged README.md` | not in the next commit |
+| `git commit --amend` | fix the last commit |
+| `git reset --soft HEAD~1` | undo the last commit, keep the changes |
+| `git revert a1b2c3d` | undo a commit that others have |
+| `git reflog` | where was I? Find lost commits |
 
 ## Put aside
 
-```sh
-git stash                  # clean the folder for a moment
-git stash pop              # get the changes back
-```
+| Command | What it does |
+|---|---|
+| `git stash` | clean the folder for a moment |
+| `git stash pop` | get the changes back |
 
 You do not know which one you need? [Undo](../undo/) begins with what happened. And [All commands](../commands/) says where
 each one is explained.

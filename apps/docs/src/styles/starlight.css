@@ -21,6 +21,7 @@
 }
 
 :is(h1, h2, h3) { letter-spacing: -0.02em; }
+h3 > code:only-child { font-size: 0.72em; letter-spacing: 0; } /* an error message is long */
 
 /* A command that is a link: the normal blue is too pale on the gray of code. */
 :root[data-theme="light"] .sl-markdown-content a code { color: var(--sl-color-accent-high); }
