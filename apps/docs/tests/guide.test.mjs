@@ -53,8 +53,11 @@ test("no page promises what the code cannot keep", () => {
   }
 });
 
-test("guide pages use the name with a dot, and load the site font", () => {
-  assert.match(page(""), /class="[^"]*nbadge[^"]*\bdot\b/);
+test("guide pages have the bar of the site, and load its font", () => {
+  const all = tags(page(""));
+  assert.equal(all.filter((t) => t.name === "header").length, 1);
+  assert.ok(all.some((t) => /(^| )bar( |$)/.test(t.attrs.class ?? "")));
+  assert.ok(all.some((t) => t.name === "a" && t.attrs["aria-current"] === "page" && t.attrs.href === "/gh-watch/guide/"));
   assert.ok(tags(page("")).some((t) => t.name === "link" && t.attrs.rel === "preload" && t.attrs.as === "font"));
 });
 

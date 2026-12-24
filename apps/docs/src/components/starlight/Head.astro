@@ -1,8 +1,10 @@
 ---
 import { Font } from "astro:assets";
 import Default from "@astrojs/starlight/components/Head.astro";
+import { DOCS_CSS } from "../../lib/looks.ts";
 import Share from "../Share.astro";
 ---
 <Default />
 <Share />
-<Font cssVariable="--font-sans" preload />
+<Font cssVariable="--font-mono" preload />
+<style is:inline set:html={DOCS_CSS}></style>

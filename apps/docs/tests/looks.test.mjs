@@ -1,8 +1,10 @@
 // The themes of the site: real ones, and readable in every combination that the pages use.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
 import { LOOKS, LOOKS_CSS } from "../src/lib/looks.ts";
-import { read } from "./dist.mjs";
+import { filesIn } from "../scripts/html.mjs";
+import { dist, read, visibleText } from "./dist.mjs";
 
 const light = (hex) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
@@ -29,4 +31,21 @@ test("a visitor without a choice gets a dark or a light theme, as their system a
 
 test("the pages carry all themes, so a change needs no download", () => {
   for (const page of ["index.html", "learn/index.html"]) for (const { id } of LOOKS) assert.ok(read(page).includes(`:root[data-look="${id}"]`), `${page}: ${id}`);
+});
+
+test("in every theme your commits do not look like the commits of other people", () => {
+  const lab = (hex) => { // a colour as the eye sees it: equal steps look equally big
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    const [x, y, z] = [(0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047, 0.2126 * r + 0.7152 * g + 0.0722 * b, (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883].map((t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116));
+    return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+  };
+  for (const { id, colors } of LOOKS) {
+    const you = lab(colors.ora), apart = Math.hypot(...lab(colors.them).map((v, i) => v - you[i]));
+    assert.ok(apart > 35, `${id}: ${apart.toFixed(0)}`);
+  }
+});
+
+test("no page of the book names a colour, because each theme has its own", () => {
+  const root = fileURLToPath(dist("learn/git/"));
+  for (const file of filesIn(root, ".html")) assert.doesNotMatch(visibleText(read(`learn/git/${file}`)), /\b(blue|orange|green|yellow|dot is)\b/i, file);
 });

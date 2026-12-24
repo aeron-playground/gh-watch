@@ -1,14 +1,18 @@
 // The bar's clock, its theme button, and the number keys that change the workspace.
-import { LOOKS } from "../lib/looks.ts";
+import { LIGHT, NAMES } from "../lib/look-names.ts";
 
 const root = document.documentElement, bar = document.querySelector<HTMLElement>(".bar")!;
 const button = bar.querySelector<HTMLElement>(".look")!, clock = bar.querySelector<HTMLElement>(".clock")!;
 const bright = matchMedia("(prefers-color-scheme: light)");
-const current = () => LOOKS.find((l) => l.id === root.dataset.look) ?? LOOKS[bright.matches ? 1 : 0];
+const current = () => NAMES.find((l) => l.id === root.dataset.look) ?? NAMES[bright.matches ? 1 : 0];
 
-const say = () => { button.querySelector(".name")!.textContent = current().name; };
+function say() {
+  const { id, name } = current();
+  button.querySelector(".name")!.textContent = name;
+  if (root.dataset.theme) root.dataset.theme = LIGHT.includes(id) ? "light" : "dark"; // the guide and the book
+}
 button.addEventListener("click", () => {
-  const { id } = LOOKS[(LOOKS.indexOf(current()) + 1) % LOOKS.length];
+  const { id } = NAMES[(NAMES.indexOf(current()) + 1) % NAMES.length];
   root.dataset.look = id;
   try { localStorage["gh-watch:look"] = id; } catch { /* a private window: the choice ends with this page */ }
   say();

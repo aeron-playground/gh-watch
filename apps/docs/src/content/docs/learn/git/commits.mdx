@@ -8,8 +8,8 @@ import Commits from "../../../../components/book/Commits.astro";
 A commit is one saved step. It holds a picture of **all** files at that moment, not only of the file you changed.
 
 <Commits alt="Three commits in a row, joined by lines. main is on the newest one." labels={["main"]}>
-  Each dot is a commit. The line goes back to the commit before it. In this book, a blue dot is from somebody else, and
-  an orange one is yours.
+  Each square is a commit. The line goes back to the commit before it. In later pictures, your own commits have a second
+  colour.
 </Commits>
 
 ## What is inside
@@ -31,7 +31,7 @@ Date:   Fri Dec 18 00:02:00 2026 +0000
 | the text below | the message: what changed, and why |
 
 Two more things are inside, but the log does not show them: the picture of all files, and the **parent**. The parent
-is the commit before this one. That is how the dots become a line.
+is the commit before this one. That is how the commits become a line.
 
 ```console
 $ git log --oneline

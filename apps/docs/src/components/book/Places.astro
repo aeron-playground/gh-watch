@@ -14,13 +14,13 @@ const ways = [["git add", "git restore --staged"], ["git commit", ""]];
 
 <style>
   .places { display: flex; align-items: stretch; margin: 1.5rem 0; }
-  .place { flex: 1 1 0; display: grid; align-content: center; gap: 4px; min-height: 118px; padding: 14px; border-radius: 18px; color: #0b121c; text-align: center; }
-  .p0 { background: var(--sun); }
-  .p1 { background: var(--sky); }
-  .p2 { background: var(--mint); }
-  b { font-size: 17px; font-weight: 600; }
-  small { color: #3a3f48; font-size: 13px; line-height: 1.35; }
-  .way { flex: none; display: grid; align-content: center; justify-items: center; gap: 5px; padding: 0 8px; color: var(--sl-color-white); }
+  .place { flex: 1 1 0; display: grid; align-content: center; gap: 4px; min-height: 118px; padding: 14px; border: 2px solid var(--c); background: var(--deep); text-align: center; }
+  .p0 { --c: var(--ora); }
+  .p1 { --c: var(--ac); }
+  .p2 { --c: var(--grn); }
+  b { color: var(--c); font-size: 17px; }
+  small { color: var(--fg); font-size: 13px; line-height: 1.35; }
+  .way { flex: none; display: grid; align-content: center; justify-items: center; gap: 5px; padding: 0 8px; color: var(--hi); }
   code { color: inherit; font-size: 12px; white-space: nowrap; }
   i { position: relative; width: 100%; min-width: 70px; height: 2px; background: currentColor; }
   i::after { content: ""; position: absolute; top: -3px; right: 0; width: 6px; height: 6px; border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(45deg); }
