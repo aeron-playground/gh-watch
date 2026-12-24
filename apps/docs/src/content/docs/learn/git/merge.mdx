@@ -34,7 +34,7 @@ This is called a **fast-forward**. There was nothing to combine, so there can be
 
 ## When both sides are new
 
-Now somebody works on `node-version`, and `main` gets another commit too:
+Now you make a commit on a new branch, `node-version`:
 
 ```console edit="docs/setup.md|Install Node first.|Install Node 22 first."
 $ git switch -c node-version
@@ -44,10 +44,14 @@ $ git commit -am "Name the Node version"
  1 file changed, 1 insertion(+), 1 deletion(-)
 ```
 
+Then you go back to `main`:
+
 ```console
 $ git switch main
 Switched to branch 'main'
 ```
+
+And there, you commit something different:
 
 ```console edit="src/server.js|8080|9090"
 $ git commit -am "Use port 9090"

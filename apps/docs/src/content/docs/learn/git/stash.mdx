@@ -40,6 +40,8 @@ $ git stash push -m "Say how fast it starts"
 Saved working directory and index state On main: Say how fast it starts
 ```
 
+Then you begin something else, and put that aside too:
+
 ```console edit="docs/setup.md|Install Node first.|Install Node 22 first."
 $ git stash push -m "Name the Node version"
 Saved working directory and index state On main: Name the Node version
@@ -51,7 +53,7 @@ stash@{1}: On main: Say how fast it starts
 The newest one is on top, and it has the number 0. `git stash pop` takes that one. For another one, say its number:
 
 ```console
-$ git stash pop stash@{1}
+$ git stash pop 1
 On branch main
 Changes not staged for commit:
   (use "git add <file>..." to update what will be committed)
@@ -59,7 +61,7 @@ Changes not staged for commit:
 	modified:   README.md
 
 no changes added to commit (use "git add" and/or "git commit -a")
-Dropped stash@{1} (8c7ee7c0141c374c72ed88b0cf848a98cf7dfb64)
+Dropped refs/stash@{1} (8c7ee7c0141c374c72ed88b0cf848a98cf7dfb64)
 ```
 
 | Command | What it does |

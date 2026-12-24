@@ -65,13 +65,15 @@ A pull is a [fetch](#fetch-only-look) and then a [merge](../merge/). Here it was
 
 ## "Need to specify how to reconcile divergent branches"
 
-You made a commit, and Jonas pushed one at the same time. Now both sides have something new:
+This happens when both sides have something new. You make a commit, and Jonas pushes one at the same time:
 
 ```console edit="docs/setup.md|Install Node first.|Install Node 22 first."
 $ git commit -am "Name the Node version"
 [main 607d202] Name the Node version
  1 file changed, 1 insertion(+), 1 deletion(-)
 ```
+
+When you pull now, git stops:
 
 ```console jonas="README.md|License: MIT.|License: MIT, see the file LICENSE.|Name the license file"
 $ git pull upstream main

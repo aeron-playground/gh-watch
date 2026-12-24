@@ -8,7 +8,7 @@ import Commits from "../../../../components/book/Commits.astro";
 While you work on your branch, `main` goes on without you. A rebase takes your commits and puts them on top of the
 newest `main`, as if you had started today.
 
-<Commits alt="The history splits. faster-start has your commit, and main has a newer one from somebody else.">
+<Commits alt="The history splits. faster-start has your commit, and main has a newer one from Jonas." labels={["main", "faster-start"]}>
   Before: your branch began at an older commit.
 </Commits>
 
@@ -17,8 +17,8 @@ $ git rebase main
 Successfully rebased and updated refs/heads/faster-start.
 ```
 
-<Commits alt="One straight line. Your commit is on top of main, with a new id.">
-  After: one straight line, and your work is at its end.
+<Commits alt="One line without a split. Your commit comes after the one from Jonas, with a new id." labels={["main", "faster-start"]}>
+  After: the history does not split any more. Your work comes last.
 </Commits>
 
 ## Your commits get new ids

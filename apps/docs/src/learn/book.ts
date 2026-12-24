@@ -15,6 +15,7 @@ export const STARTS = { alone: { ...LUMEN_CLONED, start: "laptop" }, github: LUM
 const first = (...steps: string[]) => steps.map((s): [string, string] => ["first-contribution", s]);
 const conflicts = (...steps: string[]) => steps.map((s): [string, string] => ["conflicts", s]);
 const FAST = "edit README.md|It starts in one second.|It starts in half a second.", SAVED = 'git commit -am "Say how fast it starts"', PORT = "edit src/server.js|8080|9090";
+const NEWER = ["git switch main", "jonas src/server.js|8080|9090|Use port 9090", "git pull upstream main"]; // main has a commit from Jonas
 const TIP = "jonas docs/ports.md||Use port 3000 when 8080 is taken.|Add a tip about ports";
 const FASTER = ["git switch -c faster-start", FAST, SAVED];
 
@@ -45,8 +46,8 @@ export const BOOK: { title: string; pages: Page[] }[] = [
   { title: "Branches", pages: [
     { slug: "switch", start: "cloned", before: [...FASTER, "git switch main", "git push -q origin main:port-tips"] },
     { slug: "merge", before: [...FASTER, "git switch main"], steps: conflicts("merge") },
-    { slug: "rebase", before: [...FASTER, "git switch main", PORT, 'git commit -am "Use port 9090"', "git switch faster-start"], steps: [...first("rebase"), ...conflicts("rebase")] },
-    { slug: "merge-or-rebase", before: [...FASTER, "git branch by-merge", "git switch -c by-rebase", "git switch main", PORT, 'git commit -am "Use port 9090"'] },
+    { slug: "rebase", start: "cloned", before: [...FASTER, ...NEWER, "git switch faster-start"], steps: [...first("rebase"), ...conflicts("rebase")] },
+    { slug: "merge-or-rebase", start: "cloned", before: [...FASTER, "git branch by-merge", "git switch -c by-rebase", ...NEWER] },
     { slug: "conflicts", start: "cloned", before: [...FASTER, "jonas README.md|It starts in one second.|It starts in one second on any laptop.|Say that it works on any laptop", "git fetch upstream"], steps: conflicts("choose", "continue", "abort", "once-more", "write") },
     { slug: "stash", before: [FAST] },
   ] },

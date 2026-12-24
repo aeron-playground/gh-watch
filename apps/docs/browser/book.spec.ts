@@ -16,6 +16,10 @@ for (const [width, height] of [[320, 568], [390, 664], [1532, 748]] as const) te
         const b = box.getBoundingClientRect();
         for (const el of box.children) { const r = el.getBoundingClientRect(); if (r.top < b.top || r.bottom > b.bottom || r.left < b.left || r.right > b.right) out.push(`${slug}: "${el.textContent}" hangs out of its box`); }
       }
+      for (const box of document.querySelectorAll("figure.commits > div")) { // the newest commit is what the picture is about
+        const b = box.getBoundingClientRect(), last = Math.max(...[...box.querySelectorAll(".dot circle")].map((el) => el.getBoundingClientRect().right));
+        if (last > b.right || last < b.left + 60) out.push(`${slug}: the newest commit of "${box.getAttribute("aria-label")}" is out of view`);
+      }
       return out;
     }, slug));
   }
