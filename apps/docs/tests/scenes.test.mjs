@@ -6,7 +6,7 @@ import { CONFLICTS } from "../src/learn/lessons/conflicts.ts";
 import { FIRST } from "../src/learn/lessons/first-contribution.ts";
 import { at, head, laptop, myPr, original, own, stateOf, tidy } from "../src/learn/lessons/checks.ts";
 import { now, ownInputs, play, stepOf } from "../src/learn/runner.ts";
-import { CLONED, SCENES, again, copied, enter, openPlayground, savedWorld } from "../src/learn/scenes.ts";
+import { CLONED, SCENES, again, ask, copied, enter, openPlayground, savedWorld } from "../src/learn/scenes.ts";
 import { createStore } from "../src/learn/store.ts";
 
 const KEY = "gh-watch:learn";
@@ -229,6 +229,59 @@ test("a playground from another engine opens its scene again and says why", asyn
     same(b, now(play(scene(to))).v);
     assert.deepEqual(notes(b), ["The simulator got an update, so the playground starts again here."]);
   }
+});
+
+test("a link that asks for a start opens it, when there is no work to lose", async () => {
+  const st = memory(), s = await open(st);
+  assert.equal(await ask(s, "conflict"), true);
+  assert.equal(s.play.lesson, scene("conflict"));
+  assert.deepEqual(notes(s), ["A new start: A conflict."]);
+  assert.equal(s.canUndo(), false);
+  const later = await open(st); // the next visit, from another page
+  await later.run("git merge --abort");
+  later.undo();
+  assert.equal(await ask(later, "pr"), true);
+  assert.equal(later.play.lesson, scene("pr"));
+  later.undo();
+  assert.equal(later.play.lesson, scene("conflict"));
+});
+
+test("a link that asks for a start never takes the place of your work", async () => {
+  const st = memory(), first = await open(st);
+  await enter(first, scene("branch"));
+  await first.run("git switch -c mine");
+  const was = seen(first), s = await open(st), rows = s.rows.length;
+  assert.equal(await ask(s, "branch"), true); // the same start: go on, without a word
+  assert.equal(s.rows.length, rows);
+  assert.equal(await ask(s, "conflict"), true);
+  assert.equal(s.play.lesson, scene("branch"));
+  assert.equal(seen(s), was);
+  assert.match(notes(s).at(-1), /^Your work is kept\. New start: press "A conflict"\.$/);
+  assert.equal(seen(await open(st)), was);
+});
+
+test("a link that asks for a made-up start changes nothing", async () => {
+  const s = await open();
+  for (const id of [null, "", "nonsense", "__proto__", "yours"]) assert.equal(await ask(s, id), true);
+  assert.equal(s.play.lesson, CLONED);
+  assert.equal(s.rows.length, 0);
+});
+
+test("a start that a link asks for has no word about loading, because the page shows it only when it is ready", () => {
+  const out = JSON.parse(execFileSync(process.execPath, ["--input-type=module", "-e", `
+    import { ask, openPlayground } from "./src/learn/scenes.ts";
+    const s = await openPlayground(null, async () => { await import("@gh-watch/git-sim/later"); return import("@gh-watch/git-sim/help"); });
+    console.log(JSON.stringify([await ask(s, "conflict"), ...s.rows.map((r) => r.spans[0].text)]));`], { cwd: new URL("..", import.meta.url), encoding: "utf8" }));
+  assert.deepEqual(out, [true, "A new start: A conflict."]);
+});
+
+test("a start that does not load says so, and the link stays good for a reload", () => {
+  const out = JSON.parse(execFileSync(process.execPath, ["--input-type=module", "-e", `
+    import { ask, openPlayground } from "./src/learn/scenes.ts";
+    const s = await openPlayground(null, () => Promise.reject(new Error("offline")));
+    console.log(JSON.stringify([await ask(s, "conflict"), s.play.lesson.scene, s.rows.at(-1).spans[0].text]));`], { cwd: new URL("..", import.meta.url), encoding: "utf8" }));
+  assert.deepEqual(out.slice(0, 2), [false, "cloned"]);
+  assert.match(out[2], /did not load/);
 });
 
 test("a broken playground opens Just cloned", async () => {

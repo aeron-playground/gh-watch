@@ -3,7 +3,7 @@ import "./app.ts"; // it is on the page anyway, and this keeps it in one file wi
 import type { Course } from "./lesson.ts";
 import { deed, ready, type Deed } from "./people.ts";
 import { now } from "./runner.ts";
-import { CLONED, SCENES, again, copied, enter, openPlayground, savedWorld } from "./scenes.ts";
+import { CLONED, SCENES, again, ask, copied, enter, openPlayground, savedWorld } from "./scenes.ts";
 import type { Disk } from "./store.ts";
 
 export const LESSONS = ["first-contribution", "conflicts"]; // the pages that can lead here
@@ -13,9 +13,14 @@ const from = (): string | null => LESSONS.find((id) => id === new URLSearchParam
 
 export const COURSE: Course = {
   lesson: CLONED,
-  open(d, more) {
+  async open(d, more) {
     disk = d;
-    return openPlayground(d, more, from());
+    const store = await openPlayground(d, more, from()), url = new URL(location.href), scene = url.searchParams.get("scene");
+    if (scene !== null && await ask(store, scene)) {
+      url.searchParams.delete("scene"); // a reload keeps what the visitor does next
+      history.replaceState(history.state, "", url);
+    }
+    return store;
   },
   // The card is drawn once, on the server. Here only its buttons change.
   coach(root, store) {
