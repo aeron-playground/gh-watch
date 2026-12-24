@@ -1,0 +1,91 @@
+---
+title: Clean up your commits
+description: Put small commits together, change an old message, drop or move a commit, with git rebase --interactive.
+---
+
+While you work, you make commits like "Oops". Before others read them, you can tidy up. `git rebase -i` lets you edit
+the list of your last commits. The `i` stands for "interactive": git asks you.
+
+:::caution
+This makes new commits in place of the old ones. Do it only with commits that nobody else works with.
+:::
+
+## An example
+
+You have four commits. The second message has a typo, and the last commit only corrects the second one:
+
+```console
+$ git log --oneline -4
+fc51fb2 (HEAD -> faster-start) Oops, it is 24
+5c204a0 Say ready
+0977b82 Name the Nod version
+64cf38b Say how fast it starts
+```
+
+Now ask git to go through these four again, with `git rebase -i HEAD~4`. Your editor opens with a list. The **oldest** is on top:
+
+```text
+pick 64cf38b # Say how fast it starts
+pick 0977b82 # Name the Nod version
+pick 5c204a0 # Say ready
+pick fc51fb2 # Oops, it is 24
+```
+
+Change the first word of a line to say what should happen. You can also move lines:
+
+```text
+pick 64cf38b # Say how fast it starts
+reword 0977b82 # Name the Nod version
+fixup fc51fb2 # Oops, it is 24
+pick 5c204a0 # Say ready
+```
+
+Save, and close the editor. Because of `reword`, git opens it once more for the new message. This is the result:
+
+```console
+$ git rebase -i HEAD~4
+[detached HEAD c99f7c0] Name the Node version
+ Date: Fri Dec 18 00:07:00 2026 +0000
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+Successfully rebased and updated refs/heads/faster-start.
+$ git log --oneline -4
+51475ec (HEAD -> faster-start) Say ready
+ab67757 Name the Node version
+64cf38b Say how fast it starts
+8275b56 (main) Write the setup guide
+```
+
+Three clean commits are left, and nobody sees the "Oops". The ids are new from the first change on.
+
+## The words
+
+| Word | What it does |
+|---|---|
+| `pick` | take the commit as it is |
+| `reword` | take it, and let me change the message |
+| `squash` | put it into the commit above, and join both messages |
+| `fixup` | the same, but throw its message away |
+| `edit` | stop here, so that I can change the files |
+| `drop` | leave it out. Deleting the line does the same |
+
+## If something goes wrong
+
+- In the middle: `git rebase --abort` brings everything back.
+- After it: [`git reset --hard ORIG_HEAD`](../rebase/#take-it-back).
+- A commit does not fit any more, because you moved it? Then you get a [conflict](../conflicts/).
+
+## A shortcut for corrections
+
+If you know at once which commit you correct, say it:
+
+```sh
+git commit --fixup a1b2c3d
+git rebase -i --autosquash HEAD~4
+```
+
+Then git puts the line in the right place by itself.
+
+## Do you need this at all?
+
+Many projects use "Squash and merge". Then your whole pull request becomes one commit, and you do not have to tidy up.
+And if you only want **one** commit in the end, [`git reset --soft`](../reset/#make-many-commits-into-one) is easier.

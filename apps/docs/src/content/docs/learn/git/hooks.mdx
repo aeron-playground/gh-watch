@@ -1,0 +1,79 @@
+---
+title: "Hooks: let git check your work"
+description: A hook is a small program that git runs before a commit or a push. Write one, skip one, and share it.
+---
+
+A hook is a small program that git starts at a certain moment. For example, before each commit. If the program says
+"no", git does not commit.
+
+## Write one
+
+This one stops a commit that still has the word `TODO` in a new line. Save it as `.git/hooks/pre-commit`:
+
+```sh
+#!/bin/sh
+if git diff --staged | grep -q "^+.*TODO"; then
+  echo "There is still a TODO in this commit."
+  exit 1
+fi
+```
+
+`exit 1` means "no". Without it, the program ends with "yes".
+
+Git only runs it when it is allowed to run. On macOS and Linux, say so once:
+
+```console
+$ chmod +x .git/hooks/pre-commit
+```
+
+Now try it:
+
+```console edit="docs/setup.md|Setup|Setup (TODO: add a picture)"
+$ git commit -am "Write more about the setup"
+There is still a TODO in this commit.
+$ git status -s
+ M README.md
+ M docs/setup.md
+```
+
+There is no commit. Your changes are still there. Correct the file, and commit again:
+
+```console edit="docs/setup.md|Setup (TODO: add a picture)|Setup"
+$ git commit -am "Say how fast it starts"
+[main 98e5fd4] Say how fast it starts
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+```
+
+## The names
+
+The name of the file says when it runs:
+
+| File | When |
+|---|---|
+| `pre-commit` | before a commit. Good for quick checks |
+| `commit-msg` | after you wrote the message. Good to check its form |
+| `pre-push` | before a push. Good for tests that take longer |
+
+## Skip it once
+
+```sh
+git commit --no-verify
+```
+
+Do this only if you know why the hook says no.
+
+## Share it with others
+
+The folder `.git/hooks` is **not** part of the project. A clone does not have your hooks. Put them into a normal folder
+instead, and everybody runs this once:
+
+```sh
+git config core.hooksPath .githooks
+```
+
+Many projects use a tool for this, like [pre-commit](https://pre-commit.com) or
+[Husky](https://typicode.github.io/husky/).
+
+:::caution
+A hook can do everything that you can do. Look at the hooks of a project before you switch them on.
+:::

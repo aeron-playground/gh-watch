@@ -18,6 +18,9 @@ const FAST = "edit README.md|It starts in one second.|It starts in half a second
 const NEWER = ["git switch main", "jonas src/server.js|8080|9090|Use port 9090", "git pull upstream main"]; // main has a commit from Jonas
 const TIP = "jonas docs/ports.md||Use port 3000 when 8080 is taken.|Add a tip about ports";
 const FASTER = ["git switch -c faster-start", FAST, SAVED];
+const NODE = "edit docs/setup.md|Install Node first.|Install Node 22 first.";
+const FIXUP = `git config sequence.editor "sed -i -e '2s/^pick/reword/' -e '3{h;d}' -e '4{s/^pick/fixup/;G}'" && git config core.editor "sed -i s/Nod/Node/"`; // what the reader changes in the editor
+const HOOK = `git config core.hooksPath .git/hooks && mkdir -p .git/hooks && printf '%s\\n' '#!/bin/sh' 'if git diff --staged | grep -q "^+.*TODO"; then' '  echo "There is still a TODO in this commit."' '  exit 1' 'fi' > .git/hooks/pre-commit`; // the script on the page
 
 export const BOOK: { title: string; pages: Page[] }[] = [
   { title: "Start", pages: [
@@ -69,6 +72,19 @@ export const BOOK: { title: string; pages: Page[] }[] = [
     { slug: "wrong-branch", before: ["git branch port-tips", FAST, SAVED] },
     { slug: "rescue", before: [FAST, SAVED, PORT, 'git commit -am "Use port 9090"'] },
     { slug: "secret" },
+  ] },
+  { title: "Deeper", pages: [
+    { slug: "cherry-pick", before: ["git branch port-tips", ...FASTER, PORT, 'git commit -am "Use port 9090"', "git switch port-tips"] },
+    { slug: "clean-up-commits", before: [...FASTER, NODE, 'git commit -am "Name the Nod version"', "edit src/server.js|started|ready", 'git commit -am "Say ready"', "edit docs/setup.md|Node 22|Node 24", 'git commit -am "Oops, it is 24"', FIXUP] },
+    { slug: "tags", before: [FAST, SAVED] },
+    { slug: "bisect", before: [FAST, SAVED, PORT, 'git commit -am "Clean up the server"', NODE, 'git commit -am "Name the Node version"', "edit README.md|It logs every request.|It logs every request to a file.", 'git commit -am "Say where the log goes"', "edit src/server.js|started|ready", 'git commit -am "Say ready"'] },
+    { slug: "blame", before: [FAST, SAVED] },
+    { slug: "worktrees", before: [FAST] },
+    { slug: "submodules" },
+    { slug: "hooks", before: [HOOK, FAST] },
+    { slug: "large-files" },
+    { slug: "settings" },
+    { slug: "inside-git" },
   ] },
 ];
 

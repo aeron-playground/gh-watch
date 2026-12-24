@@ -1,0 +1,50 @@
+---
+title: "Worktrees: two branches at the same time"
+description: Open a second folder for another branch, so that you do not have to stash or stop what you are doing.
+---
+
+You are in the middle of something, and a quick fix is needed on another branch. You could [stash](../stash/). Or you
+open the other branch in a **second folder**. Both folders share one history.
+
+## Open a second folder
+
+```console
+$ git worktree add -b quick-fix ../lumen-fix main
+Preparing worktree (new branch 'quick-fix')
+HEAD is now at 8275b56 Write the setup guide
+$ git worktree list
+/home/you/lumen     8275b56 [main]
+/home/you/lumen-fix 8275b56 [quick-fix]
+```
+
+- `../lumen-fix` is the new folder, next to this one.
+- `-b quick-fix` makes a new branch for it, and `main` is where it begins.
+
+Your first folder is as it was, with all open changes:
+
+```console
+$ git status -s
+ M README.md
+```
+
+Now work in the second one, with `cd ../lumen-fix`. A commit there is at once in both, because it is the same project.
+
+For a branch that exists already, it is shorter: `git worktree add ../lumen-fix quick-fix`.
+
+## Close it
+
+```console
+$ git worktree remove ../lumen-fix
+$ git worktree list
+/home/you/lumen 8275b56 [main]
+```
+
+The branch and its commits stay. Only the folder is gone. If there are open changes in it, git refuses, so that you do
+not lose them.
+
+## Good to know
+
+- A branch can be open in only **one** folder. Git tells you if it is open in another one.
+- The new folder has only the files that git knows. So install the packages of the project there again, and copy files
+  like `.env`.
+- You deleted the folder by hand? Then `git worktree prune` tidies up.

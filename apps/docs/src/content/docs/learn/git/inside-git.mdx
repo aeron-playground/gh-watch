@@ -1,0 +1,92 @@
+---
+title: What is inside .git
+description: Look into the hidden folder and see how simple git is. Commits, folders and files are all small objects.
+---
+
+You never need this to use git. But it takes away the magic. All that git knows about your project is in the hidden
+folder `.git`.
+
+## A branch is a file with one line
+
+```console
+$ cat .git/HEAD
+ref: refs/heads/main
+$ git rev-parse main
+8275b568e60414cf2c239e98194c3df6ae6e140c
+```
+
+`HEAD` says which branch you are on. And the branch is only the id of a commit. That is why a branch costs nothing.
+
+## A commit is a small text
+
+`git cat-file -p` prints any object of git:
+
+```console
+$ git cat-file -p HEAD
+tree 5e3c5228a8748f03a302daebcfe00ab189734f27
+parent 7b133d704198e466ba33f9c2c17b0e8830b594b6
+author Mira Chen <mira@lumen.example> 1797552120 +0000
+committer Mira Chen <mira@lumen.example> 1797552120 +0000
+
+Write the setup guide
+```
+
+| Line | What it is |
+|---|---|
+| `tree` | the picture of all files at this moment |
+| `parent` | the commit before. A merge has two, and the first commit has none |
+| `author`, `committer` | who, and when. The long number counts the seconds since 1970 |
+
+## A tree is a list of files
+
+```console
+$ git cat-file -p HEAD^{tree}
+100644 blob 282c158a7a8353d88699d7f3a9df8fadb2cfb460	README.md
+040000 tree dc27749de7c827c30f2b4a3e8412bca2d3ad552d	docs
+040000 tree f2379d21cd70d0a97a4d52a9fd7e647fb4d5c2b8	src
+```
+
+A `blob` is a file, and a `tree` is a folder. `100644` means a normal file.
+
+## A blob is only the text
+
+```console
+$ git cat-file -p HEAD:docs/setup.md
+Setup
+Install Node first.
+Then run the start command.
+Open the page in a browser.
+```
+
+The name of the file is not in it. The name is in the tree.
+
+## Where the ids come from
+
+The id is made from the **content**, with a kind of calculation that always gives the same answer:
+
+```console
+$ git hash-object docs/setup.md
+72b741193e3421ac49306088d2c4cec301373be5
+```
+
+This is the same id as in the tree of the folder `docs`. Now some things are easy to understand:
+
+- **Two files with the same text** have the same id. Git keeps the text only once.
+- **You cannot change a commit.** Another content gives another id, so it is another commit.
+- **All later commits change too**, because each one has the id of its parent inside. That is what you see after a
+  [rebase](../rebase/).
+
+## What else is there
+
+| Name | What it is |
+|---|---|
+| `objects/` | all commits, trees and blobs |
+| `refs/` | branches and tags. Git often packs them into the file `packed-refs` |
+| `index` | the files that you staged |
+| `config` | the [settings](../settings/) of this project |
+| `hooks/` | your [hooks](../hooks/) |
+| `logs/` | the [reflog](../rescue/) |
+
+:::caution
+Look, but do not change anything in `.git` by hand. And if you delete the folder, the whole history is gone.
+:::
