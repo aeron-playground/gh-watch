@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { dist, element, read, visibleText } from "./dist.mjs";
 import { scriptsOf } from "../scripts/budget.mjs";
-import { filesIn } from "../scripts/html.mjs";
 
 const html = read("index.html");
 const REPO = "https://github.com/aeron-playground/gh-watch";
@@ -13,24 +12,38 @@ test("the hero says the headline and the real install command", () => {
   assert.ok(html.includes("omarchy plugin add https://github.com/aeron-playground/omarchy-github-watch --enable"));
 });
 
-test("the navbar links carry the base path", () => {
+test("the bar leads to each part of the site, and marks where you are", () => {
   const nav = element(html, "nav");
-  for (const href of ["/gh-watch/#demo", "/gh-watch/guide/", "/gh-watch/learn/", "/gh-watch/changelog/",
-    "/gh-watch/guide/install/", REPO]) {
-    assert.ok(nav.includes(`href="${href}"`), href);
+  assert.deepEqual([...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]), ["/gh-watch/", "/gh-watch/learn/", "/gh-watch/learn/git/", "/gh-watch/guide/"]);
+  assert.match(nav, /href="\/gh-watch\/" aria-current="page"/);
+  assert.equal(nav.match(/aria-current/g).length, 1);
+  assert.match(element(read("learn/index.html"), "nav"), /href="\/gh-watch\/learn\/" aria-current="page"/);
+});
+
+test("the pages that are not in the bar can be reached too", () => {
+  for (const href of ["/gh-watch/guide/install/", "/gh-watch/guide/terminal/", "/gh-watch/guide/gentle/", "/gh-watch/guide/reading-the-panel/", "/gh-watch/changelog/", REPO]) {
+    assert.ok(html.includes(`href="${href}"`), href);
   }
 });
 
-test("terminal links to its guide page, editor is not a link", () => {
-  assert.ok(html.includes('href="/gh-watch/guide/terminal/"'));
-  assert.doesNotMatch(html, /<a\b[^>]*>\s*Editor/);
-  assert.match(visibleText(html), /Editor · soon/);
+test("the icon in the bar says what it opens", () => {
+  const icon = /<button class="barIcon"[^>]*>/.exec(html)[0];
+  assert.match(icon, /aria-label="GitHub watch, 5 new"/);
+  assert.match(icon, /aria-expanded="true"/);
+  assert.ok(html.includes(`id="${/aria-controls="([^"]+)"/.exec(icon)[1]}"`));
+  assert.match(read("learn/index.html"), /<a class="barIcon" href="\/gh-watch\/#panel"/); // no panel on that page
 });
 
-test("the menu button says what it controls", () => {
-  const id = /<button[^>]*aria-controls="([^"]+)"[^>]*aria-expanded="false"|<button[^>]*aria-expanded="false"[^>]*aria-controls="([^"]+)"/.exec(html);
-  assert.ok(id);
-  assert.ok(html.includes(`id="${id[1] ?? id[2]}"`));
+test("the terminal window prints what the real command prints", () => {
+  const text = /<pre class="term[^>]*>([\s\S]*?)<\/pre>/.exec(html)[1].replace(/<[^>]+>/g, "");
+  assert.equal(text.trimEnd(), `$ gh watch
+Last 7 days · updated 2m ago
+                        Opened  Merged  Issues
+lumen-dev/lumen             38      27       9  3 new
+nimbus/cli                  21      16      30  2 new
+@ana-k in quill/editor       6       4       3
+@you                        12      10       1
+$`);
 });
 
 test("no mockup leftovers and no promises we cannot keep", () => {
@@ -57,7 +70,7 @@ test("the home page loads no code of the lessons", () => {
 
 test("the page works before any script runs", () => {
   assert.match(visibleText(html), /4,987/);
-  assert.match(visibleText(html), /git fetch upstream/);
+  assert.match(visibleText(element(html, "aside")), /docs: add a quick start/);
 });
 
 test("the page has a footer with the license", () => {
@@ -68,22 +81,6 @@ test("the page has one h1, a description and a language", () => {
   assert.equal(html.match(/<h1\b/g).length, 1);
   assert.match(html, /<html[^>]* lang="en"/);
   assert.match(html, /<meta name="description" content="[^"]{50,160}"/);
-});
-
-// Removes every block that starts with the given media query, with whatever is nested in it.
-function withoutMedia(css, query) {
-  for (let at = css.indexOf(query); at >= 0; at = css.indexOf(query)) {
-    let end = css.indexOf("{", at) + 1;
-    for (let open = 1; open > 0; end++) open += css[end] === "{" ? 1 : css[end] === "}" ? -1 : 0;
-    css = css.slice(0, at) + css.slice(end);
-  }
-  return css;
-}
-
-test("the menu button does not need a new browser", () => {
-  const css = filesIn(fileURLToPath(dist("_astro")), ".css").map((f) => read("_astro/" + f)).join("\n").replace(/\s+/g, "");
-  const old = withoutMedia(withoutMedia(css, "@media(scripting:enabled)"), "@media(scripting:none)");
-  assert.match(old, /\.menu[^{},]*\{display:inline-block/);
 });
 
 test("the free check is only promised with a login", () => {

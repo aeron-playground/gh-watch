@@ -20,9 +20,9 @@ async function open(path, viewport = { width: 1532, height: 748 }, deviceScaleFa
 }
 const photo = async (part, options) => `data:image/png;base64,${(await part.screenshot(options)).toString("base64")}`;
 
-// The home page brings our font and colours. Only its body is replaced.
+// The playground brings our font and colours. Only its body is replaced.
 async function card(name, css, html) {
-  const page = await open("", { width: 1200, height: 630 }, 1);
+  const page = await open("learn/playground/", { width: 1200, height: 630 }, 1);
   await page.evaluate(([css, html]) => { document.body.innerHTML = `<style>${css}</style><div class="card">${html}<b class="name">gh-watch<i></i></b></div>`; }, [`
     body { margin: 0; overflow: hidden; }
     .card { position: relative; width: 1200px; height: 630px; overflow: hidden; color: var(--ink); }
@@ -39,19 +39,19 @@ async function card(name, css, html) {
 
 mkdirSync(file("public/share"), { recursive: true });
 
-const home = await open("", { width: 940, height: 748 });
-await home.addStyleTag({ content: ".scene .editor, .scene .sky { visibility: hidden; }" }); // else they show at the round corners
-await home.locator(".scene").scrollIntoViewIfNeeded();
-await home.locator(".panel .trow").first().waitFor();
-await home.waitForTimeout(500);
-const panel = await photo(home.locator(".panel")), bar = await photo(home.locator(".scene .bar"));
-await card("home", `
-  .card { background: linear-gradient(#4c82ec, #22409a); }
-  .bar { left: 20px; top: 20px; width: 1160px; border-radius: 16px; }
-  h1 { left: 48px; top: 178px; color: #fff; font-size: 58px; line-height: 1.06; }
-  .name { left: 48px; right: auto; top: 536px; color: #fff; }
-  .panel { left: 476px; top: 92px; width: 676px; border-radius: 17px; box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.55); }`,
-`<img class="bar" src="${bar}"><h1>Every repo<br>you care about,<br>one click away</h1><img class="panel" src="${panel}">`);
+// The real home page, with only its headline and the panel, and larger letters.
+const home = await open("", { width: 1200, height: 630 }, 1);
+await home.addStyleTag({ content: `
+  .git, .shell, .more, footer, .hello p, .cmd, .tray .look, .refresh, .made { display: none !important; }
+  .bar { height: 48px !important; font-size: 19px; }
+  .screen { grid-template: minmax(0, 1fr) / 440px minmax(0, 1fr) !important; height: 582px !important; min-height: 0 !important; }
+  .hello .in { padding-inline: 30px !important; }
+  h1 { font-size: 43px !important; }
+  .panel { zoom: 1.32; }` });
+await home.evaluate(() => { document.documentElement.dataset.look = "tokyo-night"; });
+await home.locator("#panel[data-ready]").waitFor();
+await home.waitForTimeout(300);
+await home.screenshot({ path: file("public/share/home.png") });
 
 const play = await open("learn/playground/?scene=behind");
 await play.locator('[data-scene="behind"][aria-pressed="true"]').waitFor();

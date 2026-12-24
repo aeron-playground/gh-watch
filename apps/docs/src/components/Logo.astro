@@ -1,35 +1,10 @@
 ---
-// The name wears the badge. "live" follows the demo's count, "dot" is for pages without a demo.
-interface Props { badge: "live" | "dot" }
-const { badge } = Astro.props;
+// The name wears a badge, like the icon in the bar.
 ---
-<span class="logo"><span class="word">gh-watch</span>{badge === "live"
-  ? <b class="nbadge" data-live aria-hidden="true">5</b>
-  : <b class="nbadge dot" aria-hidden="true"></b>}</span>
+<span class="logo"><span class="word">gh-watch</span><b class="nbadge dot" aria-hidden="true"></b></span>
 
 <style>
   .logo { display: inline-flex; align-items: flex-start; color: var(--logo-ink, var(--ink)); }
   .word { font-weight: 600; font-size: 23px; letter-spacing: -0.05em; line-height: 1; }
-  .nbadge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 18px;
-    height: 18px;
-    margin: -9px 0 0 -3px;
-    padding: 0 5px;
-    border-radius: 999px;
-    background: var(--red);
-    box-shadow: 0 0 0 2px var(--logo-ring, #fff);
-    color: #fff;
-    font-size: 11px;
-    font-weight: 600;
-    line-height: 1;
-  }
-  .dot { min-width: 10px; width: 10px; height: 10px; margin: -4px 0 0 0; padding: 0; }
-  .nbadge:global(.gone) { opacity: 0; transform: scale(0.3); }
-  @media (prefers-reduced-motion: no-preference) {
-    .nbadge { transition: opacity 0.3s, transform 0.3s; }
-    .nbadge:global(.pop) { animation: pop 0.5s ease; }
-  }
+  .dot { width: 10px; height: 10px; margin-top: -4px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 2px var(--logo-ring, #fff); }
 </style>

@@ -32,9 +32,9 @@ function rollNumber(el: HTMLElement, from: number, to: number) {
   requestAnimationFrame(step);
 }
 
-export function createView(scene: HTMLElement) {
-  const find = <T extends HTMLElement>(selector: string) => scene.querySelector<T>(selector)!;
-  const panel = find(".panel");
+export function createView() {
+  const find = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+  const panel = find("#panel");
   const grid = find(".grid");
   const icon = find(".barIcon");
   const badge = find(".barIcon small");
@@ -93,11 +93,7 @@ export function createView(scene: HTMLElement) {
     if (text) badge.textContent = text;
     badge.classList.toggle("gone", text === "");
     icon.setAttribute("aria-label", text ? `GitHub watch, ${text} new` : "GitHub watch");
-    if (pop) {
-      restart(badge, "pop");
-      restart(icon, "glow");
-    }
-    window.dispatchEvent(new CustomEvent("ghw:badge", { detail: { text, pop } }));
+    if (pop) restart(badge, "pop");
   }
 
   function draw(s: DemoState, now: number, o: DrawOptions = {}) {
@@ -127,16 +123,12 @@ export function createView(scene: HTMLElement) {
   }
 
   return {
-    scene, panel, grid, icon, input, undo, refresh, row, draw, tick,
+    panel, grid, icon, input, undo, refresh, row, draw, tick,
 
     setOpen(open: boolean) {
       panel.classList.toggle("closed", !open);
       panel.inert = !open;
       icon.setAttribute("aria-expanded", String(open));
-      if (!open) return;
-      grid.querySelectorAll<HTMLElement>(".head, .trow").forEach((r, i) => r.style.setProperty("--i", String(i)));
-      restart(panel, "opening");
-      setTimeout(() => panel.classList.remove("opening"), 900);
     },
 
     // Closing a row only slides it shut. The next draw gives the same result.
@@ -176,13 +168,6 @@ export function createView(scene: HTMLElement) {
     },
 
     clearToast() { toast.classList.remove("show"); },
-
-    setTheme(name: string) {
-      panel.dataset.theme = name;
-      for (const b of scene.querySelectorAll<HTMLElement>("[data-theme-name]")) {
-        b.setAttribute("aria-pressed", String(b.dataset.themeName === name));
-      }
-    },
   };
 }
 

@@ -1,35 +1,10 @@
-// Starts the desktop demo and connects the visitor's clicks and keys to it.
+// Connects the visitor's clicks and keys to the panel, and brings news while it can be seen.
 import { createPanel } from "./panel.ts";
-import { createTour } from "./tour.ts";
 import { createView, reducedMotion } from "./view.ts";
 
-export function start(scene: HTMLElement): void {
-  const view = createView(scene);
-  const panel = createPanel(view);
-  const tour = createTour(view, panel);
-  const modeText = scene.querySelector<HTMLElement>(".modeText")!;
-  const replay = scene.querySelector<HTMLButtonElement>(".replay")!;
-  const clock = scene.querySelector<HTMLElement>(".clock")!;
-  const touch = window.matchMedia("(hover: none)").matches;
-
-  function playTour() {
-    modeText.textContent = `Playing a short tour · ${touch ? "tap" : "click"} anywhere to try it`;
-    replay.hidden = true;
-    tour.start();
-  }
-
-  function yourTurn() {
-    tour.stop();
-    panel.allowRefresh();
-    modeText.textContent = "Your turn · made-up data, sped up";
-    replay.hidden = reducedMotion();
-    void tour.live();
-  }
-
-  function setOpen(open: boolean) {
-    panel.setOpen(open);
-    tour.showHint(!open);
-  }
+export function start(): void {
+  const view = createView(), panel = createPanel(view);
+  const stacked = matchMedia("(max-width: 1000px)"); // the windows stand under each other
 
   function act(el: HTMLElement) {
     const key = el.closest<HTMLElement>(".trow")?.dataset.key ?? "";
@@ -49,67 +24,42 @@ export function start(scene: HTMLElement): void {
     }
   }
 
-  // A click, not a press, so scrolling past on a phone never stops the tour.
-  scene.addEventListener("click", (e) => {
-    const target = e.target as Element;
+  view.panel.addEventListener("click", (e) => {
     view.clearToast();
-    if (target.closest(".replay")) return playTour();
-    const tookOver = tour.playing;
-    if (tookOver) yourTurn();
-    const theme = target.closest<HTMLElement>("[data-theme-name]");
-    const action = target.closest<HTMLElement>(".panel [data-act]");
-    if (target.closest(".barIcon")) setOpen(!panel.open);
-    else if (theme) {
-      view.setTheme(theme.dataset.themeName!);
-      setOpen(true);
-    } else if (action) act(action);
-    else if (!target.closest(".panel, .controls")) setOpen(tookOver);
-    else if (tookOver && !panel.open) setOpen(true);
+    const el = (e.target as Element).closest<HTMLElement>("[data-act]");
+    if (el) act(el);
   });
 
-  // Typing or tabbing into the panel is taking over too.
-  view.panel.addEventListener("keydown", () => { if (tour.playing) yourTurn(); });
+  view.icon.addEventListener("click", () => {
+    if (!stacked.matches && scrollY < 40) return panel.setOpen(!panel.open);
+    panel.setOpen(true);
+    view.panel.scrollIntoView({ behavior: reducedMotion() ? "instant" : "smooth" });
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !panel.open || stacked.matches) return;
+    const inside = view.panel.contains(document.activeElement);
+    panel.setOpen(false);
+    if (inside) view.icon.focus({ preventScroll: true });
+  });
+
   view.input.addEventListener("input", () => view.showError(""));
   view.input.addEventListener("keydown", (e) => {
     if (e.key !== "Enter" || e.isComposing) return;
     e.preventDefault();
     if (panel.add(view.input.value)) view.toast("Added. Its numbers come with the next refresh, like in the plugin.");
   });
-  scene.addEventListener("keydown", (e) => {
-    if (e.key !== "Escape" || !panel.open) return;
-    if (tour.playing) yourTurn();
-    setOpen(false);
-    view.icon.focus({ preventScroll: true });
-  });
 
-  function drawClock() {
-    const d = new Date();
-    const two = (n: number) => String(n).padStart(2, "0");
-    const day = d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
-    const colon = document.createElement("i");
-    colon.className = "colon";
-    colon.textContent = ":";
-    clock.replaceChildren(`${day} ${two(d.getHours())}`, colon, two(d.getMinutes()));
+  let onScreen = true;
+  new IntersectionObserver((all) => { onScreen = all[all.length - 1].isIntersecting; }).observe(view.panel);
+  // The real plugin checks every 15 to 60 minutes.
+  function news(key?: string) {
+    if (!document.hidden && (onScreen || !panel.open)) panel.backgroundCheck(key);
+    setTimeout(news, 16_000 + Math.random() * 8_000);
   }
-  drawClock();
-  let minute = new Date().getMinutes();
-  setInterval(() => {
-    if (document.hidden) return;
-    if (panel.open) panel.tick();
-    if (new Date().getMinutes() === minute) return;
-    minute = new Date().getMinutes();
-    drawClock();
-  }, 1000);
+  setTimeout(news, 5_000, "lumen-dev/lumen");
+  setInterval(() => { if (panel.open && !document.hidden) panel.tick(); }, 1000);
 
   panel.draw();
-  if (reducedMotion()) {
-    panel.setOpen(true);
-    scene.classList.add("ready");
-    yourTurn();
-    return;
-  }
-  // Start closed without playing the closing motion.
-  view.setOpen(false);
-  requestAnimationFrame(() => scene.classList.add("ready"));
-  playTour();
+  view.panel.dataset.ready = "";
 }

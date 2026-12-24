@@ -41,11 +41,11 @@ export const faint = (page: Page): Promise<string[]> => page.evaluate(() => {
 
 const CONTROLS = "button:not(:disabled), a[href], [role=button], input, textarea";
 
-// The names that belong to more than one control. Two buttons that run the same command may share one.
+// The names that belong to more than one control that can be used. Two buttons for the same command may share one.
 export const sameNames = (page: Page): Promise<string[]> => page.evaluate((controls) => {
   const seen = new Map<string, HTMLElement[]>();
   for (const el of document.querySelectorAll<HTMLElement>(controls)) {
-    if (!el.checkVisibility({ visibilityProperty: true }) || el.closest(".nojs")) continue;
+    if (!el.checkVisibility({ visibilityProperty: true }) || el.closest(".nojs, [inert]")) continue;
     const name = (el.getAttribute("aria-label") ?? el.innerText).replace(/\s+/g, " ").trim();
     seen.set(name, [...(seen.get(name) ?? []), el]);
   }

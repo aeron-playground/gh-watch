@@ -1,9 +1,7 @@
 ---
 import { GIT } from "@gh-watch/git-sim/start";
 import "@gh-watch/git-sim/later";
-import Footer from "../../components/home/Footer.astro";
-import Nav from "../../components/home/Nav.astro";
-import Home from "../../layouts/Home.astro";
+import Desk from "../../layouts/Desk.astro";
 import { CONFLICTS } from "../../learn/lessons/conflicts.ts";
 import { FIRST } from "../../learn/lessons/first-contribution.ts";
 import { page } from "../../lib/links.ts";
@@ -14,93 +12,84 @@ const lessons = [
   { lesson: CONFLICTS, text: "A teammate changed the same line as you. You read the markers, choose the words, and finish it in two ways." },
 ];
 ---
-<Home
+<Desk
   title="Learn git by doing it | gh-watch"
   description="Free lessons in your browser. Type git commands or drag commits, and see what each one does, from your first fork to your first conflict."
+  at="learn/"
 >
-  <Nav />
-  <main class="wrap">
-    <h1>Learn git by doing it</h1>
-    <p class="lede">Type a command or drag a commit, and see what it does. You practise in a git simulator that runs in your browser, checked against real git. Nothing on GitHub or on your computer changes.</p>
+  <main class="tiles">
+    <section class="w first wide">
+      <div class="in">
+        <h1>Learn git by doing it</h1>
+        <p>Type a command or drag a commit, and see what it does. You practise in a git simulator that runs in your browser, checked against real git. Nothing on GitHub or on your computer changes.</p>
+      </div>
+    </section>
 
     {lessons.map(({ lesson, text }, i) => (
-      <section class="lesson">
-        <div class="top">
-          <div>
-            <h2>Lesson {i + 1}: {lesson.title}</h2>
-            <p>{text} {lesson.steps.length} short steps, and the page remembers where you stopped.</p>
-          </div>
-          <a class="pill blue" href={page(`learn/${lesson.id}/`)}>Start lesson {i + 1}</a>
+      <section class="w">
+        <div class="in">
+          <h2>Lesson {i + 1}: {lesson.title}</h2>
+          <p>{text} {lesson.steps.length} short steps, and the page remembers where you stopped.</p>
+          <ol style={`--n: ${lesson.chapters.length}`}>{lesson.chapters.map((name) => <li>{name}</li>)}</ol>
         </div>
-        <ol style={`--n: ${lesson.chapters.length}`}>{lesson.chapters.map((name) => <li>{name}</li>)}</ol>
+        <div class="go"><a href={page(`learn/${lesson.id}/`)}>Start lesson {i + 1}</a></div>
       </section>
     ))}
 
-    <section class="lesson free">
-      <div class="top">
-        <div>
-          <h2>Playground</h2>
-          <p>No steps and no goal. Start from a branch, an open pull request or a conflict. Try any command, play the teammate and the maintainer, and take everything back with Undo.</p>
-        </div>
-        <a class="pill blue" href={page("learn/playground/")}>Open the playground</a>
+    <section class="w">
+      <div class="in">
+        <h2>Playground</h2>
+        <p>No steps and no goal. Start from a branch, an open pull request or a conflict. Try any command, play the teammate and the maintainer, and take everything back with Undo.</p>
+        <pre class="term" aria-hidden="true"><span class="p">~/lumen (main) $</span> git switch -c idea
+Switched to a new branch 'idea'
+<span class="p">~/lumen (idea) $</span> <i class="caret"></i></pre>
       </div>
+      <div class="go"><a href={page("learn/playground/")}>Open the playground</a></div>
     </section>
 
-    <section class="lesson book">
-      <div class="top">
-        <div>
-          <h2>The git book</h2>
-          <p>Short pages in simple words, for when you want to know why. What a commit is, what a branch is, and what to do when git says no. Every example was run in real git.</p>
-        </div>
-        <a class="pill blue" href={page("learn/git/")}>Open the git book</a>
+    <section class="w">
+      <div class="in">
+        <h2>The git book</h2>
+        <p>Short pages in simple words, for when you want to know why. What a commit is, what a branch is, and what to do when git says no. Every example was run in real git.</p>
+        <pre class="term" aria-hidden="true"><span class="r"> ! [rejected]        main -> main (fetch first)</span>
+<span class="d">Somebody pushed before you. Pull first, then push again.</span></pre>
       </div>
+      <div class="go"><a href={page("learn/git/")}>Open the git book</a><a href={page("learn/git/errors/")}>Git says an error</a></div>
     </section>
 
-    <section class="knows">
-      <h2>What the simulator knows</h2>
-      <ul>{known.map((name) => <li><code>git {name}</code></li>)}</ul>
-      <p>It also has a pretend <code>gh</code> for forks and pull requests, and a few words like <code>cd</code> and <code>ls</code>. Some git features are not there yet, for example <code>git tag</code> and <code>git rebase -i</code>. When you type one of those, the simulator tells you so.</p>
-      <p>Want to help on a real project? Read <a href={page("guide/contributing/")}>how to use gh-watch when you contribute</a>.</p>
+    <section class="w wide">
+      <div class="in">
+        <h2>What the simulator knows</h2>
+        <ul>{known.map((name) => <li><code>git {name}</code></li>)}</ul>
+        <p>It also has a pretend <code>gh</code> for forks and pull requests, and a few words like <code>cd</code> and <code>ls</code>. Some git features are not there yet, for example <code>git tag</code> and <code>git rebase -i</code>. When you type one of those, the simulator tells you so.</p>
+        <p>Want to help on a real project? Read <a href={page("guide/contributing/")}>how to use gh-watch when you contribute</a>.</p>
+      </div>
     </section>
   </main>
-  <Footer />
-</Home>
+</Desk>
 
 <style>
-  main { padding-block: clamp(36px, 6vw, 72px) 48px; }
-  h1 { margin: 0 0 14px; font-size: clamp(38px, 5.4vw, 62px); font-weight: 500; letter-spacing: -0.035em; line-height: 1.02; text-align: center; text-wrap: balance; }
-  .lede { max-width: 640px; margin-inline: auto; margin-bottom: 40px; }
-  h2 { margin: 0 0 8px; font-size: 24px; text-align: left; }
-  section p { max-width: 68ch; margin: 0; color: var(--body); font-size: 16px; line-height: 1.5; }
+  main { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wide { grid-column: 1 / -1; }
+  p { max-width: 84ch; }
+  h1 + p { font-size: 15.5px; }
+  pre { margin-top: auto; padding-top: 6px; }
 
-  .lesson { padding: clamp(22px, 3vw, 34px); border-radius: 32px; background: var(--sky); }
-  .lesson + .lesson { margin-top: 14px; background: var(--mint); }
-  .lesson + .free { background: var(--sun); }
-  .lesson + .book { background: var(--rose); }
-  .top { display: flex; align-items: center; justify-content: space-between; gap: 20px 32px; }
-  .lesson h2 { font-size: clamp(26px, 3vw, 34px); }
+  /* The chapters, drawn as commits on a line */
+  ol { display: grid; grid-template-columns: repeat(var(--n), 1fr); margin: auto 0; padding: 12px 0 6px; }
+  ol li { position: relative; padding: 32px 4px 0; font-size: 13px; line-height: 1.35; text-align: center; }
+  ol li::before { content: ""; position: absolute; z-index: 1; top: 0; left: calc(50% - 11px); width: 22px; height: 22px; background: var(--ac); }
+  ol li + li::after { content: ""; position: absolute; top: 9px; right: 50%; width: 100%; height: 4px; background: var(--line); }
+  ol li:last-child::before { background: var(--grn); }
 
-  /* The chapters, drawn like the commits in the lesson */
-  ol { display: grid; grid-template-columns: repeat(var(--n), 1fr); margin: 26px 0 0; padding: 26px 10px 20px; border-radius: 22px; background: #fff; list-style: none; }
-  li { font-size: 15px; font-weight: 500; }
-  ol li { --c: #f5781f; position: relative; padding: 42px 6px 0; text-align: center; }
-  ol li::before { content: ""; position: absolute; z-index: 1; top: 0; left: calc(50% - 14px); width: 28px; height: 28px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 4px #fff; }
-  ol li + li::after { content: ""; position: absolute; top: 12.5px; right: 50%; width: 100%; height: 3px; background: #c5c9d2; }
-  ol li:first-child { --c: var(--blue); }
-  ol li:last-child::before { background: #fff; box-shadow: inset 0 0 0 6px var(--blue), 0 0 0 4px #fff; }
+  ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
+  ul code { display: block; padding: 2px 9px; border: 2px solid var(--up); }
 
-  .knows { margin-top: 44px; padding-inline: clamp(4px, 3vw, 34px); }
-  .knows ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 18px; padding: 0; list-style: none; }
-  .knows li code { display: block; padding: 5px 10px; border-radius: 8px; background: #fff; }
-  code { font: 500 13px var(--mono); }
-  .knows p + p { margin-top: 10px; }
-  .knows a { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
-
-  @media (max-width: 860px) {
-    .top { flex-direction: column; align-items: flex-start; }
-    ol { grid-template-columns: 1fr; gap: 16px; padding: 22px 20px; }
-    ol li { padding: 3px 0 3px 44px; text-align: left; }
+  @media (max-width: 1000px) { main { display: flex; flex-direction: column; } }
+  @media (max-width: 560px) {
+    ol { grid-template-columns: 1fr; gap: 12px; }
+    ol li { padding: 2px 0 2px 36px; text-align: left; }
     ol li::before { left: 0; }
-    ol li + li::after { top: -30px; right: auto; left: 12.5px; width: 3px; height: 44px; }
+    ol li + li::after { top: -24px; right: auto; left: 9px; width: 4px; height: 40px; }
   }
 </style>

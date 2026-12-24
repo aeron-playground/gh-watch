@@ -4,8 +4,8 @@ import { Font } from "astro:assets";
 import { page } from "../lib/links.ts";
 import Share from "./Share.astro";
 
-interface Props { title: string; description: string; viewport?: string }
-const { title, description, viewport = "width=device-width, initial-scale=1" } = Astro.props;
+interface Props { title: string; description: string; viewport?: string; font?: "--font-sans" | "--font-mono"; colors?: [dark: string, light: string] }
+const { title, description, viewport = "width=device-width, initial-scale=1", font = "--font-sans", colors } = Astro.props;
 const url = new URL(Astro.url.pathname, Astro.site);
 ---
 <meta charset="utf-8" />
@@ -19,6 +19,6 @@ const url = new URL(Astro.url.pathname, Astro.site);
 <meta property="og:url" content={url} />
 <Share />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="theme-color" content="#f3f3f0" />
-<Font cssVariable="--font-sans" preload />
+{colors ? <><meta name="theme-color" content={colors[0]} media="(prefers-color-scheme: dark)" /><meta name="theme-color" content={colors[1]} media="(prefers-color-scheme: light)" /></> : <meta name="theme-color" content="#f3f3f0" />}
+<Font cssVariable={font} preload />
 <link rel="icon" href={page("favicon.svg")} type="image/svg+xml" />

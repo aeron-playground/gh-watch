@@ -1,0 +1,116 @@
+/* The plugin's panel. Global, because a script draws its rows. */
+.panel {
+  --cols: minmax(0, 1fr) 68px 58px 58px 66px;
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  margin-top: -10px; /* up to the bar */
+  padding: 12px 12px 10px;
+  border: 2px solid var(--ora);
+  border-top: 0;
+  background: var(--bg);
+  font-size: 13px;
+  line-height: 1.35;
+
+  & button { padding: 0; text-align: left; }
+  &.closed { visibility: hidden; transform: translateY(-105%); }
+
+  & .top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 6px 5px; }
+  & .title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; margin-right: auto; }
+  & .title b { color: var(--hi); font-size: 14px; }
+  & .updated { color: var(--dim); font-size: 12px; }
+  & .pb { min-height: 26px; padding: 1px 9px; border: 2px solid var(--line); font-variant-numeric: tabular-nums; }
+  & .pb:is(.on, :hover) { border-color: var(--ora); color: var(--hi); }
+  & .refresh[aria-disabled="true"] { border-style: dashed; }
+  & .spin { display: inline-block; }
+
+  & .grid { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  & .cells { display: grid; grid-template-columns: var(--cols); gap: 6px; align-items: center; min-height: 25px; padding: 0 6px; }
+  & .head { position: sticky; top: 0; z-index: 1; background: var(--bg); color: var(--dim); font-size: 12px; }
+  & .head .cells > :not(:first-child), & .num, & .last { text-align: right; }
+  & .trow .cells { cursor: pointer; }
+  & .trow .cells:hover, & .item:hover { background: var(--up); }
+  & .trow .cells:hover *, & .item:hover * { color: var(--hi); }
+  & .target { display: flex; align-items: center; min-width: 0; }
+  & .tri { flex: none; width: 24px; height: 24px; margin-left: -6px; color: var(--dim); text-align: center; }
+  & .name { min-width: 0; min-height: 24px; overflow: hidden; color: var(--hi); text-overflow: ellipsis; white-space: nowrap; }
+  & .person { flex: none; color: var(--ac); }
+  & .name:hover { text-decoration: underline; }
+  & .sub { min-width: 0; margin-left: 8px; overflow: hidden; color: var(--dim); text-overflow: ellipsis; white-space: nowrap; }
+  & .rm { flex: none; width: 24px; height: 24px; margin-left: 2px; color: var(--dim); text-align: center; opacity: 0; }
+  & .cells:is(:hover, :focus-within) .rm { opacity: 1; }
+  & .num, & .last { white-space: nowrap; }
+  & .last, & .dim { color: var(--dim); }
+  & .last { font-size: 12px; }
+  & .plus { display: inline-block; color: var(--ora); font-size: 12px; }
+  & .plus.gone { opacity: 0; }
+
+  & .items { max-height: 260px; padding: 0 0 4px 18px; overflow: hidden; }
+  & .items.shut { max-height: 0; padding-block: 0; opacity: 0; }
+  & .items > div { display: grid; grid-template-columns: minmax(0, 1fr); }
+  & .item { display: flex; align-items: baseline; gap: 7px; min-height: 24px; padding: 3px 6px; font-size: 12px; white-space: nowrap; }
+  & .kind { flex: none; width: 26px; color: var(--ora); font-weight: 700; }
+  & .kind.ISS { color: var(--red); }
+  & .kind.MRG { color: var(--grn); }
+  & .item .title { display: block; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; }
+  & .who { flex: none; color: var(--ac); }
+  & .age { flex: none; color: var(--dim); }
+  & .more { display: flex; flex-wrap: wrap; gap: 0 14px; padding: 0 6px; }
+  & .more button { min-height: 24px; color: var(--ac); font-size: 12px; }
+  & .more button:hover { text-decoration: underline; }
+  & .none { padding: 3px 6px; color: var(--dim); font-size: 12px; }
+
+  & .undo { display: flex; align-items: center; gap: 10px; margin: 6px 6px 0; color: var(--dim); }
+  & .undo[hidden] { display: none; }
+  & .add { margin: 8px 6px 0; border: 2px solid var(--line); background: var(--deep); }
+  & .add:focus-within { border-color: var(--ora); }
+  & .add input { width: 100%; padding: 5px 9px; outline: 0; color: var(--hi); text-overflow: ellipsis; }
+  & .add input::placeholder { color: var(--dim); opacity: 1; }
+  & .error { margin: 0 6px; color: var(--red); font-size: 12px; }
+  & .error:not(:empty) { margin-top: 4px; }
+  & .foot { margin: 5px 6px 0; color: var(--dim); font-size: 12px; }
+  & .made { margin-top: 1px; color: var(--fg); }
+}
+
+.toast { position: fixed; right: 10px; bottom: 10px; z-index: 6; max-width: calc(100% - 20px); padding: 10px 14px; border: 2px solid var(--ora); background: var(--bg); color: var(--hi); visibility: hidden; opacity: 0; }
+.toast.show { visibility: visible; opacity: 1; }
+
+@media (hover: none) { .panel .rm { opacity: 1; } } /* a finger cannot hover */
+
+@media (max-width: 1000px) {
+  .panel { margin-top: 0; border-top: 2px solid var(--ora); scroll-margin-top: 10px; }
+  .panel.closed { display: none; }
+}
+@media (max-width: 620px) {
+  .panel {
+    --cols: minmax(0, 1fr) 56px 46px 46px;
+    padding-inline: 6px;
+    & .title { width: 100%; }
+    & .pb { min-height: 34px; }
+    & .refresh { margin-left: auto; }
+    & .cells { gap: 4px; min-height: 34px; padding: 0 4px; }
+    & .last { display: none; }
+    & .items { max-height: 460px; padding-left: 8px; }
+    & .item { flex-wrap: wrap; gap: 0 6px; padding: 5px 4px; }
+    & .item .title { flex: 1 0 calc(100% - 100px); width: 0; }
+    & .item .who { margin-left: 33px; }
+    & .add input { font-size: 16px; } /* iPhones zoom in on smaller fields */
+    & .add input::placeholder { font-size: 12px; }
+  }
+}
+
+@keyframes arrive { 30% { background: var(--up); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: no-preference) {
+  .panel { transition: transform 0.22s ease-out, visibility 0.22s; }
+  .panel .items { transition: max-height 0.3s ease, opacity 0.25s; }
+  .panel .plus { transition: opacity 0.4s; }
+  .panel .fresh { animation: arrive 1.8s ease; }
+  .panel .pop { animation: pop 0.4s ease; }
+  .panel .spin { animation: spin 0.9s linear infinite; }
+  .panel .leaving { opacity: 0; transform: translateX(16px); transition: opacity 0.2s, transform 0.2s; }
+  .toast { transition: opacity 0.2s; }
+}
