@@ -1,0 +1,78 @@
+---
+title: Something is wrong
+description: The icon is missing, the numbers do not move, or the limit is used up. What to check, step by step.
+---
+
+## The icon is not on the bar
+
+1. Is it installed and turned on? This line must say `enabled`:
+
+   ```sh
+   omarchy plugin list
+   ```
+
+2. If it says `disabled`, turn it on:
+
+   ```sh
+   omarchy plugin enable aeron-gh.github-watch
+   ```
+
+3. If it is not in the list, [install it](../install/).
+4. If it is enabled and you still do not see it, restart the bar with `omarchy restart shell`.
+
+## The numbers do not move
+
+- **You did not turn on background refresh.** Then the numbers change only when you press Refresh. See
+  [Refresh](../refresh/#background-refresh).
+- **GitHub is late.** It publishes activity with a delay, from 30 seconds up to a few hours.
+- **It is a private repo.** Only public activity is counted.
+- **You look at the wrong time.** 24h and 7d are two different counts. See [24h and 7d](../time-windows/).
+
+To count everything again now, right-click **Refresh**.
+
+## The numbers differ from GitHub's page
+
+- The panel counts what was **opened** in the last days. GitHub's tab shows everything that **is open**, also old ones.
+- For a person, the author counts, not the one who merged.
+- `100+` means at least 100. Open the row, and follow the links at its end to see all of them on GitHub.
+
+## The limit is used up
+
+Without a login you have only 60 requests an hour. [Log in](../login/), and you have 5,000.
+
+Are you logged in, and the limit is still low? Then look at "last refresh cost" in the bottom line. If that number is
+small, another program with the same login used the rest.
+
+## It says that you are not logged in, but you are
+
+The plugin asks `gh` for your login. Check that `gh` agrees:
+
+```sh
+gh auth status
+```
+
+If `gh` says that you are logged in, press Refresh once more. If you use a token file, it must belong only to you:
+
+```sh
+chmod 600 ~/.config/omarchy-github-watch/token
+```
+
+## Start again from zero
+
+This deletes the saved counts. Your list of targets stays, because it is part of your Omarchy settings.
+
+```sh
+rm -rf ~/.local/state/omarchy-github-watch
+omarchy restart shell
+```
+
+## Still wrong?
+
+[Open an issue on GitHub](https://github.com/aeron-playground/gh-watch/issues). Say what you did, what you expected, and
+what you saw. The output of this command helps, and it has no secrets in it:
+
+```sh
+omarchy-shell aeron-gh.github-watch status
+```
+
+Never paste your token.

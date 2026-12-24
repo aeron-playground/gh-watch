@@ -1,0 +1,49 @@
+---
+title: Keys and scripts
+description: Open the panel with a key, fill your list from a script, and read the state of the plugin.
+---
+
+The plugin listens to commands from the terminal. They all begin the same way:
+
+```sh
+omarchy-shell aeron-gh.github-watch toggle
+```
+
+| Last word | What it does |
+|---|---|
+| `toggle` | open the panel, or close it |
+| `open` | open the panel |
+| `close` | close it |
+| `refresh` | the same as the **Refresh** button |
+| `forceRefresh` | count every target again, like a right-click on **Refresh** |
+| `addTarget owner/repo` | add a target |
+| `removeTarget owner/repo` | remove it. Write it in small letters |
+| `status` | print the state as JSON |
+
+`addTarget` answers `ok`, or one word that says what is wrong, for example `duplicate` or `limit`.
+
+## Open the panel with a key
+
+Add a line to `~/.config/hypr/bindings.lua`. Pick keys that you do not use yet:
+
+```lua
+o.bind("SUPER + ALT + G", "GitHub Watch", "omarchy-shell aeron-gh.github-watch toggle")
+```
+
+You can see the keys that are taken with `omarchy menu keybindings --print`.
+
+## Fill your list at once
+
+```sh
+for t in "omacom/omarchy" "@your-username"; do
+  omarchy-shell aeron-gh.github-watch addTarget "$t"
+done
+omarchy-shell aeron-gh.github-watch refresh
+```
+
+The quotes matter for `"@user in owner/repo"`, because it has spaces.
+
+## Read the numbers in a script
+
+`status` tells about the plugin itself: the login, the limit, and the number on the badge. For the counts of each target,
+use the [terminal tool](../terminal/#in-a-script) with `--json`.

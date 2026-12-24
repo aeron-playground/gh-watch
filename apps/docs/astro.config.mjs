@@ -43,7 +43,8 @@ export default defineConfig({
             items: ["guide/what-you-can-watch", "guide/time-windows", "guide/new-items", "guide/refresh", "guide/login"],
           },
           "guide/contributing",
-          { label: "More", items: ["guide/gentle", "guide/terminal", "guide/good-to-know"] },
+          { label: "Beyond the panel", items: ["guide/terminal", "guide/scripts"] },
+          { label: "Help", items: ["guide/trouble", "guide/messages", "guide/gentle", "guide/good-to-know"] },
         ] },
         { label: "Git book", items: BOOK.map(({ title, pages }) => ({ label: title, items: pages.map((p) => `learn/git${p.slug && "/" + p.slug}`) })) },
         { label: "Also here", items: [

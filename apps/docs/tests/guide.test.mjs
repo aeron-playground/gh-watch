@@ -1,12 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dist, element, read, visibleText } from "./dist.mjs";
 import { filesIn, tags } from "../scripts/html.mjs";
 
 const SLUGS = ["", "install", "first-targets", "reading-the-panel", "what-you-can-watch", "time-windows",
-  "new-items", "refresh", "login", "contributing", "gentle", "terminal", "good-to-know"];
+  "new-items", "refresh", "login", "contributing", "terminal", "scripts", "trouble", "messages", "gentle", "good-to-know"];
 const url = (slug) => "/gh-watch/guide/" + (slug ? slug + "/" : "");
 const page = (slug) => read(`guide/${slug ? slug + "/" : ""}index.html`);
 const main = (slug) => visibleText(element(page(slug), "main"));
@@ -62,5 +62,28 @@ test("the guide says what is only true with a login, and quotes the panel exactl
   assert.match(main("gentle"), /With a login, that answer does not count/);
   assert.match(main("login"), /Without a login every check counts/);
   assert.match(main(""), /new since you last pressed Mark seen/);
-  assert.match(main("good-to-know"), /error \(\S+\) · will retry on next refresh/);
+  assert.match(main("messages"), /error \(\S+\) · will retry on next refresh/);
+});
+
+test("every message that the panel can show is explained", () => {
+  const all = JSON.parse(readFileSync(new URL("../../omarchy/i18n/en.json", import.meta.url), "utf8"));
+  const messages = Object.entries(all).filter(([key]) => /^(add\.error|footer|line\.none|prompt\.autoRefresh|row\.(moved|notFound|stopped|error)|panel\.(empty|markSeenHint|seenOld|neverUpdated|removed))/.test(key));
+  const plain = (text) => text.replaceAll("`", "").replace(/\s+([.,:;?])/g, "$1"), guide = plain(main("messages"));
+  const missing = messages.filter(([, text]) => !new RegExp(plain(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/%\d/g, "\\S+( \\S+)?")).test(guide)).map(([key, text]) => `${key}: ${text}`);
+  assert.ok(messages.length > 20);
+  assert.deepEqual(missing, []);
+});
+
+test("every option and command of the terminal tool is in the guide", () => {
+  const help = /const HELP = `([\s\S]*?)`;/.exec(readFileSync(new URL("../../cli/src/main.ts", import.meta.url), "utf8"))[1], text = main("terminal");
+  const names = [...help.matchAll(/^ {2}gh-watch (\w+)|(--[a-z]+)/gm)].map((m) => m[1] ?? m[2]);
+  assert.ok(names.length > 10);
+  assert.deepEqual(names.filter((n) => !text.includes(n)), []);
+});
+
+test("every command that the plugin takes from a script is in the guide", () => {
+  const qml = readFileSync(new URL("../../omarchy/Panel.qml", import.meta.url), "utf8"), ipc = /ShellIpc \{([\s\S]*?)\n {2}\}/.exec(qml)[1];
+  const names = [...ipc.matchAll(/function (\w+)\(/g)].map((m) => m[1]);
+  assert.ok(names.length > 5);
+  assert.deepEqual(names.filter((n) => !main("scripts").includes(n)), []);
 });

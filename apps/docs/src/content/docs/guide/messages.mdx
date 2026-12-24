@@ -1,0 +1,53 @@
+---
+title: What each message means
+description: Every message of the panel, what it means, and what you can do about it.
+---
+
+The panel tells you what is going on in short lines. Here is every one of them.
+
+## In a row
+
+| You see | What it means | What to do |
+|---|---|---|
+| not found | GitHub does not know this repo or person, or it is private. | Check the spelling. |
+| not found 3 times · no longer checked | The plugin stopped asking about it. | Remove it and add the right name. |
+| moved to owner/repo · update this target | The repo has a new name or owner. | Remove the row and add the new name. |
+| error (502) · will retry on next refresh | This one request failed. | Nothing. It tries again. |
+| Nothing in the last 24 hours. | The row is open, and it was quiet. | Switch to 7d to see more. |
+| Nothing in the last 7 days. | The same, for the whole week. | Nothing. |
+
+## At the top and in the middle
+
+| You see | What it means | What to do |
+|---|---|---|
+| not refreshed yet | There are no numbers so far. | Press Refresh. |
+| Nothing watched yet. Add a repo or a person below. | Your list is empty. | [Add your first targets](../first-targets/). |
+| Check GitHub every 30 min in the background? | It asks once, and does nothing until you answer. | [Both answers are fine](../refresh/#background-refresh). |
+| Everything from the last 7 days counts as new until you press Mark seen. | You never pressed it before. | Have a look, then press **Mark seen**. |
+| Mark seen was pressed over 7 days ago, so the whole week counts as new. | The panel looks back 7 days at most. | Press **Mark seen** again when you are done. |
+| Removed owner/repo. | You took a row away. | Press **Undo** within 8 seconds to get it back. |
+
+## At the bottom
+
+| You see | What it means | What to do |
+|---|---|---|
+| GitHub budget: unknown until the first refresh | GitHub tells the numbers only in its answers. | Press Refresh. |
+| GitHub budget: 4,987 / 5,000 left this hour | How many requests your login has left. | Nothing. |
+| last refresh cost 5 | How many of them the last refresh used. | Nothing. |
+| next refresh allowed in 42s | It refreshes once a minute, or slower when GitHub wants that. | Wait. |
+| Rate limit reached: paused for 90s | GitHub asked for a break. | Wait until it is over, then press Refresh. |
+| Not logged in: 60 requests/hour. Log in with `gh auth login` for more. | It works, but with a small limit. | [Log in](../login/). |
+| GitHub rejected the login. Run `gh auth login` again, or replace the token file. | Your login is no longer valid. | Do what it says. |
+
+## When you add a target
+
+| You see | What to do |
+|---|---|
+| Type a repo or a person first. | The box was empty. |
+| Use owner/repo, @user or @user in owner/repo. | Type the short name, not the full web address. |
+| That is not a valid GitHub username. | Check it. GitHub names have only letters, numbers and hyphens. |
+| That is not a valid repo name. | Check it. A repo name has no spaces. |
+| Already watching that. | Nothing. It is in your list. |
+| You can watch up to 20 targets. | Remove one you no longer read. |
+
+Something else is wrong? Read [Something is wrong](../trouble/).
