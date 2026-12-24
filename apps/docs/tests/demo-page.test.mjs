@@ -1,15 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fileURLToPath } from "node:url";
-import { dist, read, visibleText } from "./dist.mjs";
-import { filesIn } from "../scripts/html.mjs";
+import { element, read, visibleText } from "./dist.mjs";
 
 const html = read("index.html");
-const demo = html.slice(html.indexOf('id="demo"'), html.indexOf("Made for people who contribute"));
+const demo = element(html, "aside");
 
-test("the demo shell is on the page and its code loads lazily", () => {
-  assert.match(html, /id="demo"[\s\S]*class="[^"]*scene/);
-  assert.match(demo, /aria-label="GitHub watch"/);
+test("the panel is on the page, and its code loads after the page", () => {
+  assert.match(demo, /<aside[^>]* id="panel"[^>]* aria-label="GitHub watch, with made-up data"/);
   assert.ok(!/<script[^>]+src="[^"]*demo[^"]*"/.test(html), "demo code must not load with the page");
   assert.ok(!/rel="modulepreload"/.test(html), "nothing preloads the demo either");
 });
@@ -30,13 +27,10 @@ test("every button in the demo has a name", () => {
   }
 });
 
-const built = (pattern) => filesIn(fileURLToPath(dist("_astro")), ".js", ".css")
-  .filter((f) => pattern.test(f)).map((f) => read("_astro/" + f)).join("\n");
-
-test("the panel still shows when the demo's code cannot load", () => {
-  assert.match(built(/^DesktopDemo.*\.js$/), /\.catch\(.*classList\.add\(["'`]ready["'`]\)/);
+test("it says that the data is made up, before any script runs", () => {
+  assert.match(visibleText(demo), /Made-up data, sped up/);
 });
 
-test("the demo says that its news is sped up", () => {
-  assert.match(built(/^demo\..*\.js$/), /made-up data, sped up/);
+test("the panel starts open, so it still shows when its code cannot load", () => {
+  assert.doesNotMatch(/<aside[^>]*>/.exec(demo)[0], /closed|inert|hidden/);
 });

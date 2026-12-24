@@ -1,0 +1,20 @@
+---
+// A page that looks like an Omarchy desktop: the bar on top, windows in tiles, and a status line.
+import Bar from "../components/desk/Bar.astro";
+import Status from "../components/desk/Status.astro";
+import Meta from "../components/Meta.astro";
+import { LOOKS, LOOKS_CSS } from "../lib/looks.ts";
+import "../styles/desk.css";
+
+interface Props { title: string; description: string; at: string; panel?: boolean }
+const { title, description, at, panel } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <Meta {title} {description} font="--font-mono" colors={[LOOKS[0].colors.bg, LOOKS[1].colors.bg]} />
+    <style is:inline set:html={LOOKS_CSS}></style>
+    <script is:inline>try { const l = localStorage["gh-watch:look"]; if (l) document.documentElement.dataset.look = l; } catch {}</script>
+  </head>
+  <body><Bar {at} {panel} /><slot /><Status /></body>
+</html>

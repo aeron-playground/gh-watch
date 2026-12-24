@@ -1,0 +1,20 @@
+---
+import { REPO_URL, page } from "../../lib/links.ts";
+---
+<footer>
+  <span>Made for Omarchy</span>
+  <a href={page("guide/")}>Guide</a>
+  <a href={page("learn/git/")}>Git book</a>
+  <a href={page("changelog/")}>Changelog</a>
+  <a href={REPO_URL}>GitHub</a>
+  <a href={REPO_URL + "/blob/main/LICENSE"}>MIT license</a>
+</footer>
+
+<style>
+  footer { display: flex; flex-wrap: wrap; gap: 0 4px; margin-top: auto; padding: 0 10px; background: var(--bg); color: var(--fg); font-size: 13px; }
+  span, a { padding: 8px; }
+  span { margin-right: auto; color: var(--dim); }
+  a { text-decoration: none; }
+  a:hover { background: var(--up); color: var(--hi); }
+  @media (max-width: 560px) { span { width: 100%; } }
+</style>

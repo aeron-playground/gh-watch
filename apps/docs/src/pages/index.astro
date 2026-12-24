@@ -1,24 +1,124 @@
 ---
-import Home from "../layouts/Home.astro";
-import EndCta from "../components/home/EndCta.astro";
-import DesktopDemo from "../components/home/DesktopDemo.astro";
-import Features from "../components/home/Features.astro";
-import Footer from "../components/home/Footer.astro";
-import Hero from "../components/home/Hero.astro";
-import LearnBand from "../components/home/LearnBand.astro";
-import Nav from "../components/home/Nav.astro";
+import Panel from "../components/desk/Panel.astro";
+import Desk from "../layouts/Desk.astro";
+import { INSTALL_COMMAND, page } from "../lib/links.ts";
+import { HEAD, ROWS } from "../lib/terminal.ts";
+
+const [start, flag] = INSTALL_COMMAND.split(/ (?=--)/);
 ---
-<Home
+<Desk
   title="gh-watch: every repo you care about, one click away"
   description="See new pull requests, merges and issues for up to 20 GitHub repos and people, right from your Omarchy bar."
+  at=""
+  panel
 >
-  <Nav />
   <main>
-    <Hero />
-    <DesktopDemo />
-    <Features />
-    <LearnBand />
-    <EndCta />
+    <div class="tiles screen">
+      <section class="w first hello">
+        <div class="in">
+          <h1>Every repo<br />you care about,<br />one click away</h1>
+          <p>gh-watch sits in your Omarchy bar. Press its icon, up on the right, and you see the new pull requests, merges and issues of up to 20 repos and people.</p>
+          <div class="cmd"><code>{start} <span class="nb">{flag}</span></code><button type="button" data-copy={INSTALL_COMMAND}>Copy</button></div>
+        </div>
+      </section>
+
+      <Panel />
+
+      <section class="w git">
+        <div class="in">
+          <h2>Learn git by doing it</h2>
+          <p>Type a command or drag a commit, and see what it does. Two lessons, a playground and a book.</p>
+          <svg class="line" viewBox="0 0 640 100" aria-hidden="true">
+            <path d="M20 26H620M200 26C250 26 250 72 300 72H440C490 72 490 26 540 26" fill="none" stroke="var(--line)" stroke-width="4" />
+            <path d="M14 14h24v24H14zM98 14h24v24H98zM188 14h24v24h-24zM358 14h24v24h-24z" fill="var(--ac)" />
+            <path d="M288 60h24v24h-24zM358 60h24v24h-24zM428 60h24v24h-24z" fill="var(--ora)" />
+            <path d="M528 14h24v24h-24z" fill="var(--grn)" />
+            <text x="600" y="54" text-anchor="middle">main</text><text x="466" y="90">your branch</text>
+          </svg>
+        </div>
+        <div class="go"><a href={page("learn/first-contribution/")}>Start lesson 1</a><a href={page("learn/playground/")}>Open the playground</a><a href={page("learn/git/")}>Read the git book</a></div>
+      </section>
+
+      <section class="w shell">
+        <div class="in"><pre class="term" role="img" aria-label="The same numbers in a terminal"><span class="p">$</span> gh watch
+<b>Last 7 days</b><span class="d"> · updated 2m ago</span>
+<b>{HEAD}</b>
+{ROWS.map(({ text, fresh }) => <Fragment>{text}{fresh > 0 && <span class="n">{`  ${fresh} new`}</span>}{"\n"}</Fragment>)}<span class="p">$</span> <i class="caret"></i></pre></div>
+        <div class="go"><a href={page("guide/terminal/")}>Use it in your terminal</a></div>
+      </section>
+    </div>
+
+    <div class="tiles more">
+      <section class="w">
+        <div class="in">
+          <h2>How to read the panel</h2>
+          <dl>
+            <div><dt class="n">+3</dt><dd>New since you last pressed Mark seen. The number in the bar counts the same news.</dd></div>
+            <div><dt>▸</dt><dd>Click a row, and you see its pull requests and issues. Click one of them, and it opens on GitHub.</dd></div>
+            <div><dt class="a">@</dt><dd>Watch a whole repo, a person everywhere, or a person in one repo. Up to 20, all in one list.</dd></div>
+          </dl>
+        </div>
+        <div class="go"><a href={page("guide/reading-the-panel/")}>Every part of the panel</a><a href={page("guide/what-you-can-watch/")}>What you can watch</a></div>
+      </section>
+      <section class="w">
+        <div class="in">
+          <h2>Gentle on your GitHub account</h2>
+          <dl>
+            <div><dt>1</dt><dd>request at a time, a second apart. When GitHub says wait, gh-watch waits.</dd></div>
+            <div><dt>0</dt><dd>budget used by a repo with nothing new, when logged in.</dd></div>
+            <div><dt>4,987</dt><dd>of 5,000 requests left this hour. The panel always shows this number.</dd></div>
+          </dl>
+        </div>
+        <div class="go"><a href={page("guide/gentle/")}>How it stays gentle</a></div>
+      </section>
+      <section class="w">
+        <div class="in">
+          <h2>Put it in your bar</h2>
+          <p>One command adds it, and one takes it away. It is free and open source, and it takes the colours of your Omarchy theme.</p>
+          <p>Try the button at the top right: this page does the same.</p>
+        </div>
+        <div class="go"><a href={page("guide/install/")}>Add it to Omarchy</a></div>
+      </section>
+    </div>
   </main>
-  <Footer />
-</Home>
+</Desk>
+
+<script>
+  import "../scripts/copy.ts";
+</script>
+
+<style>
+  .screen { grid-template: minmax(0, 1.66fr) minmax(0, 1fr) / minmax(0, 1.28fr) minmax(0, 1fr); height: calc(100svh - var(--bar) - 22px); min-height: 610px; }
+  .git { grid-area: 2 / 1; }
+  .shell { grid-area: 2 / 2; }
+  .screen > :global(.panel) { grid-area: 1 / 2; }
+  .screen > :global(.panel.closed) ~ .shell { grid-row: 1 / 3; }
+  .hello .in { justify-content: center; gap: 18px; padding-inline: clamp(18px, 3vw, 46px); }
+  .hello p { max-width: 62ch; font-size: 15.5px; }
+  .cmd { display: flex; width: fit-content; max-width: 100%; border: 2px solid var(--line); background: var(--deep); }
+  .cmd code { padding: 9px 12px; color: var(--hi); font-size: 12px; overflow-wrap: anywhere; }
+  .cmd code::before { content: "$ "; color: var(--grn); }
+  .nb { white-space: nowrap; }
+  .cmd button { flex: none; min-width: 92px; background: var(--ac); color: var(--bg); font-weight: 700; }
+  .cmd button:hover { background: var(--hi); }
+  .shell b { color: var(--hi); }
+  .more { grid-template-columns: 1.2fr 1.2fr 1fr; }
+  dl { display: grid; gap: 10px; }
+  dl div { display: grid; grid-template-columns: 52px 1fr; gap: 14px; }
+  dt { color: var(--hi); font-weight: 700; text-align: right; }
+  .n { color: var(--ora); }
+  .a { color: var(--ac); }
+
+  @media (max-height: 740px) { .screen { height: calc(100svh - var(--bar)); } }
+  @media (max-width: 1000px) {
+    .screen, .more { display: flex; flex-direction: column; height: auto; min-height: 0; }
+    .hello .in { padding-block: 26px 22px; }
+  }
+  @media (max-width: 560px) {
+    .cmd { flex-direction: column; width: auto; }
+    .cmd button { padding: 8px; }
+    .shell .in { padding-inline: 12px; }
+    .shell .term { font-size: 2.95vw; }
+    .shell .n { display: none; } /* else the letters get too small */
+  }
+</style>

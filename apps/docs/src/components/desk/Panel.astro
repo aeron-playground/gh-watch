@@ -1,0 +1,31 @@
+---
+// The plugin's panel with made-up data. It hangs from the bar, like the real one.
+import "../../styles/panel.css";
+import en from "../../../../omarchy/i18n/en.json" with { type: "json" };
+import { gridHTML } from "../../demo/html.ts";
+import { initialState } from "../../demo/state.ts";
+import { footerParts, refreshLabel, updatedText } from "../../demo/text.ts";
+
+const now = Date.now(), state = initialState(now); // the script draws the same start, so nothing jumps
+---
+<aside class="panel" id="panel" aria-label="GitHub watch, with made-up data">
+  <div class="top">
+    <div class="title"><b>{en["panel.title"]}</b><span class="updated">{updatedText(state, now)}</span></div>
+    <button class="pb on" type="button" data-act="w24" aria-pressed="true">{en["window.24h"]}</button>
+    <button class="pb" type="button" data-act="w7" aria-pressed="false">{en["window.7d"]}</button>
+    <button class="pb" type="button" data-act="seen">{en["button.markSeen"]}</button>
+    <button class="pb refresh" type="button" data-act="refresh">{refreshLabel(state, now)}</button>
+  </div>
+  <div class="grid" role="table" aria-label="Watched repos and people" set:html={gridHTML(state, now)} />
+  <div class="undo" hidden><span class="removed"></span><button class="pb" type="button" data-act="undo">{en["button.undo"]}</button></div>
+  <div class="add"><input placeholder={en["add.placeholder"]} maxlength="160" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Add a repo or person" /></div>
+  <div class="error" role="alert"></div>
+  <div class="foot">{footerParts(state, now).join(" · ")}</div>
+  <div class="foot made">Made-up data, sped up. Try it: every button works.</div>
+</aside>
+<div class="toast" role="status"></div>
+
+<script>
+  // The page is drawn first. Without this code the panel still shows its start.
+  import("../../demo/index.ts").then((m) => m.start(), () => {});
+</script>

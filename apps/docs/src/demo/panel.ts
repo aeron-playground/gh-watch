@@ -1,4 +1,4 @@
-// Everything a visitor, the tour or the background timer can do with the panel.
+// Everything a visitor or the background timer can do with the panel.
 import { POOL, HANDLES } from "./data.ts";
 import { UNDO_MS } from "./rules.ts";
 import * as S from "./state.ts";
@@ -10,11 +10,9 @@ const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
 export function createPanel(view: View) {
   let s: DemoState = S.initialState(Date.now());
-  let open = false;
+  let open = true;
   let arrivals = 0;
   let undoTimer = 0;
-  // Goes up on reset, so a refresh that began before it cannot change the new state.
-  let round = 0;
 
   const draw = (o?: Parameters<View["draw"]>[2]) => view.draw(s, Date.now(), o);
 
@@ -38,23 +36,6 @@ export function createPanel(view: View) {
     get state() { return s; },
     get open() { return open; },
     draw,
-
-    reset() {
-      round++;
-      arrivals = 0;
-      clearTimeout(undoTimer);
-      s = S.initialState(Date.now());
-      view.showError("");
-      view.input.value = "";
-      view.setTheme("ember");
-      draw();
-    },
-
-    // So a visitor who takes over can press Refresh right away.
-    allowRefresh() {
-      s = { ...s, waitUntilMs: 0 };
-      view.tick(s, Date.now());
-    },
 
     tick() { view.tick(s, Date.now()); },
 
@@ -85,7 +66,7 @@ export function createPanel(view: View) {
       draw();
     },
 
-    async refresh(key?: string): Promise<void> {
+    async refresh(): Promise<void> {
       const { state, started } = S.startRefresh(s, Date.now());
       if (!started) {
         if (!s.refreshing) view.toast("Skipped: gh-watch checks GitHub at most once a minute, to go easy on your account.");
@@ -93,11 +74,9 @@ export function createPanel(view: View) {
       }
       s = state;
       view.tick(s, Date.now());
-      const mine = round;
       await sleep(1200);
-      if (mine !== round) return;
       const waiting = s.targets.some((t) => !t.checked);
-      const arrival = key || Math.random() < 0.6 ? nextArrival(key) : null;
+      const arrival = Math.random() < 0.6 ? nextArrival() : null;
       s = S.finishRefresh(s, arrival, Date.now());
       drawArrival(arrival, { roll: true });
       if (!arrival && !waiting) view.toast("Nothing new. GitHub answered “not modified”, which uses none of your hourly budget.");
@@ -126,10 +105,8 @@ export function createPanel(view: View) {
       const row = view.row(key);
       if (!row || row.classList.contains("leaving")) return;
       const hadFocus = row.contains(document.activeElement);
-      const mine = round;
       row.classList.add("leaving");
       if (!reducedMotion()) await sleep(250);
-      if (mine !== round) return;
       s = S.removeTarget(s, key, Date.now());
       draw();
       if (hadFocus) view.undo.querySelector("button")?.focus({ preventScroll: true });
