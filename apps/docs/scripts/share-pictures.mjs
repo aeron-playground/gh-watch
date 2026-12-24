@@ -73,4 +73,8 @@ await card("book", "git book", `
   .graph { top: auto; right: 48px; bottom: 32px; left: auto; width: 620px; }`,
 `<h1>The git book</h1><p>Short pages in simple words. Every example was run in real git.</p><img class="answer" src="${answer}"><img class="graph" src="${graph}">`);
 
+const road = await open("learn/contribute/git/#road-release", { width: 1390, height: 760 });
+await card("contribute", "learn", "img { top: 244px; width: 1104px; border: 0; }",
+  `<h1>Contribute to Git or Linux</h1><p>The way of a real change, from your laptop to the release.</p><img src="${await photo(road.locator(".stairs"))}">`);
+
 await browser.close();
