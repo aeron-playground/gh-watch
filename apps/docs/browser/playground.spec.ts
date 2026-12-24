@@ -91,9 +91,12 @@ test("the stash is a chip next to the changed files, and a press on it writes th
   await expect(stash).toHaveText("Stash (1)");
   await type(page, 'echo "two" >> README.md && git stash');
   await expect(stash).toHaveText("Stash (2)");
-  await stash.hover();
-  await expect(page.locator(".tt")).toContainText("put aside");
   for (const left of [1, 0]) {
+    await expect(page.locator(".tt"), "no old words stay on the screen").toBeHidden();
+    await page.mouse.move(5, 5);
+    await stash.hover();
+    await expect(page.locator(".tt")).toBeVisible();
+    await expect(page.locator(".tt")).toHaveText(left ? "Changes you put aside 2 times. git stash pop brings back the newest." : "Changes you put aside. git stash pop brings them back.");
     await stash.click();
     await expect(page.locator("#in")).toHaveValue("git stash pop");
     await expect(page.locator("#in")).toBeFocused();

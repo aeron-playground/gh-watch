@@ -26,8 +26,9 @@ export function realBranch(n: Now, label: string): { place: Place; name: string;
   const [who, whose] = p === "fork" ? ["Your fork", "your fork"] : ["The original", "the original"];
   const say = !id ? `That branch is gone from ${whose}.`
     : id === old ? `${who} has nothing newer.`
-      : !has(n, old, id) ? "The real branch has other commits now." // somebody replaced them
-        : `${who} has ${news} newer commit${news === 1 ? "" : "s"}.`;
+      : has(n, id, old) ? `${who} went back to an older commit.`
+        : !has(n, old, id) ? "The real branch has other commits now." // somebody replaced them
+          : `${who} has ${news} newer commit${news === 1 ? "" : "s"}.`;
   return { place: p, name, say };
 }
 
