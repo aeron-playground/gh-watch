@@ -7,6 +7,7 @@ export interface Page {
   start?: keyof typeof STARTS; // where the examples of the page begin, "alone" when missing
   before?: string[]; // what happened before the first example: commands, or "edit path|from|to"
   steps?: [lesson: string, step: string][]; // the lesson steps that practise it
+  scene?: string; // the start of the playground that fits it, "Just cloned" when missing
   own?: true; // the simulator does not know its commands, so the reader tries them in a project of their own
 }
 
@@ -34,7 +35,7 @@ export const BOOK: { title: string; pages: Page[] }[] = [
     { slug: "commits" },
     { slug: "three-places", before: [FAST] },
     { slug: "branches", steps: first("branch", "cleanup") },
-    { slug: "head" },
+    { slug: "head", scene: "branch" },
     { slug: "remotes", start: "cloned", steps: first("fork", "clone", "cd", "upstream") },
   ] },
   { title: "Every day", pages: [
@@ -42,40 +43,40 @@ export const BOOK: { title: string; pages: Page[] }[] = [
     { slug: "add", before: [FAST], steps: [...first("typo", "stage"), ...conflicts("add", "add-2")] },
     { slug: "commit", before: [FAST], steps: [...first("commit", "review"), ...conflicts("save")] },
     { slug: "messages" },
-    { slug: "diff", before: [FAST] },
-    { slug: "history", before: [...FASTER, "git switch main", PORT, 'git commit -am "Use port 9090"'] },
+    { slug: "diff", scene: "branch", before: [FAST] },
+    { slug: "history", scene: "branch", before: [...FASTER, "git switch main", PORT, 'git commit -am "Use port 9090"'] },
     { slug: "ignore", own: true },
     { slug: "remove-and-rename", own: true, before: ["git config diff.renames true", "git config status.renames true"] }, // git's defaults, which the test project turns off
   ] },
   { title: "Branches", pages: [
-    { slug: "switch", start: "cloned", before: [...FASTER, "git switch main", "git push -q origin main:port-tips"] },
-    { slug: "merge", before: [...FASTER, "git switch main"], steps: conflicts("merge") },
-    { slug: "rebase", start: "cloned", before: [...FASTER, ...NEWER, "git switch faster-start"], steps: [...first("rebase"), ...conflicts("rebase")] },
-    { slug: "merge-or-rebase", start: "cloned", before: [...FASTER, "git branch by-merge", "git switch -c by-rebase", ...NEWER] },
-    { slug: "conflicts", start: "cloned", before: [...FASTER, "jonas README.md|It starts in one second.|It starts in one second on any laptop.|Say that it works on any laptop", "git fetch upstream"], steps: conflicts("choose", "continue", "abort", "once-more", "write") },
+    { slug: "switch", scene: "branch", start: "cloned", before: [...FASTER, "git switch main", "git push -q origin main:port-tips"] },
+    { slug: "merge", scene: "branch", before: [...FASTER, "git switch main"], steps: conflicts("merge") },
+    { slug: "rebase", scene: "behind", start: "cloned", before: [...FASTER, ...NEWER, "git switch faster-start"], steps: [...first("rebase"), ...conflicts("rebase")] },
+    { slug: "merge-or-rebase", scene: "behind", start: "cloned", before: [...FASTER, "git branch by-merge", "git switch -c by-rebase", ...NEWER] },
+    { slug: "conflicts", scene: "conflict", start: "cloned", before: [...FASTER, "jonas README.md|It starts in one second.|It starts in one second on any laptop.|Say that it works on any laptop", "git fetch upstream"], steps: conflicts("choose", "continue", "abort", "once-more", "write") },
     { slug: "stash", before: [FAST] },
   ] },
   { title: "Work with others", pages: [
-    { slug: "fetch-and-pull", start: "cloned", before: [TIP, "mira README.md|Made by the Lumen team.|Made by the Lumen team and its helpers.|Thank our helpers"], steps: [...first("fetch", "pull"), ...conflicts("faster", "again")] },
-    { slug: "push", start: "cloned", before: FASTER, steps: [...first("push"), ...conflicts("push")] },
-    { slug: "rejected", start: "cloned", before: [...FASTER, "git push -u origin faster-start"], steps: [...first("rejected", "lease"), ...conflicts("force")] },
-    { slug: "pull-requests", steps: [...first("pr", "merged"), ...conflicts("open")] },
-    { slug: "review", start: "cloned", before: ["git push -q upstream main:port-tips", TIP.replace("jonas ", "jonas lumen-dev/lumen:port-tips "), "git fetch -q upstream", "git push -q upstream upstream/port-tips:refs/pull/12/head", "git push -q upstream --delete port-tips", ...FASTER, "git push -u origin faster-start"], steps: first("push-again") },
-    { slug: "keep-up", start: "cloned", before: [...FASTER, "git push -u origin faster-start", "mira README.md|It starts in one second.|It starts in half a second.|Say how fast it starts (#12)", TIP], steps: first("push-main") },
-    { slug: "whole-way" },
+    { slug: "fetch-and-pull", scene: "behind", start: "cloned", before: [TIP, "mira README.md|Made by the Lumen team.|Made by the Lumen team and its helpers.|Thank our helpers"], steps: [...first("fetch", "pull"), ...conflicts("faster", "again")] },
+    { slug: "push", scene: "branch", start: "cloned", before: FASTER, steps: [...first("push"), ...conflicts("push")] },
+    { slug: "rejected", scene: "pr", start: "cloned", before: [...FASTER, "git push -u origin faster-start"], steps: [...first("rejected", "lease"), ...conflicts("force")] },
+    { slug: "pull-requests", scene: "branch", steps: [...first("pr", "merged"), ...conflicts("open")] },
+    { slug: "review", scene: "pr", start: "cloned", before: ["git push -q upstream main:port-tips", TIP.replace("jonas ", "jonas lumen-dev/lumen:port-tips "), "git fetch -q upstream", "git push -q upstream upstream/port-tips:refs/pull/12/head", "git push -q upstream --delete port-tips", ...FASTER, "git push -u origin faster-start"], steps: first("push-again") },
+    { slug: "keep-up", scene: "behind", start: "cloned", before: [...FASTER, "git push -u origin faster-start", "mira README.md|It starts in one second.|It starts in half a second.|Say how fast it starts (#12)", TIP], steps: first("push-main") },
+    { slug: "whole-way", scene: "empty" },
   ] },
   { title: "Undo and rescue", pages: [
-    { slug: "undo", before: [FAST, SAVED] },
+    { slug: "undo", scene: "branch", before: [FAST, SAVED] },
     { slug: "restore", before: [FAST] },
-    { slug: "amend", before: [FAST, SAVED] },
-    { slug: "reset", before: [FAST, SAVED, PORT, 'git commit -am "Use port 9090"'] },
-    { slug: "revert", before: [FAST, SAVED, PORT, 'git commit -am "Use port 9090"'] },
-    { slug: "wrong-branch", before: ["git branch port-tips", FAST, SAVED] },
-    { slug: "rescue", before: [FAST, SAVED, PORT, 'git commit -am "Use port 9090"'] },
-    { slug: "secret" },
+    { slug: "amend", scene: "branch", before: [FAST, SAVED] },
+    { slug: "reset", scene: "branch", before: [FAST, SAVED, PORT, 'git commit -am "Use port 9090"'] },
+    { slug: "revert", scene: "branch", before: [FAST, SAVED, PORT, 'git commit -am "Use port 9090"'] },
+    { slug: "wrong-branch", scene: "branch", before: ["git branch port-tips", FAST, SAVED] },
+    { slug: "rescue", scene: "branch", before: [FAST, SAVED, PORT, 'git commit -am "Use port 9090"'] },
+    { slug: "secret", scene: "branch" },
   ] },
   { title: "Deeper", pages: [
-    { slug: "cherry-pick", before: ["git branch port-tips", ...FASTER, PORT, 'git commit -am "Use port 9090"', "git switch port-tips"] },
+    { slug: "cherry-pick", scene: "branch", before: ["git branch port-tips", ...FASTER, PORT, 'git commit -am "Use port 9090"', "git switch port-tips"] },
     { slug: "clean-up-commits", own: true, before: [...FASTER, NODE, 'git commit -am "Name the Nod version"', "edit src/server.js|started|ready", 'git commit -am "Say ready"', "edit docs/setup.md|Node 22|Node 24", 'git commit -am "Oops, it is 24"', FIXUP] },
     { slug: "tags", own: true, before: [FAST, SAVED] },
     { slug: "bisect", own: true, before: [FAST, SAVED, PORT, 'git commit -am "Clean up the server"', NODE, 'git commit -am "Name the Node version"', "edit README.md|It logs every request.|It logs every request to a file.", 'git commit -am "Say where the log goes"', "edit src/server.js|started|ready", 'git commit -am "Say ready"'] },

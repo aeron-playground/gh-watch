@@ -47,7 +47,7 @@ export interface Saved {
 }
 
 // Every command moves the simulator's clock, so a change is a change in anything else.
-const still = (snap: string): string => snap.replace(/"clock":\d+/, "");
+export const still = (snap: string): string => snap.replace(/"clock":\d+/, "");
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
 
 // Every lesson's saved data. Anything that is not ours, or not readable, counts as nothing.

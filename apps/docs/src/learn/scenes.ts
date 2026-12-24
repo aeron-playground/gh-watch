@@ -3,7 +3,7 @@ import { ENGINE_VERSION, restore, snapshot, view, type Action, type Scenario, ty
 import type { Input, Lesson } from "./lesson.ts";
 import { FIXED, LUMEN, LUMEN_CLONED } from "./lessons/lumen.ts";
 import { needsMore, play } from "./runner.ts";
-import { createStore, readAll, type Disk, type More, type Saved, type Store } from "./store.ts";
+import { createStore, readAll, still, type Disk, type More, type Saved, type Store } from "./store.ts";
 
 const BRANCH = "better-readme", FAST = "It starts in one second.", SETUP = "It needs no setup.";
 const FASTER = FIXED.replace(FAST, "It starts in half a second."), EASIER = FASTER.replace(SETUP, "It needs no setup and no account.");
@@ -73,6 +73,19 @@ export async function enter(store: Store, to: Lesson, from?: SavedWorld | null, 
 
 export const copied = (store: Store, from: SavedWorld, first = false): Promise<void> => enter(store, YOURS, from, "This is a copy of your lesson. Nothing you do here changes the lesson.", first);
 export const again = (store: Store): Promise<void> => enter(store, store.play.lesson, { world: store.play.start, objects: store.play.world.objects });
+
+// Opens the start that a link asks for. False when it did not load.
+export async function ask(store: Store, id: string | null): Promise<boolean> {
+  const to = SCENES.find((s) => s.scene === id), { play, revived } = store;
+  if (!to || play.lesson === to) return true;
+  if (revived && still(snapshot(play.world)) !== still(play.start)) { // work stays, because after a reload there is no Undo
+    store.say(`Your work is kept. New start: press "${to.title}".`);
+    return true;
+  }
+  if (needsMore(to, 0)) await store.load().catch(() => {}); // enter tries again, and says what went wrong
+  await enter(store, to, null, undefined, !revived);
+  return play.lesson === to;
+}
 
 // The playground as it was left. from: the lesson that the visitor comes from, copied on the first visit.
 export async function openPlayground(disk: Disk | null, more: () => Promise<More>, from?: string | null): Promise<Store> {

@@ -3,9 +3,11 @@
 import { PAGES } from "../../learn/book.ts";
 import { CONFLICTS } from "../../learn/lessons/conflicts.ts";
 import { FIRST } from "../../learn/lessons/first-contribution.ts";
+import { SCENES } from "../../learn/scenes.ts";
 import { page } from "../../lib/links.ts";
 
-const { slug } = Astro.props, { steps = [], own } = PAGES.find((p) => p.slug === slug) ?? {};
+const { slug } = Astro.props, { steps = [], own, scene } = PAGES.find((p) => p.slug === slug) ?? {};
+const start = SCENES.find((s) => s.scene === scene);
 const lessons = [FIRST, CONFLICTS].map((lesson, i) => ({
   lesson, number: i + 1,
   mine: steps.filter(([id]) => id === lesson.id).map(([, id]) => lesson.steps.findIndex((s) => s.id === id)),
@@ -21,7 +23,7 @@ const lessons = [FIRST, CONFLICTS].map((lesson, i) => ({
   ))}
   {own
     ? <p><a href={page("learn/git/first-project/")}>Make a small test project</a><span>The playground does not know this yet. In a test project, nothing important can break.</span></p>
-    : <p><a href={page("learn/playground/")}>Open the playground</a><span>A git simulator in your browser. Nothing there can break.</span></p>}
+    : <p><a href={page(`learn/playground/${start ? `?scene=${scene}` : ""}`)}>Open the playground</a><span>A git simulator in your browser{start ? `, with a start that fits this page. ${start.steps[0].text}` : ". Nothing there can break."}</span></p>}
 </aside>}
 
 <style>
