@@ -51,11 +51,11 @@ addEventListener("keydown", (e) => {
 });
 addEventListener("popstate", () => { now = Math.max(0, find(location.hash.slice(1))); draw(); });
 
-// A search in the page opens a hidden part, so the rest of the page has to follow it there.
+// A search in the page, or Back in some browsers, opens a hidden part. The rest of the page follows it there.
 let found: HTMLElement | null = null;
 main.addEventListener("beforematch", (e) => {
   const el = e.target as HTMLElement;
-  found = el.matches(".tell") ? el : found ?? el.querySelector<HTMLElement>(".tell");
+  found = el.matches(".tell") ? el : found ?? el.querySelector<HTMLElement>(".tell:not([hidden])"); // a picture keeps the part you left
   setTimeout(() => { if (found) go(stops.indexOf(found)); found = null; });
 });
 
