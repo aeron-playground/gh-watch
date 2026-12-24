@@ -7,7 +7,8 @@ import { CONFLICTS } from "../src/learn/lessons/conflicts.ts";
 import { FIRST } from "../src/learn/lessons/first-contribution.ts";
 import { tags } from "../scripts/html.mjs";
 import { dist, element, read, visibleText } from "./dist.mjs";
-import { check, examples } from "./helpers/examples.mjs";
+import { changed, examples, happening, solved } from "../src/learn/story.ts";
+import { play } from "./helpers/examples.mjs";
 
 const DIR = new URL("../src/content/docs/learn/git/", import.meta.url);
 const source = (slug) => readFileSync(new URL(`${slug || "index"}.mdx`, DIR), "utf8");
@@ -50,14 +51,9 @@ test("next and previous never lead out of the book or out of the guide", () => {
   assert.deepEqual(links(read("guide/good-to-know/index.html")).filter((h) => !h.startsWith("/gh-watch/guide/")), []);
 });
 
-// Their pages come with the chapters about branches, working with others, and undo. A step leaves this list with its page.
-const NO_PAGE_YET = {
-  "first-contribution": ["push", "pr", "push-again", "fetch", "rebase", "rejected", "lease", "merged", "pull", "push-main"],
-  conflicts: ["open", "faster", "rebase", "choose", "continue", "force", "again", "merge", "abort", "once-more", "write", "push"],
-};
 test("every step of both lessons has a page that explains it, and the page links back", () => {
-  for (const lesson of LESSONS) assert.deepEqual(lesson.steps.map((s) => s.id).filter((id) => !pageOf(lesson.id, id)), NO_PAGE_YET[lesson.id]);
-  for (const lesson of LESSONS) for (const step of lesson.steps.filter((s) => pageOf(lesson.id, s.id))) {
+  for (const lesson of LESSONS) assert.deepEqual(lesson.steps.map((s) => s.id).filter((id) => !pageOf(lesson.id, id)), []);
+  for (const lesson of LESSONS) for (const step of lesson.steps) {
     const p = pageOf(lesson.id, step.id);
     assert.ok(tags(element(built(p.slug), "main")).some((t) => t.name === "a" && t.attrs.href === `/gh-watch/learn/${lesson.id}/`), `${p.slug} does not link to ${lesson.id}`);
   }
@@ -75,14 +71,27 @@ test("every page says something, and says in one sentence what it is about", () 
   }
 });
 
+test("a line of a page is a command, a change, a solved conflict or a teammate's push", () => {
+  assert.deepEqual(happening("git edit x"), { kind: "run", line: "git edit x" });
+  assert.deepEqual(happening("edit a.md|one|two"), { kind: "edit", path: "a.md", from: "one", to: "two" });
+  assert.deepEqual(happening("mira you/lumen:fix docs/a.md|one|two|Say two"), { kind: "push", by: "mira", repo: "you/lumen", branch: "fix", path: "docs/a.md", from: "one", to: "two", message: "Say two" });
+  for (const bad of ["edit a.md|one", "solve a.md", "jonas a.md|one|two"]) assert.throws(() => happening(bad), /cannot read/, bad);
+  assert.equal(solved("a\n<<<<<<< HEAD\nb\n=======\nc\n>>>>>>> main\nd\n", { path: "x", text: "both $& ways" }), "a\nboth $& ways\nd\n");
+  assert.throws(() => solved("a\n", { path: "x", text: "b" }), /no conflict/);
+  assert.throws(() => changed("a\n", { path: "x", from: "z", to: "b" }), /has no "z"/);
+});
+
 test("a block that is not run says why", () => {
-  for (const p of PAGES) for (const e of examples(source(p.slug))) if ("not-run" in e) assert.ok(e["not-run"].length > 8, `${p.slug}: ${e.runs[0]?.line}`);
+  for (const p of PAGES) for (const e of examples(source(p.slug))) if (e.skip !== undefined) assert.ok(e.skip.length > 8, `${p.slug}: ${e.runs[0]?.line}`);
 });
 
 const version = execFileSync("git", ["--version"], { encoding: "utf8" }).trim(), same = /^git version 2\.56(\.|$)/.test(version);
 for (const { title, pages } of BOOK) for (const p of pages) {
-  const count = examples(source(p.slug)).filter((e) => !("not-run" in e)).length;
-  if (count) test(`${title}, ${p.slug}: real git prints what the page shows`, { skip: !same && `${version} is not git 2.56` }, () => {
-    assert.equal(check(source(p.slug), { scenario: STARTS[p.start ?? "alone"], before: p.before }).join("\n\n"), "");
+  const count = examples(source(p.slug)).filter((e) => e.skip === undefined).length;
+  if (count) test(`${title}, ${p.slug}: real git prints what the page shows, and made every commit in its pictures`, { skip: !same && `${version} is not git 2.56` }, () => {
+    const { said, ids } = play(source(p.slug), { scenario: STARTS[p.start ?? "alone"], before: p.before });
+    assert.equal(said.filter((r) => r.page !== r.git).map((r) => `$ ${r.line}\n--- page\n${r.page}\n--- git\n${r.git}`).join("\n\n"), "");
+    const drawn = [...built(p.slug).matchAll(/<text[^>]*>([0-9a-f]{7})<\/text>/g)].map((m) => m[1]);
+    assert.deepEqual(drawn.filter((id) => !ids.some((full) => full.startsWith(id))), []);
   });
 }

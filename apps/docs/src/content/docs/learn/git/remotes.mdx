@@ -31,6 +31,37 @@ upstream	https://github.com/lumen-dev/lumen.git (push)
 
 Each remote is there twice, once for getting and once for sending. The addresses are usually the same.
 
+## What your computer remembers
+
+```console
+$ git branch -a
+* main
+  remotes/origin/HEAD -> origin/main
+  remotes/origin/main
+  remotes/upstream/HEAD -> upstream/main
+  remotes/upstream/main
+```
+
+Names like `origin/main` are not branches that you work on. They are notes: "when I last asked, `main` on `origin` was
+here".
+
+Now change something and commit it:
+
+```console edit="README.md|It starts in one second.|It starts in half a second."
+$ git commit -am "Say how fast it starts"
+[main 2c36974] Say how fast it starts
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+```
+
+<Commits alt="Your new commit is on main. origin/main and upstream/main stayed one commit behind." labels={["main", "origin/main", "upstream/main"]}>
+  `main` moved to your new commit. The two notes stayed, because GitHub does not know your commit yet.
+</Commits>
+
+:::note
+Git talks to GitHub only when you tell it to: with `clone`, `fetch`, `pull` and `push`. So `origin/main` can be old.
+Someone may have added commits a minute ago, and your computer does not know it until you fetch.
+:::
+
 ## Get a clone
 
 ```console
@@ -57,27 +88,3 @@ upstream
 ```
 
 `origin` and `upstream` are only habits. You could use other names, but everyone knows these two.
-
-## What your computer remembers
-
-```console
-$ cd ../lumen
-$ git branch -a
-* main
-  remotes/origin/HEAD -> origin/main
-  remotes/origin/main
-  remotes/upstream/HEAD -> upstream/main
-  remotes/upstream/main
-```
-
-Names like `origin/main` are not branches that you work on. They are notes: "when I last asked, `main` on `origin` was
-here".
-
-<Commits alt="Your new commit is on main. origin/main and upstream/main stayed one commit behind." run={["edit README.md|It starts in one second.|It starts in half a second.", 'git commit -am "Say how fast it starts"']} labels={["main", "origin/main", "upstream/main"]}>
-  You made a commit. `main` moved. The two notes stayed, because GitHub does not know your commit yet.
-</Commits>
-
-:::note
-Git talks to GitHub only when you tell it to: with `clone`, `fetch`, `pull` and `push`. So `origin/main` can be old.
-Someone may have added commits a minute ago, and your computer does not know it until you fetch.
-:::
