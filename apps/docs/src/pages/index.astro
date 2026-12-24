@@ -117,8 +117,8 @@ const [start, flag] = INSTALL_COMMAND.split(/ (?=--)/);
   @media (max-width: 560px) {
     .cmd { flex-direction: column; width: auto; }
     .cmd button { padding: 8px; }
-    .shell .in { padding-inline: 12px; }
-    .shell .term { font-size: 2.95vw; }
+    .shell .in { container-type: inline-size; padding-inline: 12px; }
+    .shell .term { font-size: min(14px, 3.3cqw); } /* 46 letters of 0.6em, and room for rounding */
     .shell .n { display: none; } /* else the letters get too small */
   }
 </style>

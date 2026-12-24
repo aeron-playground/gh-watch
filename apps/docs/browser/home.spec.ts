@@ -118,11 +118,13 @@ for (const url of [HOME, LEARN]) test(`${url} fits a phone, and nothing goes sid
 });
 
 test("on a phone the numbers of the terminal stay in their columns", async ({ page }) => {
-  for (const width of [390, 320]) {
+  for (const width of [560, 390, 320]) {
     await page.setViewportSize({ width, height: 664 });
     await open(page);
     const pre = page.locator(".shell pre");
     expect(await pre.evaluate((e) => Math.round(e.clientHeight / parseFloat(getComputedStyle(e).lineHeight))), String(width)).toBe(8); // 8 lines, none broken in two
+    const { text, room } = await pre.evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); return { text: r.getBoundingClientRect().width, room: e.clientWidth }; });
+    expect(text + 46 / 2, String(width)).toBeLessThanOrEqual(room); // some computers round each of the 46 letters up to a whole pixel
   }
 });
 
