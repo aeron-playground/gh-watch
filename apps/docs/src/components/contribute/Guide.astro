@@ -122,6 +122,12 @@ const linkTo = (p: Picture) => (part: string) => ({ href: `#${p.id}-${part}`, "a
   kbd { padding: 0 7px; border: 2px solid; font: inherit; font-size: 13px; }
   .said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
+  /* A low screen: less air, so that a whole picture still fits */
+  @media (max-height: 740px) and (min-width: 1001px) {
+    header { padding-top: 10px; }
+    .stage { padding-block: 8px; }
+    .tells { min-height: 150px; padding-block: 9px 10px; }
+  }
   @media (max-width: 1000px) {
     .guide { display: flex; flex-direction: column; }
     .side ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 6px; }

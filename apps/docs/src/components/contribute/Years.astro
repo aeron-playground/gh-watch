@@ -8,7 +8,7 @@ const start = Date.parse(from), x = (day: string) => +(((Date.parse(day) - start
 const years = Array.from({ length: +end.slice(0, 4) - +from.slice(0, 4) }, (_, i) => String(+from.slice(0, 4) + 1 + i));
 ---
 <div class="years">
-  <div class="lines" aria-hidden="true"><span class="track">{years.map((y) => <i style={`left:${x(y + "-01-01")}%`}><small>{y}</small></i>)}<i class="today" style={`left:${x(today)}%`}><small>today</small></i></span></div>
+  <div class="lines" aria-hidden="true"><span class="track">{years.map((y) => <i style={`left:${x(y + "-01-01")}%`}><small>{y}</small></i>)}<i class="today" style={`left:${x(today)}%`}><small>{new Date(today).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}</small></i></span></div>
   {rows.map((r) => (
     <a {...to(r.part)}>
       <span class="who"><b>{r.name}</b><small>{r.sub}</small></span>
@@ -39,7 +39,7 @@ const years = Array.from({ length: +end.slice(0, 4) - +from.slice(0, 4) }, (_, i
   .lines i { position: absolute; top: 22px; bottom: 22px; width: 2px; background: var(--up); }
   .lines small { position: absolute; top: 100%; color: var(--dim); font-style: normal; transform: translateX(-50%); }
   .lines .today { z-index: 1; background: var(--ora); }
-  .lines .today small { top: auto; bottom: 100%; color: var(--hi); }
+  .lines .today small { top: auto; bottom: 100%; color: var(--hi); white-space: nowrap; }
 
   @media (max-width: 760px) {
     .years { grid-auto-rows: 56px; height: auto; max-height: none; }

@@ -5,7 +5,7 @@ import type { Kind } from "../../contribute/picture.ts";
 interface Props { draw: Kind<"squares">; to: (part: string) => Record<string, string | undefined> }
 const { draw: { rows }, to } = Astro.props;
 ---
-<ul class="squares">
+<ul class="squares" style={`--rows: ${rows.length}`}>
   {rows.map((r) => (
     <li>
       <a class="name" {...to(r.part)}><b>{r.name}</b><span>{r.count ?? r.links!.length}</span></a>
@@ -15,8 +15,8 @@ const { draw: { rows }, to } = Astro.props;
 </ul>
 
 <style>
-  .squares { display: grid; gap: 6px; }
-  li { display: grid; grid-template-columns: 270px 1fr; align-items: center; gap: 18px; min-height: clamp(34px, 5.4svh, 54px); }
+  .squares { display: grid; grid-auto-rows: minmax(30px, 1fr); gap: 6px; height: 100%; max-height: calc(var(--rows) * 56px); margin-block: auto; }
+  li { display: grid; grid-template-columns: 270px 1fr; align-items: center; gap: 18px; }
   .name { display: flex; align-self: stretch; align-items: center; justify-content: space-between; gap: 12px; padding: 3px 12px; border: 2px solid var(--line); text-decoration: none; }
   .name b { color: var(--hi); font-weight: 400; }
   .all { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -27,6 +27,7 @@ const { draw: { rows }, to } = Astro.props;
   .name[aria-current] + .all .sq { background: var(--ac); }
   a.sq:hover, a.sq:focus-visible { background: var(--hi) !important; }
   @media (max-width: 760px) {
+    .squares { grid-auto-rows: auto; height: auto; max-height: none; }
     li { grid-template-columns: 1fr; gap: 6px; padding-bottom: 6px; }
     .name { min-height: 38px; }
     .all { gap: 5px; }

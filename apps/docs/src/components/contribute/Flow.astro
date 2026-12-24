@@ -38,6 +38,7 @@ const { draw: { columns }, to } = Astro.props;
   a[aria-current] b { width: fit-content; margin-left: -8px; padding: 0 8px; background: var(--ac); color: var(--bg); }
   a[aria-current]::after, a[aria-current]::before { background: var(--ac) !important; }
 
+  @media (max-height: 740px) and (min-width: 1001px) { .col { gap: 8px; } a { padding-block: 4px; } }
   @media (max-width: 1100px) and (min-width: 761px) { .flow { gap: 46px; } .col:first-child a::after, .col:last-child a::before { width: 36px; } }
   @media (max-width: 760px) {
     .flow { grid-template-columns: 1fr; gap: 14px; height: auto; max-height: none; }

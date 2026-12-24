@@ -79,7 +79,7 @@ export const GIT: Picture[] = [
         ] },
         { head: "The home", boxes: [
           { part: "home", name: "git.kernel.org/pub/scm/git", sub: "four repos", chips: ["git", "git-htmldocs", "git-manpages", "sha1collisiondetection"] },
-          { part: "branches", name: "The repo git", sub: "five branches", chips: ["maint", "master", "next", "seen", "todo"] },
+          { part: "branches", name: "The repo git", sub: "the five branches to know", chips: ["maint", "master", "next", "seen", "todo"] },
         ] },
         { head: "Goes out", boxes: [
           { part: "copies", name: "github.com/git/git", sub: "also on GitLab and two more servers" },
@@ -96,9 +96,9 @@ export const GIT: Picture[] = [
         links: [["gitk", HUB + "j6t/gitk"], ["git gui", HUB + "j6t/git-gui"], ["translations", HUB + "git-l10n/git-po"]] },
       { id: "home", name: "The home", text: "The folder `pub/scm/git` has four repos. `git` is the program. `git-htmldocs` and `git-manpages` are the finished manual. `sha1collisiondetection` is a small helper library.",
         run: ["git clone https://git.kernel.org/pub/scm/git/git.git"], links: [["The four repos", "https://git.kernel.org/pub/scm/git/"], ["The repo git", "https://git.kernel.org/pub/scm/git/git.git/"]] },
-      { id: "branches", name: "The five branches", text: "`master` becomes the next release. `maint` is the last release, and gets only repairs. `next` and `seen` hold changes that wait. `todo` has no code: there the maintainer keeps notes and reports.",
+      { id: "branches", name: "The five branches", text: "`master` becomes the next release, and `main` is the same branch. `maint` is the last release, and gets only repairs. `next` and `seen` hold changes that wait. `todo` has no code: there the maintainer keeps notes and reports.",
         run: ["git branch -r"], links: [["The maintainer explains the branches", NOTE]] },
-      { id: "copies", name: "The copies", text: "GitHub, GitLab, googlesource.com and repo.or.cz have the same five branches. Clone from any of them. Nobody merges a pull request at git/git, but GitGitGadget can send it to the list for you.",
+      { id: "copies", name: "The copies", text: "GitHub, GitLab, googlesource.com and repo.or.cz have the same branches. Clone from any of them. Nobody merges a pull request at git/git, but GitGitGadget can send it to the list for you.",
         links: [["GitHub", HUB + "git/git"], ["GitLab", "https://gitlab.com/git-scm/git"], ["googlesource.com", "https://kernel.googlesource.com/pub/scm/git/git"], ["repo.or.cz", "https://repo.or.cz/alt-git.git"]] },
       { id: "gitster", name: "The maintainer's own copy", text: "Here every change is a branch, named after the letters of its author and its topic, like `jm/remote-curl-no-thin`. On December 24 there were about 750. Find yours here when it is in `seen`.",
         links: [["All branches", HUB + "gitster/git/branches"]] },
@@ -316,7 +316,7 @@ export const GIT: Picture[] = [
       { id: "yes", name: "This is a yes", text: "Will replace means: version 2 takes the place of version 1 in `seen`. Unless somebody objects means: everybody has some days to say no. Nobody did, and three days later it was in `next`.", links: [["Read the mail", YES]] },
       { id: "reply", name: "How to answer", text: "Answer each comment, also when you do not agree: say why, in a friendly way. Talk first, then write the next version. Cut away the old lines that nobody needs.", links: [["More about reviews", PAGE + "MyFirstContribution#reviewing"]] },
       { id: "silence", name: "Nobody answers", text: "That happens, and it is not a no. Wait some days. Then answer your own mail and ask again in one line. Best in a calm week, not close to a release." },
-      { id: "no", name: "It does not get in", text: "A change that nobody supports leaves `seen` after about four quiet weeks. You can send it again later, when more people want it." },
+      { id: "no", name: "It does not get in", text: "When nobody answers the comments for about four weeks, the change may be dropped. Anybody can take it up again later. Do you want to stop? Tell the list, so that nobody waits for you." },
     ],
   },
   {
