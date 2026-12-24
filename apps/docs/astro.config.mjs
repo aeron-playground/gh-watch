@@ -34,11 +34,12 @@ export default defineConfig({
     starlight({
       title: "gh-watch",
       description: "New pull requests, merges and issues for the GitHub repos and people you watch.",
-      customCss: ["./src/styles/tokens.css", "./src/styles/starlight.css"],
+      customCss: ["./src/styles/starlight.css"],
       components: {
         Head: "./src/components/starlight/Head.astro",
         Footer: "./src/components/starlight/Footer.astro", // the way from a page of the book to its lesson
-        SiteTitle: "./src/components/starlight/SiteTitle.astro",
+        Header: "./src/components/starlight/Header.astro",
+        ThemeProvider: "./src/components/starlight/ThemeProvider.astro",
       },
       social: [{ icon: "github", label: "GitHub", href: "https://github.com/aeron-playground/gh-watch" }],
       editLink: { baseUrl: "https://github.com/aeron-playground/gh-watch/edit/main/apps/docs/" },

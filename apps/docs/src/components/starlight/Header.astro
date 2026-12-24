@@ -1,0 +1,7 @@
+---
+import Search from "virtual:starlight/components/Search";
+import Bar from "../desk/Bar.astro";
+
+const at = ["learn/git/", "guide/"].find((part) => Astro.url.pathname.includes(`/${part}`)) ?? "changelog/";
+---
+<Bar {at} docs><Search /></Bar>

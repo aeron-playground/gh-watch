@@ -1,30 +1,76 @@
-/* Gives the guide the home page's font and colors. */
-:root {
-  --sl-font: var(--font-sans);
-  --sl-color-accent-low: #14284f;
-  --sl-color-accent: #2869dd;
-  --sl-color-accent-high: #b4cefa;
-  --logo-ink: #fff;
-  --logo-ring: var(--sl-color-bg-nav);
-}
+/* The guide, the book and the changelog: windows on the same desktop. The colours are in looks.ts. */
+:root, :root[data-theme="light"] {
+  --bar: 38px;
+  --sl-font: var(--font-mono);
+  --sl-font-mono: var(--font-mono);
+  --sl-nav-height: var(--bar);
+  --sl-nav-pad-x: 0rem;
+  --sl-nav-pad-y: 0rem;
+  --sl-menu-button-size: 38px;
+  --sl-line-height: 1.7;
+  --sl-text-h1: 34px;
+  --sl-text-h2: 24px;
+  --sl-text-h3: 19px;
+  --sl-text-h4: 16px;
 
-:root[data-theme="light"] {
-  --sl-color-accent-low: var(--sky);
-  --sl-color-accent: var(--blue);
-  --sl-color-accent-high: #173f86;
+  --sl-color-white: var(--hi);
+  --sl-color-gray-1: var(--hi);
+  --sl-color-gray-2: var(--fg);
+  --sl-color-gray-3: var(--dim);
+  --sl-color-gray-4: var(--dim);
+  --sl-color-gray-5: var(--line);
+  --sl-color-gray-6: var(--up);
+  --sl-color-gray-7: var(--up);
   --sl-color-black: var(--bg);
-  --sl-color-white: var(--ink);
-  --sl-color-gray-5: #cfcfc8;
-  --sl-color-gray-6: #e7e7e1;
-  --sl-color-gray-7: #fff;
-  --logo-ink: var(--ink);
+  --sl-color-accent-low: var(--up);
+  --sl-color-accent: var(--ac);
+  --sl-color-accent-high: var(--ac);
+  --sl-color-text-accent: var(--ac);
+  --sl-color-text-invert: var(--bg);
+  --sl-color-bg-accent: var(--ac);
+  --sl-color-bg-nav: var(--bg);
+  --sl-color-bg-sidebar: var(--bg);
+  --sl-color-bg-inline-code: var(--deep);
+  --sl-color-hairline-light: var(--line);
+  --sl-color-hairline: var(--up);
+  --sl-color-hairline-shade: var(--up);
+  --sl-shadow-sm: none;
+  --sl-shadow-md: none;
+  --sl-shadow-lg: none;
+
+  /* The boxes beside the text: a note, a tip, a warning and a danger. */
+  --sl-color-blue-low: var(--deep);
+  --sl-color-blue: var(--ac);
+  --sl-color-blue-high: var(--ac);
+  --sl-color-purple-low: var(--deep);
+  --sl-color-purple: var(--grn);
+  --sl-color-purple-high: var(--grn);
+  --sl-color-orange-low: var(--deep);
+  --sl-color-orange: var(--ora);
+  --sl-color-orange-high: var(--ora);
+  --sl-color-red-low: var(--deep);
+  --sl-color-red: var(--red);
+  --sl-color-red-high: var(--red);
 }
 
-:is(h1, h2, h3) { letter-spacing: -0.02em; }
-h3 > code:only-child { font-size: 0.72em; letter-spacing: 0; } /* an error message is long */
-
-/* A command that is a link: the normal blue is too pale on the gray of code. */
-:root[data-theme="light"] .sl-markdown-content a code { color: var(--sl-color-accent-high); }
+* { border-radius: 0; }
+body { background: var(--deep); font-size: 15px; }
+:is(h1, h2, h3) { letter-spacing: -0.03em; }
+h3 > code:only-child { font-size: 0.8em; letter-spacing: 0; } /* an error message is long */
+.page > .header { border: 0; padding: 0; }
+.sl-menu-button { background: none !important; color: var(--hi) !important; }
 
 /* Sample output is for reading. Only real commands get a copy button. */
 .expressive-code:has(pre:is([data-language="plaintext"], [data-language="console"])) .copy { display: none; }
+
+.main-pane { margin: 10px; border: 2px solid var(--line); background: var(--bg); }
+.main-pane:hover { border-color: var(--ac); }
+@media (min-width: 50rem) {
+  .sidebar-pane { inset-block: calc(var(--bar) + 10px) 10px; left: 10px; width: calc(var(--sl-sidebar-width) - 10px); border: 2px solid var(--line); }
+  .sidebar-pane:hover { border-color: var(--ac); }
+}
+@media (min-width: 72rem) {
+  .right-sidebar-container { flex: none; width: calc(var(--sl-sidebar-width) - 20px); }
+  [data-has-sidebar][data-has-toc] .main-pane { flex: 1; width: auto; min-width: 0; margin-right: 0; --sl-content-margin-inline: auto; }
+  .right-sidebar { top: calc(var(--bar) + 10px); right: 10px; width: calc(var(--sl-sidebar-width) - 40px); height: auto; max-height: calc(100vh - var(--bar) - 20px); padding-top: 0; border: 2px solid var(--line); background: var(--bg); }
+}

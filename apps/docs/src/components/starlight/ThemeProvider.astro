@@ -1,0 +1,11 @@
+---
+// Before the page is drawn: the theme that the visitor chose, or light or dark as their system asks.
+import { LIGHT } from "../../lib/looks.ts";
+---
+<script is:inline define:vars={{ LIGHT }}>
+  const root = document.documentElement.dataset;
+  let look;
+  try { look = localStorage["gh-watch:look"]; } catch {}
+  if (look) root.look = look;
+  root.theme = (look ? LIGHT.includes(look) : matchMedia("(prefers-color-scheme: light)").matches) ? "light" : "dark";
+</script>

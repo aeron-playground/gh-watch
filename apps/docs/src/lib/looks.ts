@@ -17,6 +17,10 @@ export const LOOKS = [
 
 const vars = (l: Look) => Object.entries(l.colors).map(([k, v]) => `--${k}:${v}`).join(";") + `;color-scheme:${l.light ? "light" : "dark"}`;
 
+const chosen = LOOKS.map((l) => `:root[data-look="${l.id}"]{${vars(l)}}`).join("");
+
 // Without a choice, the first dark or the first light one, as the visitor's system asks.
-export const LOOKS_CSS = `:root{${vars(LOOKS[0])}}@media(prefers-color-scheme:light){:root{${vars(LOOKS[1])}}}` +
-  LOOKS.map((l) => `:root[data-look="${l.id}"]{${vars(l)}}`).join("");
+export const LOOKS_CSS = `:root{${vars(LOOKS[0])}}@media(prefers-color-scheme:light){:root{${vars(LOOKS[1])}}}${chosen}`;
+// The guide and the book: a script sets data-theme there, and their code boxes follow it.
+export const DOCS_CSS = `:root{${vars(LOOKS[0])}}:root[data-theme="light"]{${vars(LOOKS[1])}}${chosen}`;
+export const LIGHT = LOOKS.filter((l) => l.light).map((l) => l.id);

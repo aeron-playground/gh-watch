@@ -48,14 +48,14 @@ const key = [["theirs", "somebody else", commits.some((c) => !c.mine)], ["mine",
       {commits.flatMap((c) => c.parents.map((p, i) => pic.dots.has(p) && <path class="line" d={edge(pic.dots.get(p)!, pic.dots.get(c.id)!, gap, i > 0)} />))}
       {commits.map((c) => { const { x, y } = pic.dots.get(c.id)!; return (
         <g class:list={["dot", { mine: c.mine, merge: c.parents.length > 1 }]}>
-          <circle cx={x} cy={y} r={c.parents.length > 1 ? 11 : 15} />
+          <rect x={x - 12} y={y - 12} width="24" height="24" />
           <text x={x} y={y + 31} text-anchor="middle">{c.id.slice(0, 7)}</text>
         </g>
       ); })}
       {tagsOf(repo).map((t) => { const { x, y } = pic.tags.get(keyOf(t))!, w = wide(t), at = t.here && t.kind !== "head" ? 46 : 0; return (
         <g class:list={["tag", t.kind, { here: t.here }]}>
-          <rect x={x} y={y} width={w} height="24" rx="12" />
-          {at > 0 && <><rect class="head" x={x + 3} y={y + 3} width="42" height="18" rx="9" /><text class="head" x={x + 24} y={y + 16} text-anchor="middle">HEAD</text></>}
+          <rect x={x} y={y} width={w} height="24" />
+          {at > 0 && <><rect class="head" x={x + 3} y={y + 3} width="42" height="18" /><text class="head" x={x + 24} y={y + 16} text-anchor="middle">HEAD</text></>}
           <text x={x + at + (w - at) / 2} y={y + 16} text-anchor="middle">{t.name}</text>
         </g>
       ); })}
@@ -65,27 +65,27 @@ const key = [["theirs", "somebody else", commits.some((c) => !c.mine)], ["mine",
 </figure>
 
 <style>
-  .commits { margin: 1.5rem 0; padding: 14px 18px; border: 1px solid var(--sl-color-gray-5); border-radius: 18px; background: var(--sl-color-gray-7, var(--sl-color-gray-6)); }
+  .commits { margin: 1.5rem 0; padding: 14px 18px; border: 2px solid var(--line); background: var(--deep); }
   div { overflow-x: auto; direction: rtl; } /* a narrow screen begins at the newest commit */
   svg { display: block; max-width: none; margin-right: auto; direction: ltr; }
-  figcaption { margin-top: 6px; color: var(--sl-color-gray-2); font-size: var(--sl-text-sm); }
-  .key { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 6px; font-size: 13px; }
-  .key i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; background: var(--blue); }
-  .key .mine { background: #f5781f; }
-  .key .ring { box-sizing: border-box; border: 3px solid var(--sl-color-gray-3); background: none; }
-  text { fill: var(--sl-color-gray-3); font: 11px var(--sl-font-mono, monospace); }
-  .line { fill: none; stroke: #a9afbb; stroke-width: 3; stroke-linecap: round; }
-  .stem { fill: none; stroke: #a9afbb; stroke-width: 1.5; }
-  .dot circle { fill: var(--blue); }
-  .mine circle { fill: #f5781f; }
-  .merge circle { fill: none; stroke: var(--blue); stroke-width: 7; }
-  .merge.mine circle { stroke: #f5781f; }
-  .tag rect { fill: #fff; stroke: #0b121c; stroke-width: 1.5; }
-  .tag text { fill: #0b121c; font-size: 12px; font-weight: 600; }
-  .remote rect { fill: var(--mint); stroke: #62a06e; stroke-dasharray: 4 3; }
-  .remote text { fill: #1f5a2c; }
-  .here rect:first-child { fill: #0b121c; stroke: #6b7280; }
-  .here text { fill: #fff; }
-  .tag.head rect, .here rect.head { fill: #f5781f; stroke: none; }
-  .tag.head text, .here text.head { fill: #1b0f09; font-size: 10.5px; }
+  figcaption { margin-top: 6px; color: var(--fg); font-size: var(--sl-text-sm); }
+  .key { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 6px; color: var(--dim); font-size: 13px; }
+  .key i { display: inline-block; width: 10px; height: 10px; margin-right: 7px; background: var(--ac); }
+  .key .mine { background: var(--ora); }
+  .key .ring { border: 3px solid var(--dim); background: none; }
+  text { fill: var(--dim); font: 11px var(--font-mono); }
+  .line { fill: none; stroke: var(--line); stroke-width: 4; }
+  .stem { fill: none; stroke: var(--line); stroke-width: 2; }
+  .dot { --c: var(--ac); }
+  .dot.mine { --c: var(--ora); }
+  .dot rect { fill: var(--c); }
+  .merge rect { fill: var(--deep); stroke: var(--c); stroke-width: 6; }
+  .tag rect { fill: var(--deep); stroke: var(--fg); stroke-width: 2; }
+  .tag text { fill: var(--hi); font-size: 12px; font-weight: 700; }
+  .remote rect { stroke: var(--grn); stroke-dasharray: 4 3; }
+  .remote text { fill: var(--grn); }
+  .here rect:first-child { fill: var(--hi); stroke: var(--hi); }
+  .here text { fill: var(--bg); }
+  .tag.head rect, .here rect.head { fill: var(--ora); stroke: none; }
+  .tag.head text, .here text.head { fill: var(--bg); font-size: 10.5px; }
 </style>
