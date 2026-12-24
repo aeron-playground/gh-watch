@@ -1,0 +1,106 @@
+---
+title: "Push: send your commits"
+description: Send a branch to GitHub, what "upstream" means here, what a push leaves out, and what to do when it fails.
+---
+
+import Commits from "../../../../components/book/Commits.astro";
+
+A commit is only on your computer. `git push` sends it to GitHub. Then others can see it, and it is safe if your
+computer breaks.
+
+## The first push of a branch
+
+```console
+$ git push
+fatal: The current branch faster-start has no upstream branch.
+To push the current branch and set the remote as upstream, use
+
+    git push --set-upstream origin faster-start
+
+To have this happen automatically for branches without a tracking
+upstream, see 'push.autoSetupRemote' in 'git help config'.
+```
+
+Git does not know yet where this branch should go. So it tells you the command. `-u` is the short form of
+`--set-upstream`:
+
+```console
+$ git push -u origin faster-start
+To https://github.com/you/lumen.git
+ * [new branch]      faster-start -> faster-start
+branch 'faster-start' set up to track 'origin/faster-start'.
+```
+
+| Part | What it means |
+|---|---|
+| `-u` | remember this place for the next time |
+| `origin` | send it to your fork, or to your own project |
+| `faster-start` | the branch to send |
+
+GitHub made a new branch with the same name. It also prints a link that opens a pull request.
+
+:::note[One word, two meanings]
+`upstream` is the usual name for the original project. But an "upstream **branch**" is the branch on GitHub that your
+branch follows. `-u` is about the second one.
+:::
+
+## The next pushes
+
+From now on, two words are enough:
+
+```console edit="docs/setup.md|Install Node first.|Install Node 22 first."
+$ git commit -am "Name the Node version"
+[faster-start c0fcd1f] Name the Node version
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+$ git status
+On branch faster-start
+Your branch is ahead of 'origin/faster-start' by 1 commit.
+  (use "git push" to publish your local commits)
+
+nothing to commit, working tree clean
+```
+
+"Ahead by 1 commit" means: you have one commit that is not on GitHub yet.
+
+```console
+$ git push
+To https://github.com/you/lumen.git
+   64cf38b..c0fcd1f  faster-start -> faster-start
+```
+
+The last line shows the move from the old commit to the new one.
+
+<Commits alt="faster-start and origin/faster-start are on the same commit, two after main." labels={["main", "faster-start", "origin/faster-start"]}>
+  Your branch and its copy on GitHub are the same again.
+</Commits>
+
+## What a push leaves out
+
+- **Changes that are not in a commit.** Git sends only commits.
+- **Your other branches.** Each branch has its own push.
+- **Your stash.** It stays on your computer.
+
+:::caution
+Everyone can read what you push to a public project. Did you commit a password or a key? Do not push. Is it pushed
+already? Then make the key useless first, on the website where you got it. Deleting the commit is not enough.
+:::
+
+## Delete a branch on GitHub
+
+```console
+$ git push origin --delete faster-start
+To https://github.com/you/lumen.git
+ - [deleted]         faster-start
+```
+
+Your own branch stays on your computer. The button "Delete branch" in a merged pull request does the same.
+
+## If it does not work
+
+| Git says | What to do |
+|---|---|
+| `Everything up-to-date` | There is no new commit. Did you forget `git commit`? |
+| `[rejected]` | GitHub has other commits than you. [Read what to do](../rejected/) |
+| `Permission … denied`, or `403` | You may not write there. Push to your fork, `origin` |
+| `Authentication failed` | GitHub does not know who you are. [Log in](../name-and-login/) |
+| `src refspec … does not match any` | There is no branch with this name. Check it with `git branch` |

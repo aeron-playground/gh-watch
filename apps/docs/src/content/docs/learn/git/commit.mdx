@@ -55,9 +55,10 @@ c733b74 (HEAD -> main) Name the Node version and the script
 `--amend` makes a new commit in place of the old one. The id is different now.
 
 :::caution
-Do this only with a commit that you did not push yet. After a push, others may already have the old one.
+Do this only with a commit that you did not push yet. After a push, others may already have the old one, and the next
+push gets [rejected](../rejected/).
 :::
 
 ## Save a merge
 
-After a merge with conflicts, git has already written a message. `git commit --no-edit` takes it as it is.
+After a [merge](../merge/) with conflicts, git has already written a message. `git commit --no-edit` takes it as it is.

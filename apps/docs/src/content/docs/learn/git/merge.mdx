@@ -1,0 +1,118 @@
+---
+title: "Merge: bring two branches together"
+description: What a merge does, what a fast-forward is, when git makes a merge commit, and how to stop.
+---
+
+import Commits from "../../../../components/book/Commits.astro";
+
+A merge brings the commits of another branch into the branch you are on. So first go to the branch that should
+**get** the work. Then name the branch that has it.
+
+## When only one side is new
+
+You made a commit on `faster-start`. Nobody changed `main` in the meantime.
+
+<Commits alt="faster-start is one commit ahead of main. HEAD is on main.">
+  Before: `main` is one step behind.
+</Commits>
+
+```console
+$ git merge faster-start
+Updating 8275b56..64cf38b
+Fast-forward
+ README.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+```
+
+<Commits alt="main and faster-start are on the same commit.">
+  After: git only moved the label `main`. It made no new commit.
+</Commits>
+
+This is called a **fast-forward**. There was nothing to combine, so there can be no conflict.
+
+`2 +-` counts the lines: one was added (`+`), and one was removed (`-`). For git, a changed line is both.
+
+## When both sides are new
+
+Now somebody works on `node-version`, and `main` gets another commit too:
+
+```console edit="docs/setup.md|Install Node first.|Install Node 22 first."
+$ git switch -c node-version
+Switched to a new branch 'node-version'
+$ git commit -am "Name the Node version"
+[node-version 4bf3253] Name the Node version
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+```
+
+```console
+$ git switch main
+Switched to branch 'main'
+```
+
+```console edit="src/server.js|8080|9090"
+$ git commit -am "Use port 9090"
+[main 5e6fd2f] Use port 9090
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+```
+
+<Commits alt="The history splits. node-version has one commit, and main has another one." labels={["main", "node-version"]}>
+  Both have one commit that the other one does not have.
+</Commits>
+
+```console
+$ git merge node-version
+Merge made by the 'ort' strategy.
+ docs/setup.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+```
+
+<Commits alt="A merge commit with two lines into it. main is on it, and node-version stayed on its own commit." labels={["main", "node-version"]}>
+  The ring is the **merge commit**. It has two parents, one from each side.
+</Commits>
+
+Git compared both sides with the last commit that they share. Then it put both changes together. Git opens an editor
+with a message for the merge commit. Save and close it, and you are done. With `--no-edit`, git takes the message as it
+is, and no editor opens.
+
+(`ort` is the name of the way git combines files. You can ignore it.)
+
+```console
+$ git log --oneline --graph -5
+*   b51a19c (HEAD -> main) Merge branch 'node-version'
+|\
+| * 4bf3253 (node-version) Name the Node version
+* | 5e6fd2f Use port 9090
+|/
+* 64cf38b (faster-start) Say how fast it starts
+* 8275b56 Write the setup guide
+```
+
+## If both changed the same lines
+
+Then git cannot know which one is right. It stops and asks you. This is a [conflict](../conflicts/), and it is normal.
+To walk away from it, use `git merge --abort`. Everything is as it was before the merge.
+
+## Take back a finished merge
+
+Did you merge the wrong branch, and you did **not** push yet?
+
+```console
+$ git reset --hard ORIG_HEAD
+HEAD is now at 5e6fd2f Use port 9090
+```
+
+`ORIG_HEAD` is git's name for "where this branch was before the last big step".
+
+:::caution
+`--hard` also throws away changes that are not in a commit. Run `git status` first.
+:::
+
+## "Already up to date"
+
+```console
+$ git merge faster-start
+Already up to date.
+```
+
+All commits of that branch are in yours already. Did you expect something new? Then you are perhaps on the wrong
+branch, or you did not [fetch](../fetch-and-pull/) yet.

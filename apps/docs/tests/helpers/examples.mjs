@@ -7,12 +7,13 @@ import { openReal } from "../../../../packages/git-sim/tests/helpers/real.mjs";
 
 const trim = (text) => text.split("\n").map((l) => l.replace(/^.*\r/, "").trimEnd()).join("\n").replace(/^\n+|\n+$/g, ""); // a space in front stays, it means something in git status -s
 const T0 = 1797552000;
+const LINES = `eval "$(stdbuf -oL env | grep -E '^(LD_PRELOAD|_STDBUF_O)=' | sed 's/^/export /')"`; // git sends each line at once, as to a terminal
 
 // Runs a page's blocks in order. Gives each command with the page's output and git's, and every commit that was there.
 export function play(mdx, { scenario, before = [] }) {
   const real = openReal(scenario), all = [];
   let minute = scenario.seed.length;
-  const run = (line) => real.run(`{ ${line.replaceAll("/home/you", real.home)}\n} 2>&1`, T0 + 60 * minute++); // together, so the lines stand in the order of a terminal
+  const run = (line) => real.run(`${LINES}; { ${line.replaceAll("/home/you", real.home)}\n} 2>&1`, T0 + 60 * minute++); // together, so the lines stand in the order of a terminal
   const read = (path) => { try { return real.read(path); } catch { return undefined; } };
   const happen = (line) => { // each one takes a minute, as in the simulator, so a commit has the same id in a picture
     const h = happening(line);
