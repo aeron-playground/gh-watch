@@ -38,6 +38,26 @@ test("Enter twice runs a command once, and does not skip what happened", async (
   await onStep(page, 0);
 });
 
+test("Enter twice does not skip what happened on a slow computer either", async ({ page }) => {
+  await open(page);
+  await page.fill("#in", "gh repo fork lumen-dev/lumen");
+  const slow = await page.evaluate(() => {
+    const html = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML")!, f = document.querySelector<HTMLInputElement>("#in")!.form!;
+    let waited = 0;
+    Object.defineProperty(Element.prototype, "innerHTML", { ...html, set(this: Element, text: string) {
+      if (!waited && this.closest(".coach")) for (const from = performance.now(); waited < 600;) waited = performance.now() - from; // drawing the card takes long
+      html.set!.call(this, text);
+    } });
+    f.requestSubmit();
+    f.requestSubmit();
+    Object.defineProperty(Element.prototype, "innerHTML", html);
+    return waited;
+  });
+  expect(slow).toBeGreaterThanOrEqual(600);
+  await expect(won(page)).toBeVisible();
+  await onStep(page, 0);
+});
+
 // Presses Show me, and another button as soon as the first letter is there. In the page, so it is never too late.
 const whileTyping = (page: Page, press: string) => page.evaluate(async (press) => {
   const button = (sel: string) => document.querySelector<HTMLElement>(sel)!, input = document.querySelector<HTMLInputElement>("#in")!;
