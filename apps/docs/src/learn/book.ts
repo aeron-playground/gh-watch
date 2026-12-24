@@ -60,6 +60,16 @@ export const BOOK: { title: string; pages: Page[] }[] = [
     { slug: "keep-up", start: "cloned", before: [...FASTER, "git push -u origin faster-start", "mira README.md|It starts in one second.|It starts in half a second.|Say how fast it starts (#12)", TIP], steps: first("push-main") },
     { slug: "whole-way" },
   ] },
+  { title: "Undo and rescue", pages: [
+    { slug: "undo", before: [FAST, SAVED] },
+    { slug: "restore", before: [FAST] },
+    { slug: "amend", before: [FAST, SAVED] },
+    { slug: "reset", before: [FAST, SAVED, PORT, 'git commit -am "Use port 9090"'] },
+    { slug: "revert", before: [FAST, SAVED, PORT, 'git commit -am "Use port 9090"'] },
+    { slug: "wrong-branch", before: ["git branch port-tips", FAST, SAVED] },
+    { slug: "rescue", before: [FAST, SAVED, PORT, 'git commit -am "Use port 9090"'] },
+    { slug: "secret" },
+  ] },
 ];
 
 export const PAGES = BOOK.flatMap((c) => c.pages);

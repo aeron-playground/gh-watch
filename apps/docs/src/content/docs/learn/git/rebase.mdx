@@ -73,7 +73,8 @@ $ git reset --hard ORIG_HEAD
 HEAD is now at 64cf38b Say how fast it starts
 ```
 
-This works right after the rebase. The old commits are not deleted at once, so the label can go back to them. `--hard`
+This works right after the rebase. The old commits are not deleted at once, so the label can go back to them. Did you do
+other things since then? Look into the [reflog](../rescue/). `--hard`
 also throws away changes that are not in a commit.
 
 ## "You have unstaged changes"

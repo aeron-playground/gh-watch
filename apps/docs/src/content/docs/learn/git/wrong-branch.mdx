@@ -1,0 +1,84 @@
+---
+title: The commit is on the wrong branch
+description: You committed on main, or on another wrong branch. Move the commit to the right place in three commands.
+---
+
+import Commits from "../../../../components/book/Commits.astro";
+
+You wanted to make a branch first, and you forgot. This happens to everyone. If you did not push, three commands fix it.
+
+<Commits alt="Wrong: your commit is on main." labels={["main"]}>
+  Your commit is on `main`, but it should be on a branch of its own.
+</Commits>
+
+## It needs a new branch
+
+```console
+$ git branch faster-start
+$ git reset --hard HEAD~1
+HEAD is now at 8275b56 Write the setup guide
+$ git switch faster-start
+Switched to branch 'faster-start'
+```
+
+1. Put a new label on your commit. Now it is safe.
+2. Move `main` one commit back.
+3. Go to the new branch, and work there.
+
+<Commits alt="Right: faster-start has your commit, and main is back on the third commit." labels={["main", "faster-start"]}>
+  The commit did not move. Only the labels did.
+</Commits>
+
+Did you make two commits? Then write `HEAD~2`.
+
+:::caution
+`--hard` throws away changes that are not in a commit. If `git status` shows some, [stash](../stash/) them first.
+:::
+
+## It belongs to a branch that exists
+
+Here the fix for the port is on `faster-start`, but it should be on `port-tips`. Go to the right branch, and copy the
+commit:
+
+```console edit="src/server.js|8080|9090"
+$ git commit -am "Use port 9090"
+[faster-start 917ab1f] Use port 9090
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+$ git switch port-tips
+Switched to branch 'port-tips'
+$ git cherry-pick faster-start
+[port-tips b672e15] Use port 9090
+ Date: Fri Dec 18 00:10:00 2026 +0000
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+```
+
+`git cherry-pick` makes a copy of **one** commit on the branch you are on. The name of a branch means its newest commit.
+Then remove it from the wrong one:
+
+```console
+$ git switch faster-start
+Switched to branch 'faster-start'
+$ git reset --hard HEAD~1
+HEAD is now at 64cf38b Say how fast it starts
+```
+
+<Commits alt="port-tips has a copy of the port commit. faster-start has only its own commit." labels={["main", "port-tips", "faster-start"]}>
+  Each branch has the commit that belongs to it.
+</Commits>
+
+## You did not commit yet
+
+Then it is even easier. Your changes come with you:
+
+```sh
+git switch -c faster-start
+```
+
+If the branch exists already, use `git switch faster-start`. When git refuses,
+[Switch](../switch/#with-changes-that-are-not-in-a-commit) tells you what to do.
+
+## You pushed it already
+
+- To `main` of **your fork**: make the branch as above. Then put your fork back with
+  `git push --force-with-lease origin main`. It is your copy, so nobody is surprised.
+- To a branch that **others** use: leave the commit there, and [revert](../revert/) it.

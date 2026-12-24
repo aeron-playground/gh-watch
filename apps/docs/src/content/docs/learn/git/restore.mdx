@@ -1,0 +1,94 @@
+---
+title: "Restore: bring a file back"
+description: Throw away changes in a file, take a file out of the next commit, and get an older version of one file.
+---
+
+`git restore` changes files, and never commits. It takes a good version of a file and puts it over the one you have.
+
+## Throw away your changes
+
+You changed `README.md`, and you do not like the result:
+
+```console
+$ git status -s
+ M README.md
+$ git restore README.md
+$ git status -s
+```
+
+The last command prints nothing. The file is again as in the last commit. (Did you `git add` a version of it before?
+Then you get that version.)
+
+:::caution
+This cannot be undone. Your change was never in a commit, so git has no copy of it. Look at it first, with
+`git diff README.md`.
+:::
+
+`git restore .` does this for all files in the folder. The dot means "here, and everything below".
+
+## Take a file out of the next commit
+
+You ran `git add`, but the file does not belong in this commit:
+
+```console edit="README.md|It starts in one second.|It starts in half a second."
+$ git add README.md
+$ git status -s
+M  README.md
+$ git restore --staged README.md
+$ git status -s
+ M README.md
+```
+
+Look at the place of the `M`. On the left it is staged, and on the right it is only in your folder. The change itself is
+still there. So this command is safe.
+
+## Only a part of a file
+
+`git restore -p README.md` shows you each change and asks. `y` throws this one away, `n` keeps it, and `q` stops.
+
+## Get an older version
+
+A file was better one commit ago? First, here is the commit that changed it:
+
+```console
+$ git commit -am "Say how fast it starts"
+[main 30839a8] Say how fast it starts
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+$ git restore --source=HEAD~1 README.md
+$ git diff
+diff --git a/README.md b/README.md
+index 8c9119b..282c158 100644
+--- a/README.md
++++ b/README.md
+@@ -1,6 +1,6 @@
+ # Lumen
+ Lumen is the small web server.
+-It starts in half a second.
++It starts in one second.
+ It serves files from one folder.
+ It reloads when a file changes.
+ It logs every request.
+```
+
+`HEAD~1` means "one commit before this one". You can also write a commit id there, or the name of a branch. Now the old
+version is in your folder as a normal change. Commit it, or throw it away again.
+
+## Delete new files
+
+`git restore` does not touch files that git does not follow. For those there is `git clean`. Always ask first what it
+would delete, with `-n`:
+
+```console edit="notes.txt||Ask Mira about the port."
+$ git restore README.md
+$ git clean -n
+Would remove notes.txt
+$ git clean -f
+Removing notes.txt
+```
+
+For whole folders, add `-d`. Like the first command on this page, this cannot be undone.
+
+## The old way: `git checkout`
+
+Older texts write `git checkout -- README.md`. It does the same as `git restore README.md`. `git restore` is newer, and
+its name says what it does.

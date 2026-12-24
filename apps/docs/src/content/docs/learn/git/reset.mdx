@@ -1,0 +1,88 @@
+---
+title: "Reset: move the branch back"
+description: Undo commits that you did not push, and choose what happens with their changes. Soft, mixed and hard.
+---
+
+import Commits from "../../../../components/book/Commits.astro";
+
+A branch is a label on a commit. `git reset` puts this label on another commit. Everything after it is not on the branch
+any more.
+
+<Commits alt="Before the reset: two of your commits are on main.">
+  Before: two commits of yours are on `main`.
+</Commits>
+
+## Undo the last commit, keep the work
+
+```console
+$ git reset --soft HEAD~1
+$ git status -s
+M  src/server.js
+```
+
+`HEAD~1` means "one commit before this one", and `HEAD~3` means three before.
+
+<Commits alt="After the reset: main is one commit further back.">
+  After: `main` is one step back. The change is not lost. It is staged.
+</Commits>
+
+Now you can commit it again, perhaps better:
+
+```console
+$ git commit -m "Use port 9090, because 8080 is often taken"
+[main e7ed824] Use port 9090, because 8080 is often taken
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+```
+
+## Soft, mixed, hard
+
+All three move the label. They differ in what happens with the changes of the commits that you take back:
+
+| Command | The changes are then | Use it when |
+|---|---|---|
+| `git reset --soft HEAD~1` | staged | you want to commit again right away |
+| `git reset HEAD~1` | in your folder, not staged | you want to choose again what goes in |
+| `git reset --hard HEAD~1` | gone from your folder | you do not want them |
+
+The one in the middle is what you get without a word. Its name is `--mixed`:
+
+```console
+$ git reset HEAD~1
+Unstaged changes after reset:
+M	src/server.js
+```
+
+The list shows which files have changes now. And the hard one:
+
+```console
+$ git commit -aqm "Use port 9090"
+$ git reset --hard HEAD~1
+HEAD is now at 9fdb31f Say how fast it starts
+$ git status -s
+```
+
+:::caution
+`--hard` also throws away changes that were **never** in a commit. Those are gone for ever. Run `git status` first.
+:::
+
+The commit itself is still on your computer for some weeks. [Rescue](../rescue/) shows how to get it back.
+
+## Make many commits into one
+
+Go back three commits with `--soft`, and commit once. All the changes are still staged:
+
+```sh
+git reset --soft HEAD~3
+git commit -m "One message for all of it"
+```
+
+## Not after a push
+
+Others may have these commits already. If you take them back, your history and theirs do not fit together any more. Use
+[`git revert`](../revert/) there. Your own branch, where nobody else works, is the exception: reset, then
+[push with `--force-with-lease`](../rejected/#yes-you-changed-old-commits).
+
+## Reset or restore?
+
+- `git restore` changes **files**. Your branch stays where it is.
+- `git reset` moves your **branch**. The files follow, if you say `--hard`.

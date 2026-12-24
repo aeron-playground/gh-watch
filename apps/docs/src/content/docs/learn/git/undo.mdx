@@ -1,0 +1,63 @@
+---
+title: "Undo: find the right way"
+description: A table that starts with what happened and tells you which command helps, and which ones can lose your work.
+---
+
+Git has many ways to undo something. Which one is right depends on one question: **where is the change now?** If you do
+not know, run `git status` first.
+
+## What happened?
+
+| You want to | Not pushed yet | Pushed already |
+|---|---|---|
+| throw away changes in a file | [`git restore file`](../restore/) | |
+| take a file out of the next commit | [`git restore --staged file`](../restore/#take-a-file-out-of-the-next-commit) | |
+| fix the last commit, or its message | [`git commit --amend`](../amend/) | [amend, then a careful push](../rejected/#yes-you-changed-old-commits), only on your own branch |
+| undo the last commits | [`git reset`](../reset/) | [`git revert`](../revert/) |
+| undo a merge | [`git reset --hard ORIG_HEAD`](../merge/#take-back-a-finished-merge) | [`git revert -m 1`](../revert/#undo-a-merge) |
+| move a commit to another branch | [The wrong branch](../wrong-branch/) | [It depends on the branch](../wrong-branch/#you-pushed-it-already) |
+| remove a password | [A password got into git](../secret/) | [Change the password first](../secret/) |
+
+Are you in the middle of something that went wrong? Each of these goes back to the start:
+
+```sh
+git merge --abort
+git rebase --abort
+git cherry-pick --abort
+git revert --abort
+```
+
+Is something **gone**, like a commit or a branch? Then read [Rescue](../rescue/). Most of the time it is still there.
+
+## Which commands can lose work
+
+Git keeps every commit for some weeks, also when you cannot see it any more. So work that was in a commit is hard to
+lose. Work that was **never** in a commit is easy to lose:
+
+| Command | What it throws away for ever |
+|---|---|
+| `git restore file` | your changes in this file |
+| `git reset --hard` | all changes that are not in a commit |
+| `git clean -f` | new files that git does not follow |
+
+Before one of these, look at `git status`. If you are not sure, [stash](../stash/) your changes first.
+
+## Make a safety copy
+
+Do you want to try something, and you are a little afraid? Put a second label on the commit where you are:
+
+```console
+$ git branch before-i-try
+$ git branch
+  before-i-try
+* main
+```
+
+A branch costs nothing. If the experiment goes wrong, go back to the label:
+
+```console
+$ git reset --hard before-i-try
+HEAD is now at 9fdb31f Say how fast it starts
+```
+
+And if all is well, delete it with `git branch -d before-i-try`.
