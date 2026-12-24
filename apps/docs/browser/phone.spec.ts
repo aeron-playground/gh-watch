@@ -6,7 +6,7 @@ import { FIRST } from "../src/learn/lessons/first-contribution.ts";
 import { tapThing } from "../src/learn/html.ts";
 import { named } from "../src/learn/runner.ts";
 import { PLACES } from "../tests/helpers/places.ts";
-import { goTo, next, onStep, open, out, ready, showMe, thing, title, type, walker, won } from "./page.ts";
+import { goTo, next, onStep, open, out, ready, showMe, thing, title, type, walker, won, words } from "./page.ts";
 
 const SIZES = [[390, 664], [320, 568], [844, 390]] as const;
 const small = (page: Page, [width, height]: readonly [number, number]) => page.setViewportSize({ width, height });
@@ -27,7 +27,7 @@ for (const size of SIZES) {
     const end = await box(page, "#laptop"), sheet = await box(page, ".term");
     expect(end.y + end.height).toBeLessThanOrEqual(sheet.y); // the last thing on the page is not under the sheet
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
-    for (const el of await page.locator(".modes > *, .over, .crumb").all()) expect((await el.boundingBox())!.height, await el.innerText()).toBeLessThan(40); // each on one line
+    for (const el of await page.locator(".modes > *, .over, .crumb").all()) expect(await words(el), await el.innerText()).toBeLessThan(26); // each on one line
   });
 }
 

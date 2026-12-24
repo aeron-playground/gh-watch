@@ -6,6 +6,7 @@
   --ease: cubic-bezier(0.3, 0.8, 0.3, 1);
   --r: 15px; /* half a commit, the same number as in graph.ts */
 }
+@media (pointer: coarse) { :root { --bar: 44px; } } /* fingers */
 *, *::before, *::after { box-sizing: border-box; border-radius: 0; }
 [hidden] { display: none !important; }
 html { height: 100%; -webkit-text-size-adjust: 100%; }
@@ -39,6 +40,7 @@ header .modes span { background: var(--ac); color: var(--bg); font-weight: 700; 
 header .honest { padding: 0 6px; color: var(--dim); font-size: 11.5px; }
 header b { font-weight: inherit; }
 .brief, .grow, .touch { display: none; }
+header .look { justify-content: center; min-width: 46px; }
 .look i { width: 12px; height: 12px; background: linear-gradient(135deg, var(--ac) 50%, var(--ora) 50%); }
 
 main { flex: 1; min-height: 0; display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 10px; padding: 10px; }

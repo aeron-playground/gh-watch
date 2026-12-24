@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { CONFLICTS } from "../src/learn/lessons/conflicts.ts";
 import { FIRST } from "../src/learn/lessons/first-contribution.ts";
-import { next, open, ready, showMe, type, walker, won } from "./page.ts";
+import { next, open, ready, showMe, type, walker, won, words } from "./page.ts";
 
 // What does not fit, in pixels: the board, a graph, the coach and the page. below: hidden end of the terminal's output.
 const tooBig = (page: Page) => page.evaluate(() => {
@@ -101,7 +101,7 @@ test.describe("on a phone", () => {
     const { STEPS, onStep, open } = walker(lesson);
     await page.setViewportSize({ width: 390, height: 844 });
     const errors = await open(page), wide: string[] = [];
-    expect((await page.locator(".crumb").boundingBox())!.height).toBeLessThan(40); // the way back is one line
+    expect(await words(page.locator(".crumb"))).toBeLessThan(26); // the way back is one line
     for (let i = 0; i < STEPS.length; i++) {
       await onStep(page, i);
       await page.locator('[data-a="show"]').tap();
