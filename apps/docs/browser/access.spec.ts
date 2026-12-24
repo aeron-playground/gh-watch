@@ -42,7 +42,7 @@ test("the playground: all text is dark enough, and each button has its own name"
   expect([...names], "the same name").toEqual([]);
 });
 
-for (const path of ["", "learn/", "guide/"]) test(`/${path}: all text is dark enough`, async ({ page }) => {
+for (const path of ["", "learn/", "guide/", "learn/git/", "learn/git/branches/", "learn/git/three-places/", "learn/git/add/"]) test(`/${path}: all text is dark enough`, async ({ page }) => {
   const answer = await page.goto(`/gh-watch/${path}`);
   expect(answer!.ok()).toBe(true);
   expect(await faint(page)).toEqual([]);

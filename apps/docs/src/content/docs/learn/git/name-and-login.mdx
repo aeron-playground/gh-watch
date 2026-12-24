@@ -1,0 +1,57 @@
+---
+title: Your name and your login
+description: Tell git who you are, keep your email private, and log in to GitHub once.
+---
+
+These are two different things, and beginners often mix them up:
+
+- **Your name and email** are written into every commit you make. Git does not check them.
+- **Your login** proves to GitHub that you may send changes. It is not written into commits.
+
+## Your name and email
+
+Do this once on each computer:
+
+```console
+$ git config --global user.name "You"
+$ git config --global user.email "you@lumen.example"
+```
+
+`--global` means: for all projects of this user. Look at what you saved:
+
+```console
+$ git config --global user.name
+You
+```
+
+:::caution[Your email becomes public]
+Everyone who can see a project can see the emails in its commits. GitHub can give you an address that hides your
+real one. Find it on GitHub under **Settings → Emails**, and use it for `user.email`.
+:::
+
+## Your login
+
+The easiest way is the GitHub CLI. Run this, and follow the questions:
+
+```sh
+gh auth login
+```
+
+When it asks if git should use this login too, say yes. After that, `git push` works without a password.
+
+There is a second way, called SSH. It uses a pair of files, the keys. One stays on your computer, and you give the
+other one to GitHub. It is also good, but it has more steps. GitHub explains it
+[in its own docs](https://docs.github.com/en/authentication/connecting-to-github-with-ssh).
+
+## HTTPS or SSH address
+
+A project on GitHub has two addresses. They lead to the same place.
+
+| Address | Goes with |
+|---|---|
+| `https://github.com/lumen-dev/lumen.git` | the login from `gh auth login` |
+| `git@github.com:lumen-dev/lumen.git` | an SSH key |
+
+If git asks for a password, or says `Permission denied (publickey)`, the address and your login usually do not fit together.
+
+Next: [your first project](../first-project/).

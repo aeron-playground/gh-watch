@@ -1,0 +1,60 @@
+---
+title: Delete and rename files
+description: Delete or rename a file so that the next commit knows about it, and get a deleted file back.
+---
+
+## Delete
+
+```console
+$ git rm docs/setup.md
+rm 'docs/setup.md'
+$ git status -s
+D  docs/setup.md
+```
+
+`git rm` deletes the file from your folder and stages this in one step. The next commit saves it.
+
+You can also delete the file in your file manager. Then git only sees that it is missing, and you stage it with
+`git add docs/setup.md`. Yes, you "add" a deletion.
+
+## Get it back
+
+A deleted file is still in the history. As long as you did not commit, take it from the last commit:
+
+```console
+$ git restore --staged --worktree docs/setup.md
+$ git status -s
+```
+
+`--staged` cleans the list, and `--worktree` puts the file back into your folder.
+
+If the deletion is already committed, take the file from the commit before it: `git restore --source=HEAD~1 docs/setup.md`.
+
+## Rename or move
+
+```console
+$ git mv src/router.js src/routes.js
+$ git status -s
+R  src/router.js -> src/routes.js
+```
+
+`R` means renamed. You can also rename the file yourself, and then stage the old and the new name.
+
+:::note
+Git does not save "this was a rename". It sees one file go and a very similar one come, and calls that a rename. So
+rename first and commit, and then change the text. Then git can still see that it is the same file.
+:::
+
+## See the history of a renamed file
+
+`git log` stops at the rename. With `--follow` it goes on under the old name:
+
+```console
+$ git commit -m "Rename the router file"
+[main d01240a] Rename the router file
+ 1 file changed, 0 insertions(+), 0 deletions(-)
+ rename src/{router.js => routes.js} (100%)
+$ git log --oneline --follow src/routes.js
+d01240a (HEAD -> main) Rename the router file
+7b133d7 Add the router
+```

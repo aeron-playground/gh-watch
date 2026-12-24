@@ -6,6 +6,8 @@ const FORK = "gh repo fork lumen-dev/lumen";
 const TWO = "/gh-watch/learn/conflicts/"; // the laptop has files from the start
 const cmdlines = (page: Page) => out(page).locator(".cmdline");
 
+const EARLY = { waitUntil: "domcontentloaded" } as const; // Firefox can count a held file as a part of the page
+
 // Holds a download back until the test calls the function it gets. That fails when there was nothing to hold.
 async function hold(page: Page, what: RegExp): Promise<() => Promise<void>> {
   let go = () => {}, held = 0;
@@ -20,7 +22,7 @@ async function hold(page: Page, what: RegExp): Promise<() => Promise<void>> {
 test.describe("before the app is here", () => {
   test("a click on Show me happens once", async ({ page }) => {
     const go = await hold(page, APP);
-    await page.goto(URL);
+    await page.goto(URL, EARLY);
     await page.click('[data-a="show"]');
     await page.click('[data-a="show"]');
     await expect(out(page)).toContainText("still loading");
@@ -33,7 +35,7 @@ test.describe("before the app is here", () => {
 
   test("lines you type run once, and in order", async ({ page }) => {
     const go = await hold(page, APP);
-    await page.goto(URL);
+    await page.goto(URL, EARLY);
     await type(page, "pwd");
     await type(page, FORK);
     await expect(cmdlines(page)).toHaveCount(2); // they are on the screen at once
@@ -46,7 +48,7 @@ test.describe("before the app is here", () => {
 
   test("a line and then Show me do the step only once", async ({ page }) => {
     const go = await hold(page, APP);
-    await page.goto(URL);
+    await page.goto(URL, EARLY);
     await type(page, FORK);
     await page.click('[data-a="show"]');
     await go();
@@ -62,7 +64,7 @@ test.describe("before the app is here", () => {
     const context = await browser.newContext(), page = await context.newPage(); // after a reload WebKit has the app in memory
     await page.addInitScript((s) => { localStorage["gh-watch:learn"] = s; }, saved);
     const go = await hold(page, APP);
-    await page.goto(URL);
+    await page.goto(URL, EARLY);
     await page.click('[data-a="show"]');
     await expect(page.locator("#learn")).not.toHaveAttribute("data-ready");
     await type(page, "git status");
@@ -79,7 +81,7 @@ test.describe("before the app is here", () => {
 for (const [name, sel, seen] of [["Edit", "#laptop .pen", "dialog.edit[open]"], ["a file", '#laptop .tabs button:has-text("setup.md")', '#laptop .tabs [aria-pressed="true"]:has-text("setup.md")'], ["a place", "#original .who", ".menu"]] as const) {
   test(`an early press on ${name} counts when the page is ready`, async ({ page }) => {
     const go = await hold(page, APP);
-    await page.goto(TWO);
+    await page.goto(TWO, EARLY);
     await page.click(sel);
     await expect(out(page)).toContainText("still loading");
     await go();
@@ -100,7 +102,7 @@ test("Enter before any script is here keeps what you typed", async ({ page }) =>
 
 test("a wrong command on a slow connection does not hold up the next one", async ({ page }) => {
   const go = await hold(page, MORE);
-  await open(page);
+  await open(page, EARLY);
   await type(page, "git status");
   await type(page, FORK);
   await expect(won(page)).toBeVisible();
@@ -110,7 +112,7 @@ test("a wrong command on a slow connection does not hold up the next one", async
 
 test("a command that waits for the second download says so", async ({ page }) => {
   const go = await hold(page, MORE);
-  await open(page);
+  await open(page, EARLY);
   await type(page, "git stauts"); // only the whole list of commands can tell that this is wrong
   await expect(out(page)).toContainText("still loading");
   await go();
@@ -144,7 +146,7 @@ test("when the app does not load, the page says so, and Reload brings it", async
 });
 
 test("a click before the second download opens its menu when that is here", async ({ page }) => {
-  const go = await hold(page, MORE), errors = await open(page);
+  const go = await hold(page, MORE), errors = await open(page, EARLY);
   await page.click('[data-drag="repo:original"]');
   await expect(page.locator(".menu")).toHaveCount(0);
   await go();

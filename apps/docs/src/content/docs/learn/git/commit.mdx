@@ -1,0 +1,63 @@
+---
+title: "Commit: save a step"
+description: Save the staged changes with a message, skip the staging step when it is safe, and fix the last commit.
+---
+
+`git commit` saves what is on the staged list as one step in the history.
+
+```console
+$ git add README.md
+$ git commit -m "Say how fast it starts"
+[main 64cf38b] Say how fast it starts
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+```
+
+Git answers with the branch, the new commit's id and your message. Then it counts files and lines.
+
+`-m` is short for message. Without it, git opens an editor for a longer text. Write, save and close the editor. If the
+text is empty, git does not commit.
+
+## Stage and commit in one go
+
+```console edit="docs/setup.md|Install Node first.|Install Node 22 first."
+$ git commit -am "Name the Node version"
+[main 8ceb73b] Name the Node version
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+```
+
+`-a` stages every changed file first. It does not take **new** files. Those still need `git add`.
+
+## "Nothing to commit"
+
+```console
+$ git commit -m "Again"
+On branch main
+nothing to commit, working tree clean
+```
+
+There is no change to save. If you did change something, look at `git status`. Often the file is not staged, or not
+saved in the editor.
+
+## Fix the last commit
+
+Did you forget a file, or make a typo in the message? Then change the last commit and do not make a second one:
+
+```console edit="docs/setup.md|Then run the start command.|Then run the start script."
+$ git commit -a --amend -m "Name the Node version and the script"
+[main c733b74] Name the Node version and the script
+ Date: Fri Dec 18 00:07:00 2026 +0000
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+$ git log --oneline -2
+c733b74 (HEAD -> main) Name the Node version and the script
+64cf38b Say how fast it starts
+```
+
+`--amend` makes a new commit in place of the old one. The id is different now.
+
+:::caution
+Do this only with a commit that you did not push yet. After a push, others may already have the old one.
+:::
+
+## Save a merge
+
+After a merge with conflicts, git has already written a message. `git commit --no-edit` takes it as it is.

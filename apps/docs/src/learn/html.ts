@@ -224,16 +224,17 @@ export function tapWords(drag: { what: string; onto: string }, branch: string): 
   return `Or tap ${where}, and choose.${kind !== "repo" && thing === named(drag.what, branch) ? " Or hold it, then drag." : ""}`;
 }
 
-function taskHTML(p: Play, n: Now): string {
-  const s = stepOf(p), off = offPath(p), show = '<button type="button" data-a="show">Show me</button>';
+function taskHTML(p: Play, n: Now, read: string): string {
+  const s = stepOf(p), page = new RegExp(`(?:^| )${s.id}:(\\S+)`).exec(read)?.[1], off = offPath(p), show = '<button type="button" data-a="show">Show me</button>';
   const words = s.parts?.map(([w, means]) => `<span tabindex="0" data-tip="${esc(means)}">${esc(named(w, n.branch)).replaceAll("/", "/<wbr>")}</span>`).join(" ");
   return `<p>${tell(s.text, n.branch)}</p>` + (off ? `<div class="news"><div class="off"><p>${tell(off, n.branch)}</p><button type="button" data-a="restart">Restart this step</button></div></div>` : "") +
     (words ? `<div class="cmd"><code>${words}</code><button type="button" class="ghost" data-a="copy" data-tip="Copy it for your own terminal">Copy</button>${show}</div>` : "") +
     (s.drag ? `<div class="drag">${ICON.hand}<span class="mouse">${tell(s.drag.say, n.branch)}</span><span class="touch">${tapWords(s.drag, n.branch)}</span></div>` : "") +
-    `<div class="foot">${words ? "" : show}${off ? "" : '<button type="button" class="link" data-a="restart">Restart this step</button>'}</div>`;
+    `<div class="foot">${words ? "" : show}${off ? "" : '<button type="button" class="link" data-a="restart">Restart this step</button>'}${page ? `<a class="link" href="../git/${page}/">Read about it</a>` : ""}</div>`;
 }
 
-export function coachCard(p: Play): string {
+// read: the pages of the git book, as "step:page step:page".
+export function coachCard(p: Play, read = ""): string {
   const s = stepOf(p), n = now(p);
-  return `<div class="meta"><b>${p.lesson.chapters[s.chapter]}</b><span>Step ${p.step + 1} of ${p.lesson.steps.length}</span></div><h1 tabindex="-1">${s.title}</h1>` + (p.won === null ? taskHTML(p, n) : wonHTML(p, n));
+  return `<div class="meta"><b>${p.lesson.chapters[s.chapter]}</b><span>Step ${p.step + 1} of ${p.lesson.steps.length}</span></div><h1 tabindex="-1">${s.title}</h1>` + (p.won === null ? taskHTML(p, n, read) : wonHTML(p, n));
 }

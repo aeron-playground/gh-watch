@@ -1,0 +1,74 @@
+---
+title: What a commit is
+description: A commit is a saved picture of your whole project, with a message, a date and a link to the one before it.
+---
+
+import Commits from "../../../../components/book/Commits.astro";
+
+A commit is one saved step. It holds a picture of **all** files at that moment, not only of the file you changed.
+
+<Commits alt="Three commits in a row, joined by lines. main is on the newest one." labels={["main"]}>
+  Each dot is a commit. The line goes back to the commit before it.
+</Commits>
+
+## What is inside
+
+```console
+$ git log -1
+commit 8275b568e60414cf2c239e98194c3df6ae6e140c (HEAD -> main)
+Author: Mira Chen <mira@lumen.example>
+Date:   Fri Dec 18 00:02:00 2026 +0000
+
+    Write the setup guide
+```
+
+| Part | What it is |
+|---|---|
+| `commit 8275b56…` | the commit's name, its **id** |
+| `Author` | who made it |
+| `Date` | when |
+| the text below | the message: what changed, and why |
+
+Two more things are inside, but the log does not show them: the picture of all files, and the **parent**. The parent
+is the commit before this one. That is how the dots become a line.
+
+```console
+$ git log --oneline
+8275b56 (HEAD -> main) Write the setup guide
+7b133d7 Add the router
+bf17df3 Start the project
+```
+
+The newest commit is on top. The first seven letters of the id are usually enough to name a commit.
+
+## See what a commit changed
+
+```console
+$ git show --stat bf17df3
+commit bf17df3297486cde78232953185a37dd8d312a55
+Author: Mira Chen <mira@lumen.example>
+Date:   Fri Dec 18 00:00:00 2026 +0000
+
+    Start the project
+
+ README.md     | 14 ++++++++++++++
+ src/server.js |  5 +++++
+ 2 files changed, 19 insertions(+)
+```
+
+Git compares the commit with its parent, and shows the difference. `--stat` gives only the file names. Leave it out
+to see every line.
+
+## A commit never changes
+
+Git calculates the id from everything inside: files, message, author, date and parent. If one letter were different,
+the id would be different too. So nobody can change a commit in secret.
+
+This also explains something that surprises many people. When you "change" a commit, for example its message, git
+makes a **new** commit with a new id. The old one stays in the `.git` folder for a while. That is why you can often
+get lost work back.
+
+## How big should a commit be
+
+One idea for each commit. A good test: can you say what it does in one short sentence, without the word "and"?
+[Good messages](../messages/) has more about this.

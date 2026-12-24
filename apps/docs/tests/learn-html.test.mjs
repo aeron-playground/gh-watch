@@ -89,6 +89,13 @@ test("the coach card shows the step's words, command, meanings and buttons", () 
   assert.match(html, /data-tip="make my own copy of a project on GitHub"[^>]*>repo fork</);
 });
 
+test("a step links to the book only when the book has a page for it", () => {
+  const p = play(FIRST), link = /href="\.\.\/git\/([^"]+)\/">Read about it</;
+  assert.equal(link.exec(coachCard(p, "clone:remotes fork:commits"))?.[1], "commits");
+  assert.doesNotMatch(coachCard(p, "clone:remotes a-fork:commits"), link);
+  assert.doesNotMatch(coachCard(p), link);
+});
+
 test("a won step says what happened and offers the next one", () => {
   const p = showMe(play(FIRST)), text = visibleText(coachCard(p));
   assert.match(text, /What just happened Every commit was copied/);

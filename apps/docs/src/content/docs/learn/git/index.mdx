@@ -1,0 +1,60 @@
+---
+title: Git, explained
+description: A free git book for beginners. Short pages in simple words, with examples that were run in real git.
+sidebar:
+  label: How to use this book
+---
+
+import Commits from "../../../../components/book/Commits.astro";
+
+Git remembers the history of a folder. You save your work in small steps, and you can look at every step later,
+go back to it, or share it with other people.
+
+<Commits alt="Three commits in a row. The label main is on the newest one." labels={["main"]}>
+  Three saved steps of a project, from left to right. `main` marks the newest one.
+</Commits>
+
+## Why people use it
+
+- **You can go back.** A mistake is not the end. The older version is still there.
+- **You can try things.** Work on an idea next to the good version, and keep it only if it works.
+- **You can work together.** Two people change the same project, and git puts both changes together.
+- **You can find out why.** Each step says who made it, when, and for what reason.
+
+Git and GitHub are not the same. Git is a program on your computer. GitHub is a website that keeps a copy of your
+project, so that others can see it and help. You can use git without GitHub.
+
+## How to read this book
+
+Read the chapters from top to bottom, because they build on each other. Later, come back and jump to what you need.
+
+| Chapter | After it you can |
+|---|---|
+| [Start](install/) | install git and save your first project |
+| [How git thinks](commits/) | say what a commit, a branch and a remote are |
+| [Every day](status/) | save, look at and clean up your work |
+
+Each page has one idea. The box at the end of a page says which lesson lets you practise it.
+
+## The examples are real
+
+Lines that begin with `$` are what you type, without the `$`. The lines below are git's answer.
+
+```console
+$ git log --oneline
+8275b56 (HEAD -> main) Write the setup guide
+7b133d7 Add the router
+bf17df3 Start the project
+```
+
+We ran the examples in real git, version 2.56, and compared the answers with this book. Another version can use
+slightly other words.
+
+The words in brackets are labels, and [chapter 2](branches/) explains them. Most pages use one small project, called
+`lumen`. It is the same one as in the [lessons](/gh-watch/learn/).
+Its people, Mira and Jonas, are made up.
+
+## The full manual
+
+This book explains what you need for daily work. For every option of every command there is
+[git's own manual](https://git-scm.com/docs). On your computer, `git help commit` opens the page for `commit`.

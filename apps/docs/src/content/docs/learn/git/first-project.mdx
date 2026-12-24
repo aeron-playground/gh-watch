@@ -1,0 +1,86 @@
+---
+title: Your first project
+description: Turn a folder into a git project, save your first commit, and put it on GitHub.
+---
+
+A folder becomes a git project with one command. Make a new folder, go into it, and start:
+
+```console
+$ mkdir my-project
+$ cd my-project
+$ git init
+Initialized empty Git repository in /home/you/my-project/.git/
+```
+
+Git made a hidden folder called `.git`. The whole history lives in there. Your own files stay as they were.
+
+:::caution
+Never delete the `.git` folder. Your files stay, but the history is gone.
+:::
+
+## Save something
+
+Make a file, and ask git what it sees:
+
+```console
+$ echo "# My project" > README.md
+$ git status
+On branch main
+
+No commits yet
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	README.md
+
+nothing added to commit but untracked files present (use "git add" to track)
+```
+
+"Untracked" means that git sees the file but does not save it yet. Now save it. This takes two commands:
+
+```console
+$ git add README.md
+$ git commit -m "Start the project"
+[main (root-commit) c9e1d4a] Start the project
+ 1 file changed, 1 insertion(+)
+ create mode 100644 README.md
+```
+
+- `git add` picks what to save.
+- `git commit` saves it. `-m` gives it a short message.
+
+Why two steps and not one? [The three places](../three-places/) explains it.
+
+```console
+$ git log --oneline
+c9e1d4a (HEAD -> main) Start the project
+```
+
+That is your first commit. The letters and numbers in front are its name. Yours are different.
+
+## Put it on GitHub
+
+So far, everything is only on your computer. With the [GitHub CLI](https://cli.github.com), one command makes a
+project on GitHub and sends your commits there:
+
+```sh
+gh repo create my-project --private --source . --push
+```
+
+| Part | What it means |
+|---|---|
+| `--private` | only you can see it. With `--public`, everyone can |
+| `--source .` | use the folder you are in |
+| `--push` | send the commits now |
+
+## If it says "not a git repository"
+
+Then you are in the wrong folder. Repository, or repo for short, is git's word for a project. `cd` into your
+project's folder, and try again:
+
+```console
+$ cd ..
+$ git status
+fatal: not a git repository (or any of the parent directories): .git
+$ cd my-project
+```

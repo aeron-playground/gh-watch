@@ -1,0 +1,84 @@
+---
+title: What a branch is
+description: A branch is a movable label on a commit. That is why making one is fast and costs nothing.
+---
+
+import Commits from "../../../../components/book/Commits.astro";
+
+A branch is a label that sticks to one commit. It is not a copy of your files. When you make a commit, the label
+moves forward to the new one.
+
+## Make one
+
+```console
+$ git switch -c fix-typo
+Switched to a new branch 'fix-typo'
+```
+
+`switch` changes to a branch, and `-c` creates it first. Now two labels are on the same commit:
+
+<Commits alt="Three commits. The labels fix-typo and main are both on the newest one. HEAD is on fix-typo." run={["git switch -c fix-typo"]} labels={["main", "fix-typo"]}>
+  Nothing was copied. There is only one more label.
+</Commits>
+
+## Commit on it
+
+```console edit="README.md|It starts in one second.|It starts in half a second."
+$ git commit -am "Say how fast it starts"
+[fix-typo 64cf38b] Say how fast it starts
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+```
+
+<Commits alt="A fourth commit, made by you. fix-typo is on it, and main stayed on the third commit." run={["git switch -c fix-typo", "edit README.md|It starts in one second.|It starts in half a second.", 'git commit -am "Say how fast it starts"']} labels={["main", "fix-typo"]}>
+  `fix-typo` moved with your commit. `main` stayed where it was.
+</Commits>
+
+This is the reason to use branches. `main` is still the good version. If your idea does not work, you switch back,
+and nothing happened to it.
+
+## See your branches
+
+```console
+$ git branch
+* fix-typo
+  main
+```
+
+The star shows the branch you are on.
+
+## Go back, and forth
+
+```console
+$ git switch main
+Switched to branch 'main'
+$ git switch fix-typo
+Switched to branch 'fix-typo'
+```
+
+Git changes the files in your folder each time, so that they fit the branch.
+
+:::note
+In older texts you will read `git checkout main` and `git checkout -b fix-typo`. They do the same. `switch` is
+newer, and it does only this one job.
+:::
+
+## Delete one
+
+You cannot delete the branch you are on, so switch first. When the work is not merged yet, git stops you:
+
+```console
+$ git switch main
+Switched to branch 'main'
+$ git branch -d fix-typo
+error: the branch 'fix-typo' is not fully merged
+hint: If you are sure you want to delete it, run 'git branch -D fix-typo'
+hint: Disable this message with "git config set advice.forceDeleteBranch false"
+```
+
+That is a good thing. `-d` only deletes a label whose commits are safe somewhere else. With `-D` git deletes it
+anyway.
+
+## Names
+
+Use short words with a hyphen: `fix-typo`, `faster-start`. Spaces are not allowed. Many projects want a prefix, like
+`fix/typo`. Look at the names that the others use.

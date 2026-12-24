@@ -22,5 +22,8 @@
 
 :is(h1, h2, h3) { letter-spacing: -0.02em; }
 
+/* A command that is a link: the normal blue is too pale on the gray of code. */
+:root[data-theme="light"] .sl-markdown-content a code { color: var(--sl-color-accent-high); }
+
 /* Sample output is for reading. Only real commands get a copy button. */
-.expressive-code:has(pre[data-language="plaintext"]) .copy { display: none; }
+.expressive-code:has(pre:is([data-language="plaintext"], [data-language="console"])) .copy { display: none; }

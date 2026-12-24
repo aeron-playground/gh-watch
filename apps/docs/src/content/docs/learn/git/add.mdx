@@ -1,0 +1,65 @@
+---
+title: "Add: pick what to save"
+description: Stage one file, a folder, or only some lines. And take something off the list again.
+---
+
+`git add` puts a change on the list for the next commit. This is called staging. Nothing is saved in the history yet.
+
+```console
+$ git add README.md
+$ git status -s
+M  README.md
+```
+
+When it works, `git add` prints nothing.
+
+## Pick more, or less
+
+| Command | What it stages |
+|---|---|
+| `git add README.md` | one file |
+| `git add docs` | everything in the folder `docs` |
+| `git add .` | everything in the folder you are in, and below |
+| `git add -p` | asks you about each changed part |
+
+`git add .` is quick, but it takes everything, also files that you forgot about. Look at `git status` before you commit.
+
+## Only some lines
+
+`git add -p` shows one change after the other and asks. You answer with one letter:
+
+| Letter | What it does |
+|---|---|
+| `y` | yes, stage this part |
+| `n` | no, leave it |
+| `s` | split it into smaller parts |
+| `q` | stop asking |
+
+This is also a good last look at your work.
+
+## Take it back
+
+```console
+$ git restore --staged README.md
+$ git status -s
+ M README.md
+```
+
+The file is off the list. Your change is still in the file.
+
+## If it does not work
+
+**`fatal: pathspec 'readme.md' did not match any files`** means that there is no such file. Check the name. Capital
+letters count, and so does the folder you are in.
+
+```console
+$ git add readme.md
+fatal: pathspec 'readme.md' did not match any files
+```
+
+**Nothing is staged, and git says nothing.** Then the file has no change, or you did not save it in your editor.
+
+## After a conflict
+
+When two changes touch the same lines, git asks you to choose. After you fixed the file, `git add` has a second
+meaning: "this file is done".

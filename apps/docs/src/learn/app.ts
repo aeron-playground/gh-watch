@@ -80,7 +80,6 @@ export async function start(root: HTMLElement, course: Course, early: () => Earl
   store.on((c) => {
     if (c.how !== "note") { board.finish(); endEffects(); } // a new change never waits for the last one's motion
     const show = extras?.before(c), won = play.won !== null && !was;
-    if (won) wonAt = performance.now();
     was = play.won !== null;
     draw(c);
     show?.();
@@ -94,6 +93,7 @@ export async function start(root: HTMLElement, course: Course, early: () => Earl
       nudged = play.step;
       store.say(NUDGE);
     }
+    if (won) wonAt = performance.now(); // after the drawing, which can take long
   });
 
   // The learner goes somewhere else: a line that is still being typed for them must not run there.

@@ -1,0 +1,72 @@
+---
+// A picture of commits. The simulator runs the commands when the site is built, so the picture is never wrong.
+import { act, createWorld, exec, view } from "@gh-watch/git-sim/start";
+import "@gh-watch/git-sim/later";
+import { STARTS } from "../../learn/book.ts";
+import { PADL, ROOMY, depths, edge, keyOf, picture, tagsOf, visible, type Tag } from "../../learn/graph.ts";
+
+interface Props {
+  alt: string; // what a screen reader says instead of the picture
+  run?: string[]; // commands, or "edit path|from|to"
+  labels?: string[]; // the branches to show, all when missing
+  place?: "original" | "fork" | "laptop";
+}
+const { alt, run = [], labels, place = "laptop" } = Astro.props;
+const world = createWorld(STARTS.cloned);
+for (const line of run) {
+  const [path, from, to] = line.slice(5).split("|"), text = world.repos.laptop?.work?.files[path] ?? "";
+  const r = line.startsWith("edit ") ? act(world, { type: "edit", path, text: text.replace(from, to) }) : exec(world, line);
+  if (r.code) throw new Error(`the picture "${alt}" cannot run: ${line}`);
+}
+const all = view(world).repos.find((r) => r.place === place)!;
+const repo = { ...all, labels: all.labels.filter((l) => !labels || labels.includes(l.name)) };
+const depth = depths({ repos: [repo] }), ids = visible({ repos: [repo] }, place, new Set()), gap = 84;
+const wide = (t: Tag) => Math.round(7.3 * t.name.length + 20 + (t.here ? 46 : 0));
+const pic = picture(repo, ids, depth, { gap, width: PADL + Math.max(...ids.map((id) => depth.get(id)!)) * gap + 40, sizes: ROOMY, wide, next: false });
+const commits = repo.commits.filter((c) => pic.dots.has(c.id));
+---
+<figure class="commits not-content">
+  <div tabindex="0" role="group" aria-label={alt}>
+    <svg viewBox={`0 0 ${pic.width} ${pic.height}`} width={pic.width} height={pic.height} role="img" aria-label={alt}>
+      <path class="stem" d={pic.stem} />
+      {commits.flatMap((c) => c.parents.map((p, i) => pic.dots.has(p) && <path class="line" d={edge(pic.dots.get(p)!, pic.dots.get(c.id)!, gap, i > 0)} />))}
+      {commits.map((c) => { const { x, y } = pic.dots.get(c.id)!; return (
+        <g class:list={["dot", { mine: c.mine, merge: c.parents.length > 1 }]}>
+          <circle cx={x} cy={y} r={c.parents.length > 1 ? 11 : 15} />
+          <text x={x} y={y + 31} text-anchor="middle">{c.id.slice(0, 7)}</text>
+        </g>
+      ); })}
+      {tagsOf(repo).map((t) => { const { x, y } = pic.tags.get(keyOf(t))!, w = wide(t), at = t.here && t.kind !== "head" ? 46 : 0; return (
+        <g class:list={["tag", t.kind, { here: t.here }]}>
+          <rect x={x} y={y} width={w} height="24" rx="12" />
+          {at > 0 && <><rect class="head" x={x + 3} y={y + 3} width="42" height="18" rx="9" /><text class="head" x={x + 24} y={y + 16} text-anchor="middle">HEAD</text></>}
+          <text x={x + at + (w - at) / 2} y={y + 16} text-anchor="middle">{t.name}</text>
+        </g>
+      ); })}
+    </svg>
+  </div>
+  <figcaption><slot /></figcaption>
+</figure>
+
+<style>
+  .commits { margin: 1.5rem 0; padding: 14px 18px; border: 1px solid var(--sl-color-gray-5); border-radius: 18px; background: var(--sl-color-gray-7, var(--sl-color-gray-6)); }
+  div { overflow-x: auto; }
+  svg { display: block; max-width: none; }
+  figcaption { margin-top: 6px; color: var(--sl-color-gray-2); font-size: var(--sl-text-sm); }
+  figcaption:empty { display: none; }
+  text { fill: var(--sl-color-gray-3); font: 11px var(--sl-font-mono, monospace); }
+  .line { fill: none; stroke: #a9afbb; stroke-width: 3; stroke-linecap: round; }
+  .stem { fill: none; stroke: #a9afbb; stroke-width: 1.5; }
+  .dot circle { fill: var(--blue); }
+  .mine circle { fill: #f5781f; }
+  .merge circle { fill: none; stroke: var(--blue); stroke-width: 7; }
+  .merge.mine circle { stroke: #f5781f; }
+  .tag rect { fill: #fff; stroke: #0b121c; stroke-width: 1.5; }
+  .tag text { fill: #0b121c; font-size: 12px; font-weight: 600; }
+  .remote rect { fill: var(--mint); stroke: #62a06e; stroke-dasharray: 4 3; }
+  .remote text { fill: #1f5a2c; }
+  .here rect:first-child { fill: #0b121c; stroke: #6b7280; }
+  .here text { fill: #fff; }
+  .tag.head rect, .here rect.head { fill: #f5781f; stroke: none; }
+  .tag.head text, .here text.head { fill: #1b0f09; font-size: 10.5px; }
+</style>

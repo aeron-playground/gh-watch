@@ -81,6 +81,7 @@ export function openReal(scenario) {
     runIn: (where, line) => sh(line, scenario.user, T0, where),
     runAs: (where, line, who, clock) => sh(line, who, clock, where),
     edit,
+    read: (path) => readFileSync(join(dir, path), "utf8"),
     close: () => rmSync(home, { recursive: true, force: true }),
   };
 }

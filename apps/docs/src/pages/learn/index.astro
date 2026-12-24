@@ -46,6 +46,16 @@ const lessons = [
       </div>
     </section>
 
+    <section class="lesson book">
+      <div class="top">
+        <div>
+          <h2>The git book</h2>
+          <p>Short pages in simple words, for when you want to know why. What a commit is, what a branch is, and what to do when git says no. Every example was run in real git.</p>
+        </div>
+        <a class="pill blue" href={page("learn/git/")}>Open the git book</a>
+      </div>
+    </section>
+
     <section class="knows">
       <h2>What the simulator knows</h2>
       <ul>{known.map((name) => <li><code>git {name}</code></li>)}</ul>
@@ -66,6 +76,7 @@ const lessons = [
   .lesson { padding: clamp(22px, 3vw, 34px); border-radius: 32px; background: var(--sky); }
   .lesson + .lesson { margin-top: 14px; background: var(--mint); }
   .lesson + .free { background: var(--sun); }
+  .lesson + .book { background: var(--rose); }
   .top { display: flex; align-items: center; justify-content: space-between; gap: 20px 32px; }
   .lesson h2 { font-size: clamp(26px, 3vw, 34px); }
 
