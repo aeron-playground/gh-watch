@@ -60,6 +60,7 @@
 @media (max-width: 620px) and (max-height: 480px) { .term:not(.tall) .th :not(.grow) { display: none; } }
 
 @media (max-width: 620px) {
+  .foot { flex-wrap: wrap; row-gap: 8px; } /* three buttons need a second line on a narrow phone */
   header .home, .legend { display: none; }
   .modes > * { padding: 6px 10px; font-size: 13px; }
   .over { padding: 7px 10px; font-size: 13px; }
@@ -96,7 +97,7 @@
   :is(.tag, .commit)::before { inset: calc(50% - 14px) min(0px, 50% - 14px); } /* 28 px */
   .log button::before { inset: -3px 0; } /* more would hang under the last line, and scroll it away */
   .who, .chip { min-height: 44px; }
-  .row { row-gap: 16px; }
+  .row, .foot { row-gap: 16px; }
   .chips { gap: 10px 6px; }
   .chips + .chips { margin-top: 10px; }
   .chips button { min-height: 34px; }
