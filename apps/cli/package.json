@@ -1,6 +1,6 @@
 {
   "name": "gh-watch",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Counts of new PRs and issues for the GitHub repos and people you watch",
   "license": "MIT",
