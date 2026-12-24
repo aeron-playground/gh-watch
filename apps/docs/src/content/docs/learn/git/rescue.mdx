@@ -1,0 +1,104 @@
+---
+title: "Rescue: find lost commits"
+description: Get back a commit after a reset, a deleted branch or a dropped stash. The reflog remembers where you were.
+---
+
+import Commits from "../../../../components/book/Commits.astro";
+
+A commit seems to be gone? Stay calm. Git almost never deletes a commit at once. You only lost the **label** that showed
+you where it is.
+
+## The reflog
+
+Git writes down each move of `HEAD`. This list is the reflog. Here somebody went back too far:
+
+```console
+$ git reset --hard HEAD~2
+HEAD is now at 8275b56 Write the setup guide
+$ git reflog
+8275b56 (HEAD -> main) HEAD@{0}: reset: moving to HEAD~2
+2bc6585 HEAD@{1}: commit: Use port 9090
+9fdb31f HEAD@{2}: commit: Say how fast it starts
+8275b56 (HEAD -> main) HEAD@{3}: commit: Write the setup guide
+7b133d7 HEAD@{4}: commit: Add the router
+bf17df3 HEAD@{5}: commit (initial): Start the project
+```
+
+<Commits alt="After the reset, none of your commits can be seen.">
+  Your two commits are on no branch, so you do not see them here.
+</Commits>
+
+Read the list from the top. The newest move is the first line:
+
+| Part | What it means |
+|---|---|
+| the id in front | the commit where you were **after** this move |
+| `HEAD@{1}` | a name for it: one move ago |
+| `reset:`, `commit:` | what you did |
+
+The commit from before the reset is `HEAD@{1}`. So go back there:
+
+```console
+$ git reset --hard HEAD@{1}
+HEAD is now at 2bc6585 Use port 9090
+$ git log --oneline -2
+2bc6585 (HEAD -> main) Use port 9090
+9fdb31f Say how fast it starts
+```
+
+<Commits alt="Both of your commits are on main again.">
+  Everything is back.
+</Commits>
+
+Are you not sure if it is the right one? Then look first, with `git show HEAD@{1}`. Or put a new branch on it. That
+changes nothing else: `git branch found HEAD@{1}`.
+
+## A deleted branch
+
+Git tells you the id when it deletes a branch:
+
+```console
+$ git branch before-the-change HEAD~1
+$ git branch -D before-the-change
+Deleted branch before-the-change (was 9fdb31f).
+```
+
+Make the branch again with this id:
+
+```console
+$ git branch before-the-change 9fdb31f
+```
+
+You closed the terminal, and the id is gone? If you worked on that branch, `git reflog` has it.
+
+## A dropped stash
+
+`git stash drop` also tells you an id. `git stash apply` takes it, as long as git did not clean up:
+
+```console edit="README.md|It logs every request.|It logs every request to a file."
+$ git stash
+Saved working directory and index state WIP on main: 2bc6585 Use port 9090
+$ git stash drop
+Dropped refs/stash@{0} (8eb00da209a44c4b32375691d235ec3dc9b6274d)
+```
+
+The first seven signs of the id are enough:
+
+```console
+$ git stash apply 8eb00da
+On branch main
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   README.md
+
+no changes added to commit (use "git add" and/or "git commit -a")
+```
+
+## What git cannot bring back
+
+- Changes that were **never** in a commit, in a stash, or added with `git add`.
+- Commits from another computer. The reflog knows only what happened on this one.
+- Very old things. Git cleans up commits that no branch has after about 30 days.
+
+So the best rescue is a small habit: commit often, and [push](../push/) at the end of the day.

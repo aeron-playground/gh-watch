@@ -1,0 +1,90 @@
+---
+title: "Amend: fix the last commit"
+description: Correct the message, add a forgotten file, or take a file out of the last commit, and undo an amend.
+---
+
+import Commits from "../../../../components/book/Commits.astro";
+
+You committed, and one second later you see the mistake. `git commit --amend` lets you do the last commit again.
+
+## Fix the message
+
+```console
+$ git commit --amend -m "Say that it starts in half a second"
+[main 45535ee] Say that it starts in half a second
+ Date: Fri Dec 18 00:04:00 2026 +0000
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+```
+
+Without `-m`, git opens your editor with the old message.
+
+## What really happens
+
+Git never changes a commit. It makes a new one and moves your branch to it. That is why the id is different each time.
+
+<Commits alt="After the amend, there is still only one commit of yours, with a new id.">
+  There is still only one commit of yours. The old one is on no branch now, so you do not see it.
+</Commits>
+
+## Add a file you forgot
+
+Stage it, and amend. `--no-edit` keeps the message:
+
+```console edit="docs/setup.md|Install Node first.|Install Node 22 first."
+$ git add docs/setup.md
+$ git commit --amend --no-edit
+[main e55824d] Say that it starts in half a second
+ Date: Fri Dec 18 00:04:00 2026 +0000
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+$ git show --stat --oneline
+e55824d (HEAD -> main) Say that it starts in half a second
+ README.md     | 2 +-
+ docs/setup.md | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+```
+
+Now both files are in one commit.
+
+## Take a file out
+
+The other way round: `docs/setup.md` does not belong there after all. Take its version from the commit before, only for
+the next commit:
+
+```console
+$ git restore --staged --source=HEAD~1 docs/setup.md
+$ git commit --amend --no-edit
+[main a129e56] Say that it starts in half a second
+ Date: Fri Dec 18 00:04:00 2026 +0000
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+$ git status -s
+ M docs/setup.md
+```
+
+Your change in `docs/setup.md` is not lost. It is in your folder again, and you can commit it alone.
+
+## Take an amend back
+
+The old commits are still on your computer for some weeks. `HEAD@{1}` means "where I was one step ago", so this takes
+the last amend back:
+
+```console
+$ git reset --soft HEAD@{1}
+$ git show --stat --oneline
+e55824d (HEAD -> main) Say that it starts in half a second
+ README.md     | 2 +-
+ docs/setup.md | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+```
+
+The commit has both files again. [Rescue](../rescue/) explains these names.
+
+## Did you push it already?
+
+Then GitHub has the old commit, and a normal push is refused. On **your own branch**, push with `--force-with-lease`.
+[Push says "rejected"](../rejected/#yes-you-changed-old-commits) shows how. On a branch that others use, do not amend.
+Make a second commit.
+
+## An older commit
+
+`--amend` can only change the last one. For an older commit, the simple way is a new commit that corrects it. In a pull
+request with "Squash and merge", they become one commit anyway.

@@ -1,0 +1,92 @@
+---
+title: "Revert: undo it in public"
+description: Undo a commit that others already have, with a new commit that does the opposite. Also for merges.
+---
+
+import Commits from "../../../../components/book/Commits.astro";
+
+A commit is on GitHub, and it was a mistake. You cannot take it away, because others have it. But you can make a new
+commit that does the **opposite**. That is a revert.
+
+## Undo one commit
+
+```console
+$ git log --oneline -3
+2bc6585 (HEAD -> main) Use port 9090
+9fdb31f Say how fast it starts
+8275b56 Write the setup guide
+$ git revert --no-edit HEAD~1
+[main 44653ca] Revert "Say how fast it starts"
+ Date: Fri Dec 18 00:08:00 2026 +0000
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+```
+
+`HEAD~1` is the commit before the last one. You can also use its id. Without `--no-edit`, git opens your editor, so that
+you can say **why** you undo it. That helps the others.
+
+<Commits alt="The revert is a third commit of yours. The two older ones are still there.">
+  Nothing was removed. The new commit takes back one change, and the commit after it stays.
+</Commits>
+
+```console
+$ git show --format=%s
+Revert "Say how fast it starts"
+
+diff --git a/README.md b/README.md
+index 8c9119b..282c158 100644
+--- a/README.md
++++ b/README.md
+@@ -1,6 +1,6 @@
+ # Lumen
+ Lumen is the small web server.
+-It starts in half a second.
++It starts in one second.
+ It serves files from one folder.
+ It reloads when a file changes.
+ It logs every request.
+```
+
+What was added is now removed, and the other way round. Then push as always, without any force.
+
+## If git stops
+
+Did a later commit change the same lines? Then you get a [conflict](../conflicts/), as in a merge. Fix the file, run
+`git add`, and go on with `git revert --continue`. Or stop with `git revert --abort`.
+
+## Undo the undo
+
+You need the change after all? Revert the revert. Git calls this `Reapply`:
+
+```console
+$ git revert --no-edit HEAD
+[main 8bb4bae] Reapply "Say how fast it starts"
+ Date: Fri Dec 18 00:10:00 2026 +0000
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+```
+
+## Undo a merge
+
+A merge commit has two parents. So git asks which side should stay:
+
+```sh
+git revert -m 1 a1b2c3d
+```
+
+`-m 1` keeps the first parent. That is the branch where the merge was made, almost always `main`.
+
+:::note
+After this, git still thinks that the branch is merged. If you merge it again later, its old commits do not come back.
+Revert the revert first.
+:::
+
+Was it a pull request on GitHub? The page of a merged pull request has a **Revert** button. It opens a new pull request
+with the opposite change.
+
+## Revert or reset?
+
+| | [`git reset`](../reset/) | `git revert` |
+|---|---|---|
+| What it does | moves the branch back | adds a new commit |
+| The old commit | is not on the branch any more | stays in the history |
+| Good for | commits that only you have | commits that others have |
+| Push after it | needs force, if you pushed before | a normal push |
