@@ -1,6 +1,7 @@
 // The themes of the site: real ones, and readable in every combination that the pages use.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { LOOKS, LOOKS_CSS } from "../src/lib/looks.ts";
 import { filesIn } from "../scripts/html.mjs";
@@ -42,6 +43,14 @@ test("in every theme your commits do not look like the commits of other people",
   for (const { id, colors } of LOOKS) {
     const you = lab(colors.ora), apart = Math.hypot(...lab(colors.them).map((v, i) => v - you[i]));
     assert.ok(apart > 35, `${id}: ${apart.toFixed(0)}`);
+  }
+});
+
+test("no lesson names a colour or a dot, because each theme has its own colours and commits are squares", () => {
+  const folder = new URL("../src/learn/lessons/", import.meta.url);
+  for (const file of filesIn(fileURLToPath(folder), ".ts")) {
+    const texts = readFileSync(new URL(file, folder), "utf8").replace(/\/\/.*$/gm, "");
+    assert.doesNotMatch(texts, /\b(blue|orange|green|yellow|purple|circle|dots?)\b/i, file);
   }
 });
 

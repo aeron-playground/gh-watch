@@ -1,6 +1,5 @@
 ---
 // A lesson page, or the playground. The card and the first board are drawn here, so they show before any script runs.
-import Logo from "../components/Logo.astro";
 import Meta from "../components/Meta.astro";
 import { pageOf } from "../learn/book.ts";
 import type { Lesson } from "../learn/lesson.ts";
@@ -8,7 +7,7 @@ import { coachCard, firstBoard, progressHTML } from "../learn/html.ts";
 import { now, play } from "../learn/runner.ts";
 import { promptOf } from "../learn/store.ts";
 import { page } from "../lib/links.ts";
-import "../styles/tokens.css";
+import { LOOKS, LOOKS_CSS } from "../lib/looks.ts";
 import "../styles/learn.css";
 import "../styles/phone.css";
 
@@ -20,13 +19,25 @@ const title = free ? "Git playground: try any command" : `${lesson.title}: learn
 ---
 <!doctype html>
 <html lang="en">
-  <head><Meta title={`${title} | gh-watch`} {description} viewport="width=device-width, initial-scale=1, interactive-widget=resizes-content" /></head>
+  <head><Meta title={`${title} | gh-watch`} {description} viewport="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
+    <style is:inline set:html={LOOKS_CSS}></style>
+    <script is:inline define:vars={{ looks: LOOKS.map((l) => l.id) }}>
+      const root = document.documentElement.dataset, key = "gh-watch:look";
+      try { const l = localStorage[key]; if (l) root.look = l; } catch {}
+      addEventListener("click", (e) => {
+        if (!e.target.closest(".look")) return;
+        const now = root.look ? looks.indexOf(root.look) : +matchMedia("(prefers-color-scheme:light)").matches;
+        root.look = looks[(now + 1) % looks.length];
+        try { localStorage[key] = root.look; } catch {}
+      });
+    </script>
+  </head>
   <body id="learn" data-lesson={lesson.id} data-read={read}>
     <noscript><p class="nojs">This page needs JavaScript. Please turn it on and reload the page.</p></noscript>
     <header>
       <div>
-        <a class="home" href={page("")} aria-label="gh-watch home"><Logo /></a>
-        <a class="crumb" href={page("learn/")}>Learn<b class="long"> git</b></a>
+        <a class="home" href={page("")}>gh-watch</a>
+        <a class="crumb" href={page("learn/")}>learn<b class="long">&nbsp;git</b></a>
       </div>
       <nav class="modes" aria-label="Lesson or playground">
         {free ? <><a href={page("learn/")}><b class="long">Guided lesson</b><b class="brief">Lesson</b></a><span aria-current="page">Playground</span></>
@@ -34,6 +45,7 @@ const title = free ? "Git playground: try any command" : `${lesson.title}: learn
       </nav>
       <div class="end">
         <p class="honest">A git simulator that runs in your browser, checked against real git</p>
+        <button type="button" class="look" aria-label="Next theme" data-tip="Next theme"><i></i></button>
         <button type="button" class="over" data-a="over">Start over</button>
       </div>
     </header>
@@ -46,8 +58,8 @@ const title = free ? "Git playground: try any command" : `${lesson.title}: learn
           <p class="said" aria-live="polite"></p>
         </section>
         <section class="term" aria-label="Terminal">
-          <div class="th"><h2>Git simulator</h2><span class="mouse">type, or drag on the board</span><span class="touch">type, or tap the board</span><button type="button" data-a="undo" data-tip="Take back your last change. Only this simulator can do that, git cannot." disabled>Undo</button><button type="button" class="grow" data-a="sheet">Show more</button></div>
-          <div class="log" role="log" aria-label="Terminal output" tabindex="0"><div class="note">This is a simulator. Type help to see what it knows.</div></div>
+          <div class="th"><h2>Git simulator</h2><span>type, or use the board</span><button type="button" data-a="undo" data-tip="Take back your last change. Only this simulator can do that, git cannot." disabled>Undo</button><button type="button" class="grow" data-a="sheet">Show more</button></div>
+          <div class="log" role="log" aria-label="Terminal output" tabindex="0"><div class="note">A simulator. Type help to see more.</div></div>
           <div class="banner" role="status" hidden></div>
           <div class="status" hidden></div>
           <form class="line" onsubmit="return false">

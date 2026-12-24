@@ -2,10 +2,12 @@
 // The head of a page that does not use the guide's layout.
 import { Font } from "astro:assets";
 import { page } from "../lib/links.ts";
+import { LOOKS } from "../lib/looks.ts";
 import Share from "./Share.astro";
 
-interface Props { title: string; description: string; viewport?: string; font?: "--font-sans" | "--font-mono"; colors?: [dark: string, light: string] }
-const { title, description, viewport = "width=device-width, initial-scale=1", font = "--font-sans", colors } = Astro.props;
+interface Props { title: string; description: string; viewport?: string }
+const { title, description, viewport = "width=device-width, initial-scale=1" } = Astro.props;
+const [dark, light] = LOOKS.map((l) => l.colors.bg); // the bar of a phone's browser
 const url = new URL(Astro.url.pathname, Astro.site);
 ---
 <meta charset="utf-8" />
@@ -19,6 +21,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
 <meta property="og:url" content={url} />
 <Share />
 <meta name="twitter:card" content="summary_large_image" />
-{colors ? <><meta name="theme-color" content={colors[0]} media="(prefers-color-scheme: dark)" /><meta name="theme-color" content={colors[1]} media="(prefers-color-scheme: light)" /></> : <meta name="theme-color" content="#f3f3f0" />}
-<Font cssVariable={font} preload />
+<meta name="theme-color" content={dark} media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content={light} media="(prefers-color-scheme: light)" />
+<Font cssVariable="--font-mono" preload />
 <link rel="icon" href={page("favicon.svg")} type="image/svg+xml" />

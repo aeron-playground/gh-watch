@@ -20,6 +20,9 @@ export async function showMe(page: Page): Promise<void> {
 }
 export const next = (page: Page) => page.click('[data-a="next"]');
 
+// How high the words of a control are, without the space around them. One line is less than 26 px.
+export const words = (l: Locator) => l.evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().height; });
+
 // Something on the board, and where it can go.
 export const thing = (page: Page, what: string) => page.locator(`[data-drag="${what}"]`);
 export function spot(page: Page, onto: string): Locator {

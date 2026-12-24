@@ -6,19 +6,18 @@
   html { height: auto; scroll-padding: calc(var(--bar) + 8px) 0 calc(var(--low) + var(--news, 0px) + 8px); }
   body { height: auto; min-height: 0; padding-bottom: calc(var(--low) + var(--news, 0px)); overflow-x: hidden; }
 
-  header { position: sticky; z-index: 10; top: 0; display: flex; justify-content: space-between; gap: 6px; height: var(--bar); padding: 0 12px; overflow-x: auto; background: var(--bg); scrollbar-width: none; } /* with very large text it scrolls */
+  header { position: sticky; z-index: 10; top: 0; display: flex; justify-content: space-between; padding: 0 4px; overflow-x: auto; scrollbar-width: none; } /* with very large text it scrolls */
   .crumb::before { content: "\2039  " / ""; }
   .long { display: none; }
   .brief { display: inline; }
-  .modes > * { padding: 6px 14px; }
 
-  main { display: flex; flex-direction: column; gap: 10px; padding: 0 12px 12px; }
+  main { display: flex; flex-direction: column; gap: 10px; }
   .coach, .board { overflow: visible; }
   .panel .ginner { margin-bottom: 10px; } /* room for the commit numbers in large text */
   .laptop .side:is(*, :has(.clash)) { max-height: none; } /* the page scrolls, so nothing has to be cut */
 
-  .term { position: fixed; z-index: 10; right: 0; bottom: var(--keys, 0px); left: 0; height: min(calc((100dvh - var(--keys, 0px)) * 0.6), var(--out, 100vh)); border-radius: 18px 18px 0 0; }
-  .th span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .term { position: fixed; z-index: 10; right: 0; bottom: var(--keys, 0px); left: 0; height: min(calc((100dvh - var(--keys, 0px)) * 0.6), var(--out, 100vh)); border-width: 2px 0 0; }
+  .th button { padding-inline: 8px; }
   .grow { display: block; }
   .line { font-size: 16px; } /* an iPhone zooms the page for anything smaller */
   .term[data-room="little"] { height: min(100dvh - var(--keys, 0px) - var(--bar), var(--out, 100vh)); }
@@ -29,13 +28,13 @@
   .term:not(.tall) .th { padding: 7px 12px 2px 18px; }
   .term:not(.tall) .log { padding-block: 0 4px; -webkit-mask-image: none; mask-image: none; }
   .term:not(.tall) .hint { margin: 0; padding-block: 0; } /* the last line shows, not the edge of its box */
-  .term:not(.tall) .banner { flex-wrap: nowrap; margin: 2px 10px 6px; padding: 4px 10px; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
+  .term:not(.tall) .banner { flex-wrap: nowrap; margin: 2px 10px 4px; padding: 2px 10px; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
   .term:not(.tall) .banner p { flex: 1 0 auto; }
 
   /* What just happened, and the way on, while the page is at the board */
-  .away .news { position: fixed; z-index: 9; right: 0; bottom: calc(var(--keys, 0px) + var(--sheet, var(--low)) - 18px); left: 0; max-height: min(46dvh, 100dvh - var(--keys, 0px) - var(--sheet, var(--low)) - var(--bar) + 10px); padding: 10px 12px 0; border-radius: 18px 18px 0 0; background: #fff; box-shadow: 0 -10px 30px -14px rgb(11 18 28 / 0.4); overflow-y: auto; animation: dock 0.3s var(--ease); }
+  .away .news { position: fixed; z-index: 9; right: 0; bottom: calc(var(--keys, 0px) + var(--sheet, var(--low)) - 18px); left: 0; max-height: min(46dvh, 100dvh - var(--keys, 0px) - var(--sheet, var(--low)) - var(--bar) + 10px); padding: 10px 12px 0; border-top: 2px solid var(--line); background: var(--bg); overflow-y: auto; animation: dock 0.3s var(--ease); }
   .away .news > * { margin-top: 0; }
-  .away .news .row { position: sticky; bottom: 0; padding: 10px 0 30px; background: #fff; } /* 18 px of the panel are behind the terminal */
+  .away .news .row { position: sticky; bottom: 0; padding: 10px 0 30px; background: var(--bg); } /* 18 px of the panel are behind the terminal */
   .away .news .off { margin-bottom: 30px; }
   .fly, .ripple, .shut { position: absolute; } /* on the page, so they move along with it */
 }
@@ -50,7 +49,7 @@
   .term:not(.tall):has(.banner:not([hidden])) :is(.line label, .th :not(.grow)) { display: none; } /* else the input has no room */
   .term:not(.tall):has(.banner:not([hidden])) .line { padding-inline: 14px 2px; }
   .term:not(.tall) .line { flex: 1; min-width: 0; }
-  .term:not(.tall) .th { align-items: center; padding: 0 12px; border-top: 1px solid #1f2530; }
+  .term:not(.tall) .th { align-items: center; padding: 0 12px; border-top: 1px solid var(--line); }
 }
 @media (max-width: 1050px) and (max-height: 480px) and (orientation: landscape) { /* not an upright phone at 200 % zoom */
   .away .news { display: flex; align-items: flex-start; gap: 14px; }
@@ -62,29 +61,29 @@
 @media (max-width: 620px) {
   .foot { flex-wrap: wrap; row-gap: 8px; } /* three buttons need a second line on a narrow phone */
   header .home, .legend { display: none; }
-  .modes > * { padding: 6px 10px; font-size: 13px; }
-  .over { padding: 7px 10px; font-size: 13px; }
+  header :is(a, button, span) { padding: 0 8px; font-size: 13px; }
   .coach { padding: 16px 18px 14px; }
-  .lane { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 5px; border-radius: 22px; }
+  .lane { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 3px; }
   .lane.empty { min-height: 96px; }
   .who { flex-direction: row; align-items: center; gap: 8px; padding: 7px 12px; }
   .who > b, .nick { white-space: nowrap; }
-  .who > b { font-size: 16px; }
+  .who > b { font-size: 15px; }
   .where, .who small { display: none; }
   .nick { margin: 0 22px 0 auto; padding: 0; }
   .pr { flex-direction: column; align-items: stretch; }
+  .info .top { flex-wrap: wrap; row-gap: 2px; } /* large text */
   .say { max-width: none; }
 }
 @media (max-width: 380px) {
-  header { padding: 0 8px; }
-  .crumb { font-size: 13px; }
-  .modes > *, .over { padding: 6px 8px; }
+  header { padding: 0; }
+  header :is(a, button, span) { padding: 0 6px; font-size: 12px; }
+  .look { display: none; }
 }
 @media (max-width: 300px) { /* a phone with a zoomed page: a finger can move the bar sideways */
   header { justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
   :is(.nick, .num, .mark small, .term:not(.tall) .banner) { display: none; } /* no room */
   header > *, .th button { flex: none; white-space: nowrap; }
-  .th h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tabs button { padding-inline: 5px; font-size: 11px; }
 }
 
 /* Fingers: a control keeps its look, and an unseen area around it catches the tap */
@@ -103,7 +102,7 @@
   .chips button { min-height: 34px; }
   .people > b { top: 8px; }
   .tabs { margin: 0; }
-  .tabs button[data-file] { border: solid transparent; border-width: 12px 0; border-radius: 7px / 19px; background-clip: padding-box; }
+  .tabs button[data-file] { border: solid transparent; border-width: 12px 0; background-clip: padding-box; }
   .pen { top: 11px; }
   .mark { min-height: 32px; }
   .doc .mark button { padding: 6px 12px; }
@@ -111,11 +110,11 @@
   .top button::before { inset: -1px 0 -14px; }
   .bottom button::before { inset: -14px 0 -1px; }
   .th { z-index: 1; }
-  .term:not(.tall) .banner { min-height: 44px; padding-block: 0; }
+  .term:not(.tall) .banner { min-height: 48px; padding-block: 0; }
 }
 @media (max-width: 920px) and (pointer: coarse), (max-width: 1050px) and (max-height: 480px) and (pointer: coarse) { .side .doc:has(.clash) { flex-basis: auto; max-height: 240px; } }
 @media (max-width: 920px) and (min-height: 481px) and (pointer: coarse) {
   :root { --low: 124px; }
   .term:not(.tall) .th { padding-block: 10px 3px; }
-  :root:has(.banner:not([hidden])) { --low: 176px; }
+  :root:has(.banner:not([hidden])) { --low: 180px; }
 }

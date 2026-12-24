@@ -30,7 +30,7 @@ export const faint = (page: Page): Promise<string[]> => page.evaluate(() => {
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (walk.nextNode()) {
     const el = walk.currentNode.parentElement!, words = walk.currentNode.textContent!;
-    if (!words.trim() || el.closest("script, style, noscript, .nojs, .nbadge, .said, .unseen, .sr-only, :disabled") || !el.checkVisibility({ visibilityProperty: true }) || !clear(el)) continue; // .nbadge is a part of the logo
+    if (!words.trim() || el.closest("script, style, noscript, .nojs, .said, .unseen, .sr-only, :disabled") || !el.checkVisibility({ visibilityProperty: true }) || !clear(el)) continue;
     const range = document.createRange();
     range.selectNodeContents(walk.currentNode);
     check(el, words, getComputedStyle(el), range.getBoundingClientRect());
