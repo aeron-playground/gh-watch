@@ -1,0 +1,75 @@
+---
+title: "Pull requests: ask them to take it"
+description: What a pull request is, how to open one that is easy to accept, and what happens until it is merged.
+---
+
+A pull request, or PR, is a question to a project: "Here is my branch. Do you want to take it?" It is not a part of
+git. It is a page on GitHub, where people see your change and talk about it.
+
+## Before you open one
+
+- **Is it wanted?** For a big change, ask first in an issue. For a typo, just do it.
+- **Read `CONTRIBUTING.md`**, if the project has one. It tells you what they expect.
+- **One idea per pull request.** Two small ones are easier to accept than a big one.
+- **Look at your own change** once more, with `git diff main...`. The three dots mean: only what you did since you left
+  `main`.
+
+## Open it
+
+[Push](../push/) your branch first. Then use the link that git printed, or the
+[GitHub CLI](https://cli.github.com):
+
+```sh
+gh pr create --fill
+```
+
+`--fill` takes the title and the text from your commits. Without it, `gh` asks you for them.
+
+| More | What it does |
+|---|---|
+| `--draft` | opens it as a draft: "I am not ready, but you can look" |
+| `--web` | opens the page in your browser, with everything filled in |
+
+## A good title and text
+
+The title says what the change does, like a good [commit message](../messages/). The text answers three questions:
+
+1. **What was wrong**, or what was missing?
+2. **What did you change?**
+3. **How did you test it?**
+
+```text
+Say how fast it starts
+
+The README said "one second", but it is faster since version 2.
+I measured it ten times on two laptops. It was never above half a second.
+
+Fixes #12
+```
+
+`Fixes #12` closes issue 12 when the pull request is merged.
+
+## What happens then
+
+| You see | What it means |
+|---|---|
+| Checks | computers test your change. Red means: click on it, and read the first error |
+| Review | a person reads it, and may ask for something. [How to answer](../review/) |
+| Conflicts | somebody changed the same lines. [How to fix it](../conflicts/) |
+| Merged | it is a part of the project now. [How to clean up](../keep-up/) |
+| Closed | they do not take it. Read why. It is about the change, and not about you |
+
+The pull request follows your **branch**. If you push another commit to it, the pull request has it too. So never open
+a second one for a correction.
+
+Nobody answers? That is normal, because many people do this in their free time. Wait a week, and then ask once, in a
+friendly way.
+
+## Look at it from the terminal
+
+| Command | What it shows |
+|---|---|
+| `gh pr status` | your open pull requests |
+| `gh pr view --web` | the page of this branch's pull request |
+| `gh pr checks` | the tests, and if they passed |
+| `gh pr ready` | nothing. It takes a draft out of draft |

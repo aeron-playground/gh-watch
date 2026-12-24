@@ -1,0 +1,87 @@
+---
+title: "Rebase: move your work on top"
+description: A rebase makes your commits again on top of the newest version. When to use it, and when not to.
+---
+
+import Commits from "../../../../components/book/Commits.astro";
+
+While you work on your branch, `main` goes on without you. A rebase takes your commits and puts them on top of the
+newest `main`, as if you had started today.
+
+<Commits alt="The history splits. faster-start has your commit, and main has a newer one from Jonas." labels={["main", "faster-start"]}>
+  Before: your branch began at an older commit.
+</Commits>
+
+```console
+$ git rebase main
+Successfully rebased and updated refs/heads/faster-start.
+```
+
+<Commits alt="One line without a split. Your commit comes after the one from Jonas, with a new id." labels={["main", "faster-start"]}>
+  After: the history does not split any more. Your work comes last.
+</Commits>
+
+## Your commits get new ids
+
+Look at your commit in both pictures. The message is the same, but the id is not. Git cannot move a commit, because
+its parent is a part of it. So git makes a **new copy** in the new place, and moves your label to it.
+
+This is the reason for the one important rule:
+
+:::caution[The rule]
+Do not rebase commits that somebody else already works with. They have the old copies, and you have the new ones. Then
+everything exists twice.
+:::
+
+Your own branch for a pull request is fine. That is what most people use a rebase for.
+
+## When to do it
+
+- Before you open a pull request, so that it fits the newest version.
+- When your pull request is open for some days, and `main` moved on.
+- When GitHub says that your branch has conflicts.
+
+With a fork, get the news first. Then use the name of the original:
+
+```sh
+git fetch upstream
+git rebase upstream/main
+```
+
+## If it stops in the middle
+
+Git takes your commits one by one. If one of them does not fit, you see the word `CONFLICT`. You have three ways to go
+on:
+
+| Command | What it does |
+|---|---|
+| `git rebase --continue` | go on, after you [fixed the file](../conflicts/) and ran `git add` |
+| `git rebase --abort` | stop, and go back to how it was before |
+| `git rebase --skip` | leave this one commit out |
+
+`--skip` drops your commit. Use it only when its change is in `main` already.
+
+## After a rebase
+
+Did you push this branch before? Then a normal `git push` gets refused, because GitHub still has the old copies.
+[Push says "rejected"](../rejected/) shows what to do.
+
+## Take it back
+
+```console
+$ git reset --hard ORIG_HEAD
+HEAD is now at 64cf38b Say how fast it starts
+```
+
+This works right after the rebase. The old commits are not deleted at once, so the label can go back to them. `--hard`
+also throws away changes that are not in a commit.
+
+## "You have unstaged changes"
+
+```console edit="docs/setup.md|Install Node first.|Install Node 22 first."
+$ git rebase main
+error: cannot rebase: You have unstaged changes.
+error: Please commit or stash them.
+```
+
+A rebase wants a clean folder. Commit your changes, or put them aside with [`git stash`](../stash/).

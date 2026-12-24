@@ -1,0 +1,95 @@
+---
+title: "Stash: put work aside"
+description: Clean your folder for a moment without a commit, and get your changes back later.
+---
+
+You are in the middle of something, and now you have to do something else first. `git stash` takes your changes out of
+the folder and keeps them for you.
+
+```console
+$ git status -s
+ M README.md
+$ git stash
+Saved working directory and index state WIP on main: 8275b56 Write the setup guide
+$ git status -s
+```
+
+The last command prints nothing. Your folder is clean, as after a commit. Do the other work, and then get your changes
+back:
+
+```console
+$ git stash pop
+On branch main
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   README.md
+
+no changes added to commit (use "git add" and/or "git commit -a")
+Dropped refs/stash@{0} (efebc6c348a7fa3dac05d81201871f831c14140d)
+```
+
+`Dropped` in the last line means that the stash is empty again. That is right, because the changes are in your folder.
+
+## More than one
+
+You can stash several times. Then a name helps:
+
+```console
+$ git stash push -m "Say how fast it starts"
+Saved working directory and index state On main: Say how fast it starts
+```
+
+Then you begin something else, and put that aside too:
+
+```console edit="docs/setup.md|Install Node first.|Install Node 22 first."
+$ git stash push -m "Name the Node version"
+Saved working directory and index state On main: Name the Node version
+$ git stash list
+stash@{0}: On main: Name the Node version
+stash@{1}: On main: Say how fast it starts
+```
+
+The newest one is on top, and it has the number 0. `git stash pop` takes that one. For another one, say its number:
+
+```console
+$ git stash pop 1
+On branch main
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   README.md
+
+no changes added to commit (use "git add" and/or "git commit -a")
+Dropped refs/stash@{1} (8c7ee7c0141c374c72ed88b0cf848a98cf7dfb64)
+```
+
+| Command | What it does |
+|---|---|
+| `git stash` | put your changes aside |
+| `git stash -u` | also new files, which git does not follow yet |
+| `git stash list` | show what you put aside |
+| `git stash show -p` | show the lines of the newest one |
+| `git stash pop` | get it back, and remove it from the list |
+| `git stash apply` | get it back, and keep it on the list too |
+| `git stash drop` | delete the newest one |
+
+:::caution
+Without `-u`, new files stay in your folder. Git does not put them aside.
+:::
+
+## If the changes do not fit any more
+
+The file may have changed in the meantime. Then `git stash pop` can end in a [conflict](../conflicts/). Fix the file
+and run `git add`, as always. In this case git **keeps** the stash, so that nothing gets lost. When all is good, remove
+it with `git stash drop`.
+
+## A stash is only for a short time
+
+It is easy to forget one. The list does not say much, and a stash is never pushed to GitHub. If you will come back
+tomorrow and not in ten minutes, make a branch and a commit:
+
+```sh
+git switch -c half-done
+git commit -am "Half done: say how fast it starts"
+```

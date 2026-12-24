@@ -1,0 +1,105 @@
+---
+title: Keep your fork fresh
+description: The original project moves on, and your fork does not. How to bring it up to date, and how to clean up.
+---
+
+import Commits from "../../../../components/book/Commits.astro";
+
+Your fork is a copy from the day you made it. The original gets new commits, and your fork does not notice. You bring
+them over, with your computer in the middle.
+
+## Three commands
+
+Your pull request was merged, and Jonas added something too. Get both:
+
+```console
+$ git switch main
+Switched to branch 'main'
+Your branch is up to date with 'origin/main'.
+$ git pull upstream main
+From https://github.com/lumen-dev/lumen
+ * branch            main       -> FETCH_HEAD
+   8275b56..bf4a803  main       -> upstream/main
+Updating 8275b56..bf4a803
+Fast-forward
+ README.md     | 2 +-
+ docs/ports.md | 1 +
+ 2 files changed, 2 insertions(+), 1 deletion(-)
+ create mode 100644 docs/ports.md
+$ git push origin main
+To https://github.com/you/lumen.git
+   8275b56..bf4a803  main -> main
+```
+
+1. Go to your `main`.
+2. Get the news from the original.
+3. Send them to your fork.
+
+<Commits alt="main, origin/main and upstream/main are on the same newest commit. faster-start is on a commit beside them." labels={["main", "origin/main", "upstream/main", "faster-start"]}>
+  All three copies of `main` are the same again.
+</Commits>
+
+Do this before you begin something new. Then your next branch starts from the newest version.
+
+You can also press **Sync fork** on the page of your fork, or run `gh repo sync you/lumen`. This updates only the fork
+on GitHub. After it, run `git pull` on your `main`.
+
+## Clean up the old branch
+
+Your work is merged, so you do not need its branch any more:
+
+```console
+$ git branch -d faster-start
+warning: deleting branch 'faster-start' that has been merged to
+         'refs/remotes/origin/faster-start', but not yet merged to HEAD
+Deleted branch faster-start (was 64cf38b).
+```
+
+The warning is normal here. The project used "Squash and merge", so your change is on `main` with another id. Git sees
+only that your own commit is not there. If git refuses to delete it, look at the pull request. Does it say "Merged"?
+Then use `-D`.
+
+The branch on your fork can go too:
+
+```console
+$ git push origin --delete faster-start
+To https://github.com/you/lumen.git
+ - [deleted]         faster-start
+```
+
+Or press "Delete branch" in the pull request. Then the branch is gone on GitHub, but your computer still has the note
+`origin/faster-start`. This removes all such old notes:
+
+```sh
+git fetch --prune
+```
+
+## Update a branch that is still open
+
+Is your pull request not merged yet? Then put your branch on top of the newest version:
+
+```sh
+git switch my-branch
+git fetch upstream
+git rebase upstream/main
+git push --force-with-lease
+```
+
+[Rebase](../rebase/) and [Push says "rejected"](../rejected/) explain the last two lines.
+
+## Do not work on `main`
+
+Keep your `main` as a clean copy of the original, and make a branch for each change. Then the three commands always
+work.
+
+Did you commit on `main` already, and you did not push? Give your commits a branch, and put `main` back:
+
+```sh
+git switch -c my-work
+git switch main
+git reset --hard upstream/main
+```
+
+:::caution
+`git reset --hard` throws away changes that are not in a commit. Run `git status` first.
+:::

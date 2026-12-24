@@ -17,7 +17,7 @@ Switched to a new branch 'fix-typo'
 
 `switch` changes to a branch, and `-c` creates it first. Now two labels are on the same commit:
 
-<Commits alt="Three commits. The labels fix-typo and main are both on the newest one. HEAD is on fix-typo." run={["git switch -c fix-typo"]} labels={["main", "fix-typo"]}>
+<Commits alt="Three commits. The labels fix-typo and main are both on the newest one. HEAD is on fix-typo." labels={["main", "fix-typo"]}>
   Nothing was copied. There is only one more label.
 </Commits>
 
@@ -29,7 +29,7 @@ $ git commit -am "Say how fast it starts"
  1 file changed, 1 insertion(+), 1 deletion(-)
 ```
 
-<Commits alt="A fourth commit, made by you. fix-typo is on it, and main stayed on the third commit." run={["git switch -c fix-typo", "edit README.md|It starts in one second.|It starts in half a second.", 'git commit -am "Say how fast it starts"']} labels={["main", "fix-typo"]}>
+<Commits alt="A fourth commit, made by you. fix-typo is on it, and main stayed on the third commit." labels={["main", "fix-typo"]}>
   `fix-typo` moved with your commit. `main` stayed where it was.
 </Commits>
 

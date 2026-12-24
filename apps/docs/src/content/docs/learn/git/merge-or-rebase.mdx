@@ -1,0 +1,72 @@
+---
+title: Merge or rebase?
+description: Both bring the same changes together. The difference is the history. A simple way to choose.
+---
+
+import Commits from "../../../../components/book/Commits.astro";
+
+Both do the same job: your branch gets what is new on `main`. The files are the same in the end. Only the history looks
+different.
+
+## The same work, two ways
+
+We begin with the same branch twice. One gets a merge, and the other one gets a rebase:
+
+```console
+$ git switch by-merge
+Switched to branch 'by-merge'
+$ git merge main
+Merge made by the 'ort' strategy.
+ src/server.js | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+$ git switch by-rebase
+Switched to branch 'by-rebase'
+$ git rebase main
+Successfully rebased and updated refs/heads/by-rebase.
+```
+
+<Commits alt="by-merge: the history splits and comes together again in a merge commit." labels={["main", "by-merge"]}>
+  With a **merge**, your commit stays where it is. A merge commit joins both lines.
+</Commits>
+
+<Commits alt="by-rebase: one line without a split, with a copy of your commit at the end." labels={["main", "by-rebase"]}>
+  With a **rebase**, there is a new copy of your commit on top of `main`.
+</Commits>
+
+Are the files really the same? `git diff` shows what is different between two branches:
+
+```console
+$ git diff by-merge by-rebase
+```
+
+It prints nothing. There is no difference.
+
+## What is better about each
+
+| | Merge | Rebase |
+|---|---|---|
+| Your old commits | stay as they are | are replaced by copies |
+| The history | shows what really happened | is a straight line, easy to read |
+| Conflicts | all at once | one commit after the other |
+| Push after it | a normal push | needs [`--force-with-lease`](../rejected/) |
+| Danger for others | none | only if they use your branch too |
+
+## How to choose
+
+1. **Does the project say something?** Look for a file called `CONTRIBUTING.md`. Its rule wins.
+2. **Do other people work on this branch?** Then merge.
+3. **Is it only your own branch?** Then rebase. The person who reviews it sees only your commits.
+4. **Are you not sure?** Then merge. It never changes a commit that exists already.
+
+## The button on GitHub
+
+When a pull request is ready, GitHub offers up to three ways. The project decides which ones you see:
+
+| Button | What arrives on `main` |
+|---|---|
+| Create a merge commit | all your commits, and a merge commit |
+| Squash and merge | one new commit with all your changes |
+| Rebase and merge | copies of your commits, in a straight line |
+
+After "Squash and merge" or "Rebase and merge", the commits on `main` have other ids than yours. So git does not see
+that your branch is merged. [Keep your fork fresh](../keep-up/) shows how to clean up then.

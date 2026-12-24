@@ -1,0 +1,111 @@
+---
+title: Push says “rejected”
+description: The two reasons why GitHub refuses a push, how to see which one it is, and how to force safely.
+---
+
+`[rejected]` means: GitHub has commits on this branch that you do not have. A normal push would delete them, so it
+stops. Nothing is broken.
+
+First answer one question: **did you change old commits since your last push?** You did, if you used `git rebase` or
+`git commit --amend`.
+
+- [Yes, I did](#yes-you-changed-old-commits): the commits on GitHub are your own old copies.
+- [No, I did not](#no-somebody-else-was-here): somebody else pushed to this branch.
+
+Git helps you with the words in brackets. `(fetch first)` always means the second case: there is a commit that your
+computer has never seen. `(non-fast-forward)` can be both.
+
+## Yes: you changed old commits
+
+You pushed your branch, and then you made its message better:
+
+```console
+$ git commit --amend -m "Say that it starts in half a second"
+[faster-start c4b92c2] Say that it starts in half a second
+ Date: Fri Dec 18 00:05:00 2026 +0000
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+$ git push
+To https://github.com/you/lumen.git
+ ! [rejected]        faster-start -> faster-start (non-fast-forward)
+error: failed to push some refs to 'https://github.com/you/lumen.git'
+hint: Updates were rejected because the tip of your current branch is behind
+hint: its remote counterpart. If you want to integrate the remote changes,
+hint: use 'git pull' before pushing again.
+hint: See the 'Note about fast-forwards' in 'git push --help' for details.
+```
+
+The hint tells you to pull. **Do not do that here.** It would bring the old copy back, next to the new one. You want
+to replace the old one:
+
+```console
+$ git push --force-with-lease
+To https://github.com/you/lumen.git
+ + 64cf38b...c4b92c2 faster-start -> faster-start (forced update)
+```
+
+The `+` in front means that git replaced something.
+
+## No: somebody else was here
+
+Mira added a commit to your branch on GitHub. You made one too:
+
+```console mira="you/lumen:faster-start README.md|It needs no setup.|It needs no setup and no account.|Say that you need no account" edit="docs/setup.md|Install Node first.|Install Node 22 first."
+$ git commit -am "Name the Node version"
+[faster-start 4822b9a] Name the Node version
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+$ git push
+To https://github.com/you/lumen.git
+ ! [rejected]        faster-start -> faster-start (fetch first)
+error: failed to push some refs to 'https://github.com/you/lumen.git'
+hint: Updates were rejected because the remote contains work that you do not
+hint: have locally. This is usually caused by another repository pushing to
+hint: the same ref. If you want to integrate the remote changes, use
+hint: 'git pull' before pushing again.
+hint: See the 'Note about fast-forwards' in 'git push --help' for details.
+```
+
+Get the other commit first. Then push again:
+
+```console
+$ git pull --rebase
+From https://github.com/you/lumen
+   c4b92c2..907c4a6  faster-start -> origin/faster-start
+Successfully rebased and updated refs/heads/faster-start.
+$ git push
+To https://github.com/you/lumen.git
+   907c4a6..51c3db5  faster-start -> faster-start
+```
+
+Now both commits are there, and yours is on top.
+
+## Force, but carefully
+
+| Command | What it does |
+|---|---|
+| `git push --force` | replaces the branch on GitHub, whatever is there |
+| `git push --force-with-lease` | replaces it only when nobody pushed since your computer last looked |
+
+With the second one, a commit from somebody else stops you:
+
+```console mira="you/lumen:faster-start README.md|It logs every request.|It logs every request to a file.|Say where the log goes"
+$ git commit --amend -m "Name the Node version in the guide"
+[faster-start a90e0e3] Name the Node version in the guide
+ Date: Fri Dec 18 00:12:00 2026 +0000
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+$ git push --force-with-lease
+To https://github.com/you/lumen.git
+ ! [rejected]        faster-start -> faster-start (stale info)
+error: failed to push some refs to 'https://github.com/you/lumen.git'
+```
+
+`stale info` means: your information is old. Run `git fetch`, and look at what is new before you go on.
+
+:::caution
+After a fetch, your computer knows the new commit, and the lease does not stop you any more. So a fetch alone is not
+enough. **Look** at the new commits too, with `git log faster-start..origin/faster-start`.
+:::
+
+## Never force these
+
+Do not force the main branch of a project, and no branch that other people work on. They have the old commits, and
+their next pull gets confusing. Many projects do not allow it at all.

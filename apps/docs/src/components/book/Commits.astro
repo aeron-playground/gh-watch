@@ -1,29 +1,45 @@
 ---
-// A picture of commits. The simulator runs the commands when the site is built, so the picture is never wrong.
-import { act, createWorld, exec, view } from "@gh-watch/git-sim/start";
+// A picture of the commits at this place of a book page. The simulator replays the page's commands when the site is built.
+import { act, blobText, createWorld, exec, filesAt, view } from "@gh-watch/git-sim/start";
 import "@gh-watch/git-sim/later";
-import { STARTS } from "../../learn/book.ts";
+import { PAGES, STARTS } from "../../learn/book.ts";
 import { PADL, ROOMY, depths, edge, keyOf, picture, tagsOf, visible, type Tag } from "../../learn/graph.ts";
+import { before, changed, happening, solved } from "../../learn/story.ts";
 
 interface Props {
-  alt: string; // what a screen reader says instead of the picture
-  run?: string[]; // commands, or "edit path|from|to"
-  labels?: string[]; // the branches to show, all when missing
+  alt: string; // what a screen reader says instead of the picture. It also finds the picture's place in the page
+  labels?: string[]; // the branches to show, with the commits they can reach. All when missing
   place?: "original" | "fork" | "laptop";
 }
-const { alt, run = [], labels, place = "laptop" } = Astro.props;
-const world = createWorld(STARTS.cloned);
-for (const line of run) {
-  const [path, from, to] = line.slice(5).split("|"), text = world.repos.laptop?.work?.files[path] ?? "";
-  const r = line.startsWith("edit ") ? act(world, { type: "edit", path, text: text.replace(from, to) }) : exec(world, line);
-  if (r.code) throw new Error(`the picture "${alt}" cannot run: ${line}`);
+const { alt, labels, place = "laptop" } = Astro.props;
+const sources = Object.entries(import.meta.glob<string>("../../content/docs/learn/git/*.mdx", { query: "?raw", import: "default", eager: true }));
+const here = sources.filter(([, text]) => text.includes(`alt="${alt}"`));
+if (here.length !== 1) throw new Error(`${here.length} pages have a picture with this text, not 1: ${alt}`);
+const [[file, mdx]] = here, slug = file.split("/").at(-1)!.replace(/\.mdx$|^index\.mdx$/, ""), entry = PAGES.find((p) => p.slug === slug)!;
+const world = createWorld(STARTS[entry.start ?? "alone"]);
+const onGitHub = (repo: string, branch: string, path: string) => {
+  const files = filesAt(world.objects, world.repos[repo].refs[`refs/heads/${branch}`]);
+  return Object.hasOwn(files, path) ? blobText(world.objects, files[path]) : undefined;
+};
+const READS = /^(cat|head|git (branch --merged|config|diff|help|log|show|status))\b/; // can be unknown to the simulator, and change no commit
+for (const line of [...(entry.before ?? []), ...before(mdx, mdx.indexOf(`alt="${alt}"`))]) {
+  const h = happening(line), mine = h.kind === "edit" || h.kind === "solve" ? world.repos.laptop?.work?.files[h.path] : undefined, clock = world.clock;
+  const r = h.kind === "run" ? exec(world, line)
+    : h.kind === "push" ? act(world, { type: "push", by: h.by, repo: h.repo, branch: h.branch, message: h.message, files: { [h.path]: changed(onGitHub(h.repo, h.branch, h.path), h) } })
+      : act(world, { type: "edit", path: h.path, text: h.kind === "edit" ? changed(mine, h) : solved(mine, h) });
+  world.clock = clock + 60;
+  if (r.err?.startsWith("sim.") && !READS.test(line)) throw new Error(`the picture "${alt}" cannot run: ${line}`);
 }
 const all = view(world).repos.find((r) => r.place === place)!;
-const repo = { ...all, labels: all.labels.filter((l) => !labels || labels.includes(l.name)) };
-const depth = depths({ repos: [repo] }), ids = visible({ repos: [repo] }, place, new Set()), gap = 84;
+const shown = all.labels.filter((l) => !labels || labels.includes(l.name)), parents = new Map(all.commits.map((c) => [c.id, c.parents]));
+const reached = new Set<string>(), todo = [...shown.map((l) => l.id), ...(all.head.branch ? [] : [all.head.id])];
+for (let id = todo.pop(); id; id = todo.pop()) if (!reached.has(id)) { reached.add(id); todo.push(...parents.get(id) ?? []); }
+const repo = { ...all, labels: shown, commits: all.commits.filter((c) => reached.has(c.id)) };
+const depth = depths({ repos: [repo] }), ids = visible({ repos: [repo] }, place, new Set()), gap = 68;
 const wide = (t: Tag) => Math.round(7.3 * t.name.length + 20 + (t.here ? 46 : 0));
 const pic = picture(repo, ids, depth, { gap, width: PADL + Math.max(...ids.map((id) => depth.get(id)!)) * gap + 40, sizes: ROOMY, wide, next: false });
 const commits = repo.commits.filter((c) => pic.dots.has(c.id));
+const key = [["theirs", "somebody else", commits.some((c) => !c.mine)], ["mine", "you", commits.some((c) => c.mine)], ["ring", "a merge commit", commits.some((c) => c.parents.length > 1)]].filter(([, , is]) => is);
 ---
 <figure class="commits not-content">
   <div tabindex="0" role="group" aria-label={alt}>
@@ -45,15 +61,18 @@ const commits = repo.commits.filter((c) => pic.dots.has(c.id));
       ); })}
     </svg>
   </div>
-  <figcaption><slot /></figcaption>
+  <figcaption><slot />{commits.some((c) => c.mine) && <span class="key">{key.map(([kind, who]) => <span><i class={String(kind)} />{who}</span>)}</span>}</figcaption>
 </figure>
 
 <style>
   .commits { margin: 1.5rem 0; padding: 14px 18px; border: 1px solid var(--sl-color-gray-5); border-radius: 18px; background: var(--sl-color-gray-7, var(--sl-color-gray-6)); }
-  div { overflow-x: auto; }
-  svg { display: block; max-width: none; }
+  div { overflow-x: auto; direction: rtl; } /* a narrow screen begins at the newest commit */
+  svg { display: block; max-width: none; margin-right: auto; direction: ltr; }
   figcaption { margin-top: 6px; color: var(--sl-color-gray-2); font-size: var(--sl-text-sm); }
-  figcaption:empty { display: none; }
+  .key { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 6px; font-size: 13px; }
+  .key i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; background: var(--blue); }
+  .key .mine { background: #f5781f; }
+  .key .ring { box-sizing: border-box; border: 3px solid var(--sl-color-gray-3); background: none; }
   text { fill: var(--sl-color-gray-3); font: 11px var(--sl-font-mono, monospace); }
   .line { fill: none; stroke: #a9afbb; stroke-width: 3; stroke-linecap: round; }
   .stem { fill: none; stroke: #a9afbb; stroke-width: 1.5; }

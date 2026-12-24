@@ -1,0 +1,89 @@
+---
+title: From idea to merged
+description: All commands of one contribution on one page, in the right order, with links to the pages that explain them.
+---
+
+This is the whole way from "I found a typo" to "it is in the project". Keep this page open while you do it.
+[Lesson 1](/gh-watch/learn/first-contribution/) lets you practise all of it in your browser.
+
+The project is `lumen-dev/lumen` here. Use your project's name, and your own name for `you`.
+
+## Once for each project
+
+```sh
+gh repo fork lumen-dev/lumen
+git clone https://github.com/you/lumen.git
+cd lumen
+git remote add upstream https://github.com/lumen-dev/lumen.git
+```
+
+You have [three copies](../remotes/) now: the original, your fork, and the one on your computer.
+
+## Once for each change
+
+**1. Start fresh.** Get the newest version, and make a [branch](../branches/):
+
+```sh
+git switch main
+git pull upstream main
+git switch -c fix-typo
+```
+
+**2. Change something**, and [look at it](../diff/):
+
+```sh
+git status
+git diff
+```
+
+**3. Save it** as a [commit](../commit/):
+
+```sh
+git add README.md
+git commit -m "Fix typo in README"
+```
+
+**4. Send it**, and [ask them to take it](../pull-requests/):
+
+```sh
+git push -u origin fix-typo
+gh pr create --fill
+```
+
+## When they answer
+
+They [want a change](../review/)? Change it on the same branch:
+
+```sh
+git commit -am "Fix the title too"
+git push
+```
+
+The project moved on? Put your work [on top](../rebase/) of the newest version:
+
+```sh
+git fetch upstream
+git rebase upstream/main
+git push --force-with-lease
+```
+
+## When it is merged
+
+[Update your fork](../keep-up/), and delete the old branch:
+
+```sh
+git switch main
+git pull upstream main
+git push origin main
+git branch -d fix-typo
+```
+
+## When something goes wrong
+
+| What happened | Where to read |
+|---|---|
+| I do not know where I am | [`git status`](../status/) |
+| Git says `CONFLICT` | [Conflicts](../conflicts/) |
+| Push says `[rejected]` | [Push says "rejected"](../rejected/) |
+| I committed on `main` | [Keep your fork fresh](../keep-up/#do-not-work-on-main) |
+| I need a clean folder for a moment | [Stash](../stash/) |

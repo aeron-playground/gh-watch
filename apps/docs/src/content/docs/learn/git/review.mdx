@@ -1,0 +1,93 @@
+---
+title: "Review: get one, and give one"
+description: How to answer the comments on your pull request, and how to try and review the work of somebody else.
+---
+
+In a review, somebody reads your change before it is merged. They ask questions, and sometimes they want something
+different. This happens to everyone, also to people who work on the project every day.
+
+## Answer a review
+
+Mira writes: "Please name the Node version too." Make the change on the **same branch**, commit it, and push:
+
+```console edit="docs/setup.md|Install Node first.|Install Node 22 first."
+$ git commit -am "Name the Node version"
+[faster-start 9e37624] Name the Node version
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+$ git push
+To https://github.com/you/lumen.git
+   98e5fd4..9e37624  faster-start -> faster-start
+```
+
+That is all. The pull request shows the new commit by itself.
+
+- **Answer each comment**, also if it is only "Done".
+- **You do not agree?** Say why, in a friendly way. The reviewer can be wrong, or can miss something that you know.
+- **You do not understand it?** Ask. That is better than a guess.
+
+Some projects want one clean commit in the end. Then change your last commit with
+[`--amend`](../commit/#fix-the-last-commit), and [force the push, carefully](../rejected/#yes-you-changed-old-commits).
+
+## Take a suggestion
+
+On GitHub, a reviewer can write the new line for you. With the button "Commit suggestion", you take it. But then the
+new commit is only **on GitHub**. Before you go on working, get it:
+
+```sh
+git pull
+```
+
+## Try somebody else's pull request
+
+You can bring any pull request to your computer. With the GitHub CLI, for number 12:
+
+```sh
+gh pr checkout 12
+```
+
+With git alone, you fetch it into a new branch. Here we call it `pr-12`:
+
+```console
+$ git fetch upstream pull/12/head:pr-12
+From https://github.com/lumen-dev/lumen
+ * [new ref]         refs/pull/12/head -> pr-12
+$ git switch pr-12
+Switched to branch 'pr-12'
+$ git log --oneline main..pr-12
+d607a7d (HEAD -> pr-12) Add a tip about ports
+```
+
+What did it change? With **three** dots, you see only the changes of this branch, since it left `main`:
+
+```console
+$ git diff main...pr-12
+diff --git a/docs/ports.md b/docs/ports.md
+new file mode 100644
+index 0000000..f650afe
+--- /dev/null
++++ b/docs/ports.md
+@@ -0,0 +1 @@
++Use port 3000 when 8080 is taken.
+```
+
+Now run the project, and try it.
+
+## Write a good review
+
+| Not so good | Better | Why |
+|---|---|---|
+| "This is wrong." | "With an empty file, this stops with an error." | they can see it themselves |
+| "Why did you do that?" | "What happens here when the port is taken?" | it is about the code |
+| "Fix the names." | "Maybe `port` instead of `p`? It is easier to read." | they know what to do |
+
+Say also what you like. And say what is important, and what is only an idea.
+
+In the end, GitHub asks for your answer:
+
+| Choice | What it means |
+|---|---|
+| Comment | I have something to say, and no decision |
+| Approve | good, you can merge it |
+| Request changes | please change something first |
+
+Everyone can comment on a public project. Usually, only the approval of its own people counts.

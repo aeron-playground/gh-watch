@@ -1,0 +1,131 @@
+---
+title: "Conflicts: when two changes meet"
+description: Why a conflict happens, how to read the marker lines, how to fix the file, and how to walk away.
+---
+
+A conflict happens when two people change **the same lines** in different ways. Git puts all other changes together
+by itself. But here it cannot know which words are right, so it asks you.
+
+A conflict is not an error, and you did nothing wrong. Nothing is lost.
+
+## What it looks like
+
+You changed a line in `README.md`. Jonas changed the same line, and his change is in the original project already:
+
+```console
+$ git merge upstream/main
+Auto-merging README.md
+CONFLICT (content): Merge conflict in README.md
+Automatic merge failed; fix conflicts and then commit the result.
+```
+
+Git tells you the file, and it waits. `git status` shows it again at any time:
+
+```console
+$ git status
+On branch faster-start
+You have unmerged paths.
+  (fix conflicts and run "git commit")
+  (use "git merge --abort" to abort the merge)
+
+Unmerged paths:
+  (use "git add <file>..." to mark resolution)
+	both modified:   README.md
+
+no changes added to commit (use "git add" and/or "git commit -a")
+```
+
+## Read the marker lines
+
+Git wrote both versions into the file, between three marker lines:
+
+```console
+$ head -7 README.md
+# Lumen
+Lumen is the small web server.
+<<<<<<< HEAD
+It starts in half a second.
+=======
+It starts in one second on any laptop.
+>>>>>>> upstream/main
+```
+
+| Lines | What they are |
+|---|---|
+| after `<<<<<<<` | the version of the branch you are on. Here: yours |
+| after `=======` | the version that comes in. Here: from Jonas |
+| `>>>>>>>` | the end, with the name of the other side |
+
+## Fix it in three steps
+
+**1. Decide.** Open the file. Keep one version, or write a line that has the good parts of both. Then delete the three
+marker lines.
+
+Did you forget a marker line? Git does not look at your words, and it would save the line as it is. So ask first:
+
+```console
+$ git diff --check
+README.md:3: leftover conflict marker
+README.md:5: leftover conflict marker
+README.md:7: leftover conflict marker
+```
+
+The number is the line in the file. Here all three are still there. When this prints nothing, they are gone.
+
+We write one line that says both things: "It starts in half a second on any laptop."
+
+**2. Tell git.** `git add` means here: "this file is done".
+
+```console solve="README.md|It starts in half a second on any laptop."
+$ git add README.md
+```
+
+**3. Finish.** A merge ends with a commit:
+
+```console
+$ git commit --no-edit
+[faster-start cf91477] Merge remote-tracking branch 'upstream/main' into faster-start
+```
+
+Before you push, run the project once. Two changes can fit together as text, and still not work together.
+
+## Merge or rebase: what is different
+
+| | In a merge | In a rebase |
+|---|---|---|
+| The top version, after `<<<<<<<` | yours | theirs |
+| The bottom version, after `=======` | theirs | yours |
+| To finish | `git commit` | `git rebase --continue` |
+| To walk away | `git merge --abort` | `git rebase --abort` |
+
+Why is it the other way round? A rebase starts from their version, and puts your commits on top. So their version is
+there first.
+
+With several commits, a rebase can stop more than once. Fix each stop in the same way.
+
+## Take one whole file
+
+Sometimes one side is completely right. Then you do not have to edit:
+
+| Command | In a merge | In a rebase |
+|---|---|---|
+| `git checkout --ours README.md` | your file | their file |
+| `git checkout --theirs README.md` | their file | your file |
+
+This takes the **whole file** from that side, also the parts that had no conflict. Run `git add README.md` after it.
+
+## Walk away
+
+You can always stop, and try again later:
+
+```sh
+git merge --abort
+```
+
+Everything is as it was before the merge.
+
+## Get fewer conflicts
+
+- Make small pull requests. They are open for a shorter time.
+- Bring your branch up to date often.
+- Do not change lines that have nothing to do with your work, for example only their spaces.

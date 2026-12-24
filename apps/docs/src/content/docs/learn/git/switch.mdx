@@ -1,0 +1,108 @@
+---
+title: "Switch: move between branches"
+description: Go to another branch and back, see all branches, and what happens to changes that you did not commit.
+---
+
+`git switch` moves you to another branch. Git changes the files in your folder, so that they fit that branch.
+
+```console
+$ git switch faster-start
+Switched to branch 'faster-start'
+$ git switch -
+Switched to branch 'main'
+Your branch is up to date with 'origin/main'.
+```
+
+The hyphen means "the branch where I was before", like the back button in a browser.
+
+## See all branches
+
+```console
+$ git branch -vv
+  faster-start 64cf38b Say how fast it starts
+* main         8275b56 [origin/main] Write the setup guide
+```
+
+The star is the branch you are on. Then you see the newest commit of each branch. The name in square brackets is the
+branch on GitHub that it follows. `faster-start` has none, because it was never pushed.
+
+| Command | What it shows |
+|---|---|
+| `git branch` | your branches |
+| `git branch -vv` | the same, with the newest commit and the branch on GitHub |
+| `git branch -a` | also the branches on GitHub that your computer knows |
+| `git branch --merged` | only the branches whose commits are already in the one you are on |
+
+## With changes that are not in a commit
+
+Often you can still switch, and your changes come with you. Here we changed `docs/setup.md`:
+
+```console edit="docs/setup.md|Install Node first.|Install Node 22 first."
+$ git switch faster-start
+M	docs/setup.md
+Switched to branch 'faster-start'
+$ git switch main
+M	docs/setup.md
+Switched to branch 'main'
+Your branch is up to date with 'origin/main'.
+```
+
+`M` and the file name mean: this changed file came along.
+
+But sometimes the other branch has a different version of the same file. Then your change would be lost. So git
+stops. Here we changed `README.md` on `main`:
+
+```console edit="README.md|It needs no setup.|It needs no setup at all."
+$ git switch faster-start
+error: Your local changes to the following files would be overwritten by checkout:
+	README.md
+Please commit your changes or stash them before you switch branches.
+Aborting
+```
+
+Nothing happened, and nothing is lost. You are still on `main`. Now choose one:
+
+| You want to | Do this |
+|---|---|
+| keep the changes on this branch | [commit](../commit/) them |
+| put them aside for a moment | [`git stash`](../stash/) |
+| throw the changes in one file away | `git restore README.md` |
+
+:::caution
+`git restore` cannot be undone. A change that was never in a commit is really gone.
+:::
+
+## Work on a branch from GitHub
+
+A teammate pushed a branch called `port-tips`. Get the news first, and then switch to it by its name:
+
+```console edit="README.md|It needs no setup at all.|It needs no setup."
+$ git fetch
+$ git switch port-tips
+M	docs/setup.md
+branch 'port-tips' set up to track 'origin/port-tips'.
+Switched to a new branch 'port-tips'
+```
+
+You had no branch with this name. So git made one, and it follows the one on GitHub.
+
+## Give a branch another name
+
+```console
+$ git branch -m tips-about-ports
+$ git branch
+  faster-start
+  main
+* tips-about-ports
+```
+
+This changes only the name on your computer.
+
+## If it does not work
+
+```console
+$ git switch faster-strat
+fatal: invalid reference: faster-strat
+```
+
+There is no branch with this name. Look at `git branch -a`. Is it a new branch on GitHub? Then run `git fetch` first.
