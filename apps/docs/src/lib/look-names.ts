@@ -1,4 +1,4 @@
-// The themes a visitor can choose. Without a choice they get the first or the second, as their system asks.
+// The themes to choose from. Without a choice it is the first or the second, as the system asks.
 export interface LookName { id: string; name: string; light?: true }
 export const NAMES: LookName[] = [
   { id: "tokyo-night", name: "Tokyo Night" },

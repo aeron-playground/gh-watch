@@ -5,3 +5,13 @@ import Bar from "../desk/Bar.astro";
 const at = ["learn/git/", "guide/"].find((part) => Astro.url.pathname.includes(`/${part}`)) ?? "changelog/";
 ---
 <Bar {at} docs><Search /></Bar>
+
+<script>
+  // The side list has 53 pages, so begin where the marked one is in view.
+  const here = document.querySelector('.sidebar-pane [aria-current="page"]'), pane = here?.closest(".sidebar-pane");
+  function show() {
+    const a = here!.getBoundingClientRect(), b = pane!.getBoundingClientRect();
+    if (a.top < b.top || a.bottom > b.bottom) pane!.scrollTop += a.top - b.top - pane!.clientHeight / 3;
+  }
+  if (pane) { show(); pane.addEventListener("toggle", show); } // toggle: a phone opens it as a menu
+</script>

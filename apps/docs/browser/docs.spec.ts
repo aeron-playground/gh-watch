@@ -62,3 +62,23 @@ test("on a phone the menu leads to every page and to the other parts", async ({ 
   await menu.getByRole("link", { name: "gh-watch guide" }).click();
   await page.waitForURL("**" + GUIDE);
 });
+
+test("the side list shows the page you are on, and stays where you left it", async ({ page }) => {
+  const seen = () => page.locator('.sidebar-pane [aria-current="page"]').evaluate((a) => { const r = a.getBoundingClientRect(), pane = a.closest(".sidebar-pane")!.getBoundingClientRect(); return r.top >= pane.top && r.bottom <= pane.bottom; });
+  for (const path of ["learn/git/rebase/", "learn/git/errors/", "learn/git/"]) {
+    await page.goto("/gh-watch/" + path);
+    expect(await seen(), path).toBe(true);
+  }
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto("/gh-watch/learn/git/rebase/");
+  await page.locator(".sl-menu-button").click();
+  await expect.poll(seen, "the menu on a phone").toBe(true);
+  await page.setViewportSize({ width: 1532, height: 748 });
+  await page.goto("/gh-watch/learn/git/rebase/");
+  const top = () => page.locator(".sidebar-pane").evaluate((e) => Math.round(e.scrollTop));
+  await page.locator(".sidebar-pane").getByRole("link", { name: "Merge or rebase?" }).scrollIntoViewIfNeeded();
+  const before = await top();
+  await page.locator(".sidebar-pane").getByRole("link", { name: "Merge or rebase?" }).click();
+  await page.waitForURL("**/merge-or-rebase/");
+  expect(Math.abs(await top() - before)).toBeLessThan(3);
+});
