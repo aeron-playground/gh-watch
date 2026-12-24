@@ -7,6 +7,10 @@ import Commits from "../../../../components/book/Commits.astro";
 
 You committed, and one second later you see the mistake. `git commit --amend` lets you do the last commit again.
 
+<Commits alt="Before the amend: one commit of yours is on main.">
+  Before: one commit of yours. Remember its id.
+</Commits>
+
 ## Fix the message
 
 ```console
@@ -23,7 +27,7 @@ Without `-m`, git opens your editor with the old message.
 Git never changes a commit. It makes a new one and moves your branch to it. That is why the id is different each time.
 
 <Commits alt="After the amend, there is still only one commit of yours, with a new id.">
-  There is still only one commit of yours. The old one is on no branch now, so you do not see it.
+  After: still one commit of yours, but with another id. The old one is on no branch now, so you do not see it.
 </Commits>
 
 ## Add a file you forgot

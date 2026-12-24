@@ -105,7 +105,8 @@ $ git reset --hard ORIG_HEAD
 HEAD is now at 5e6fd2f Use port 9090
 ```
 
-`ORIG_HEAD` is git's name for "where this branch was before the last big step".
+`ORIG_HEAD` is git's name for "where this branch was before the last big step". Did you push the merge? Then
+[revert](../revert/#undo-a-merge) it.
 
 :::caution
 `--hard` also throws away changes that are not in a commit. Run `git status` first.
