@@ -72,17 +72,18 @@ export function run() {
   out.expanded = M.expandedItems(out.sum7d, 2);
   out.ages = [M.ageParts(T - 5000, T), M.ageParts(T - 5 * 60000, T), M.ageParts(T - 30 * HOUR, T), M.ageParts(T - 72 * HOUR, T)];
   out.roundTrip = M.parseState(M.serializeState(M.markSeen(s, T)), T);
-  out.cost = [M.requestCost({ type: "rate" }, resp(200, {}, null)), M.requestCost(plan.jobs[0], resp(304, {}, null))];
+  out.cost = [M.requestCost({ type: "rate" }, resp(200, {}, null), true),
+    M.requestCost(plan.jobs[0], resp(304, {}, null), true), M.requestCost(plan.jobs[0], resp(304, {}, null), false)];
   out.exhausted = M.exhaustedPause(resp(200, { "x-ratelimit-remaining": "0", "x-ratelimit-reset": "1797500100" }, null), T);
   const started = M.startRun(M.emptyState(), [t1, t2], false, T, null);
   const step = M.nextJob(started.run, [t1.key], true, T);
   const rated = M.applyResponse(started.state, step.run, step.job, resp(200, {}, { resources: {
     core: { limit: 5000, remaining: 4990, used: 10, reset: 1797503600 },
-    search: { limit: 30, remaining: 2, used: 28, reset: 1797500060 } } }), [t1, t2], T);
+    search: { limit: 30, remaining: 2, used: 28, reset: 1797500060 } } }), [t1, t2], true, T);
   out.runStart = started.run.jobs;
   out.runStep = [step.job, M.nextJob(rated.run, [t1.key], true, T + 200), M.nextJob(rated.run, [t1.key], false, T + 1000)];
   out.runBudget = rated.run.budget;
-  out.runAuth = M.applyResponse(rated.state, rated.run, step.job, resp(401, {}, null), [t1, t2], T);
+  out.runAuth = M.applyResponse(rated.state, rated.run, step.job, resp(401, {}, null), [t1, t2], true, T);
   out.runFinish = M.finishRun(rated.state, rated.run, T);
   out.tokens = [M.validToken("ghp_" + "a".repeat(36)), M.validToken("bad token"), M.searchGapMs(false)];
   return JSON.stringify(out);

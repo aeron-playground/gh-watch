@@ -8,11 +8,17 @@ const plain = (x) => JSON.parse(JSON.stringify(x));
 const resp = (status, headers = {}) => ({ ok: true, status, headers, body: null, bodyText: "" });
 
 test("R1: only answers GitHub charges for count toward the cost", () => {
-  assert.equal(M.requestCost({ type: "check" }, resp(304)), 0);
-  assert.equal(M.requestCost({ type: "check" }, resp(200)), 1);
-  assert.equal(M.requestCost({ type: "search" }, resp(422)), 1);
-  assert.equal(M.requestCost({ type: "rate" }, resp(200)), 0);
-  assert.equal(M.requestCost({ type: "search" }, { ok: false, error: "no-response" }), 0);
+  for (const loggedIn of [true, false]) {
+    assert.equal(M.requestCost({ type: "check" }, resp(200), loggedIn), 1);
+    assert.equal(M.requestCost({ type: "search" }, resp(422), loggedIn), 1);
+    assert.equal(M.requestCost({ type: "rate" }, resp(200), loggedIn), 0);
+    assert.equal(M.requestCost({ type: "search" }, { ok: false, error: "no-response" }, loggedIn), 0);
+  }
+});
+
+test("a 304 is free only with a login", () => {
+  assert.equal(M.requestCost({ type: "check" }, resp(304), true), 0);
+  assert.equal(M.requestCost({ type: "check" }, resp(304), false), 1);
 });
 
 test("R2: a reply with no requests left pauses until the reset", () => {

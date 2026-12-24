@@ -35,7 +35,7 @@ export async function refresh(opts: RefreshOptions): Promise<RefreshResult> {
       continue;
     }
     const resp = await request(step.job, opts.token, t);
-    ({ state, run } = applyResponse(state, run, step.job, resp, opts.targets, t.now()));
+    ({ state, run } = applyResponse(state, run, step.job, resp, opts.targets, loggedIn, t.now()));
     done += 1;
     if (opts.onProgress) opts.onProgress(done, run.jobs.length);
   }
