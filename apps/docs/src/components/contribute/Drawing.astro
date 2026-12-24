@@ -1,0 +1,22 @@
+---
+// Draws one picture. Each kind of drawing has its own file.
+import type { Picture } from "../../contribute/picture.ts";
+import Flow from "./Flow.astro";
+import Links from "./Links.astro";
+import Mail from "./Mail.astro";
+import Pairs from "./Pairs.astro";
+import People from "./People.astro";
+import Rooms from "./Rooms.astro";
+import Shell from "./Shell.astro";
+import Squares from "./Squares.astro";
+import Stairs from "./Stairs.astro";
+import Talk from "./Talk.astro";
+import Ways from "./Ways.astro";
+import Weeks from "./Weeks.astro";
+
+interface Props { picture: Picture; to: (part: string) => Record<string, string | undefined> }
+const { picture: { draw, parts }, to } = Astro.props;
+const KINDS = { stairs: Stairs, pairs: Pairs, flow: Flow, people: People, rooms: Rooms, weeks: Weeks, squares: Squares, shell: Shell, mail: Mail, ways: Ways, talk: Talk, links: Links };
+const Kind = KINDS[draw.kind];
+---
+<Kind draw={draw} to={to} names={Object.fromEntries(parts.map((p) => [p.id, p.name]))} />

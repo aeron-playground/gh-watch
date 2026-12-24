@@ -1,0 +1,55 @@
+---
+// The way of a change: each lane is a place, time goes to the right, and each step up brings it closer to a release.
+import type { Kind, Lane } from "../../contribute/picture.ts";
+
+interface Props { draw: Kind<"stairs">; to: (part: string) => Record<string, string | undefined> }
+const { draw: { days, lanes, dates, band }, to } = Astro.props;
+const x = (day: number) => +((day / days) * 100).toFixed(2);
+const way = ({ from, to, up = 1, two }: Lane["legs"][number]) => `M${x(from)} ${two ? 7 : 5}H${x(to)}V${(two ? 7 : 5) - 10 * up}`;
+const long = (l: Lane) => l.legs.filter((leg) => leg.to - leg.from >= days / 9);
+---
+<div class="stairs">
+  {band && <div class="band" style={`--a:${x(band.from)}%;--b:${x(band.to)}%`}><i><span>{band.text}</span></i></div>}
+  {lanes.map((lane) => (
+    <a class="lane" {...to(lane.part)}>
+      <span class="who"><b>{lane.name}</b><small>{lane.sub}</small></span>
+      <span class="track">
+        <svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">{lane.legs.map((leg) => <path class:list={{ two: leg.two }} d={way(leg)} />)}</svg>
+        {long(lane).map((leg) => <small class="days" style={`left:${x((leg.from + leg.to) / 2)}%`}>{leg.to - leg.from} days</small>)}
+        {lane.marks.map((m) => <i class:list={["mark", { two: m.two, last: m.at === days }]} style={`left:${x(m.at)}%`}>{m.text && <small>{m.text}</small>}</i>)}
+      </span>
+    </a>
+  ))}
+  <div class="dates" aria-hidden="true"><span class="track">{dates.map(([day, text]) => <small class:list={{ last: day === days }} style={`left:${x(day)}%`}>{text}</small>)}</span></div>
+</div>
+
+<style>
+  .stairs { --lane: clamp(46px, 7.2svh, 76px); position: relative; }
+  .lane, .dates { display: grid; grid-template-columns: 172px 1fr; align-items: center; }
+  .lane { height: var(--lane); text-decoration: none; }
+  .lane:hover { background: var(--up); }
+  .lane[aria-current] { background: var(--up); }
+  .who { padding-left: 12px; line-height: 1.3; }
+  .who b, .who small { display: block; }
+  .who b { width: fit-content; margin-left: -8px; padding: 0 8px; color: var(--hi); }
+  .lane[aria-current] .who b { background: var(--ac); color: var(--bg); }
+  small { font-size: 12.5px; }
+  .track { position: relative; display: block; height: 100%; margin: 0 40px 0 14px; }
+
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  path { fill: none; stroke: var(--line); stroke-width: 4; vector-effect: non-scaling-stroke; }
+  .mark { position: absolute; top: calc(50% - 9px); width: 18px; height: 18px; margin-left: -9px; border: 4px solid var(--line); background: var(--bg); }
+  .mark small { position: absolute; top: -5px; left: 20px; color: var(--fg); font-style: normal; white-space: nowrap; }
+  .mark.last small { right: 20px; left: auto; }
+  .days { position: absolute; top: calc(50% - 23px); transform: translateX(-50%); white-space: nowrap; }
+
+  /* The way so far: the chosen lane, and all lanes below it */
+  .lane:is([aria-current], [aria-current] ~ .lane) path { stroke: var(--ora); }
+  .lane:is([aria-current], [aria-current] ~ .lane) .mark { border-color: var(--ora); background: var(--ora); }
+
+  .dates { height: 24px; color: var(--dim); }
+  .dates .track { grid-column: 2; }
+  .dates small { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+
+  @media (prefers-reduced-motion: no-preference) { path, .mark { transition: stroke 0.25s, background 0.25s, border-color 0.25s; } }
+</style>

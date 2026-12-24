@@ -1,0 +1,47 @@
+---
+// Boxes in columns: what comes in on the left, the home in the middle, and what goes out on the right.
+import type { Kind } from "../../contribute/picture.ts";
+
+interface Props { draw: Kind<"flow">; to: (part: string) => Record<string, string | undefined> }
+const { draw: { columns }, to } = Astro.props;
+---
+<div class="flow">
+  {columns.map((c) => (
+    <div class="col">
+      <p>{c.head}</p>
+      {c.boxes.map((b) => (
+        <a {...to(b.part)}>
+          <b>{b.name}</b><small>{b.sub}</small>
+          {b.chips && <span class="chips">{b.chips.map((chip) => <span>{chip}</span>)}</span>}
+        </a>
+      ))}
+    </div>
+  ))}
+</div>
+
+<style>
+  .flow { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 58px; height: 100%; max-height: 420px; margin-block: auto; }
+  .col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  p { color: var(--dim); }
+  a { position: relative; display: flex; flex: 1; flex-direction: column; justify-content: center; padding: 8px 14px; border: 2px solid var(--line); text-decoration: none; }
+  b { color: var(--hi); overflow-wrap: anywhere; }
+  small { font-size: 13px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; font-size: 13px; }
+  .chips span { padding: 1px 8px; border: 2px solid var(--line); }
+
+  /* Arrows from the left column into the middle, and from the middle to the right column */
+  .col:first-child a::after, .col:last-child a::before { content: ""; position: absolute; top: calc(50% - 9px); width: 46px; height: 18px; background: var(--line); clip-path: polygon(0 39%, 66% 39%, 66% 0, 100% 50%, 66% 100%, 66% 61%, 0 61%); }
+  .col:first-child a::after { left: calc(100% + 7px); }
+  .col:last-child a::before { right: calc(100% + 7px); }
+
+  a[aria-current] { border-color: var(--ac); background: var(--up); }
+  a[aria-current] b { width: fit-content; margin-left: -8px; padding: 0 8px; background: var(--ac); color: var(--bg); }
+  a[aria-current]::after, a[aria-current]::before { background: var(--ac) !important; }
+
+  @media (max-width: 1100px) and (min-width: 761px) { .flow { gap: 46px; } .col:first-child a::after, .col:last-child a::before { width: 36px; } }
+  @media (max-width: 760px) {
+    .flow { grid-template-columns: 1fr; gap: 14px; height: auto; max-height: none; }
+    .col { gap: 6px; }
+    .col:first-child a::after, .col:last-child a::before { display: none; }
+  }
+</style>

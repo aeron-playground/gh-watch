@@ -1,0 +1,19 @@
+---
+// Every address in one place.
+import type { Kind } from "../../contribute/picture.ts";
+
+interface Props { draw: Kind<"links"> }
+const { draw: { groups } } = Astro.props;
+---
+<div class="links">
+  {groups.map((g) => <section><h3>{g.name}</h3><ul>{g.links.map(([name, url]) => <li><a href={url}>{name}</a></li>)}</ul></section>)}
+</div>
+
+<style>
+  .links { columns: 4 230px; column-gap: 30px; }
+  section { margin-bottom: 14px; break-inside: avoid; }
+  h3 { margin: 0 0 2px; color: var(--hi); font-size: 14px; }
+  a { display: inline-block; padding: 2px 0; color: var(--ac); font-size: 13.5px; line-height: 1.4; text-underline-offset: 4px; }
+  a:hover { color: var(--hi); text-decoration-thickness: 2px; }
+  @media (pointer: coarse) { a { padding: 6px 0; } }
+</style>

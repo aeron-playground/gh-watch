@@ -1,0 +1,23 @@
+---
+// A terminal: each command is one part, and below it stands what it printed.
+import type { Kind } from "../../contribute/picture.ts";
+
+interface Props { draw: Kind<"shell">; to: (part: string) => Record<string, string | undefined> }
+const { draw: { lines }, to } = Astro.props;
+---
+<ol class="shell">
+  {lines.map((l) => <li><a {...to(l.part)}><b><span>$ </span>{l.cmd}</b>{l.out && <small>{l.out}</small>}</a></li>)}
+</ol>
+
+<style>
+  .shell { border: 2px solid var(--line); background: var(--deep); }
+  a { display: block; padding: 5px 14px 6px; border-left: 6px solid transparent; line-height: 1.5; text-decoration: none; }
+  b, small { display: block; overflow-wrap: anywhere; }
+  b { color: var(--hi); font-weight: 400; }
+  b span { color: var(--grn); }
+  small { padding-left: 2ch; color: var(--dim); font-size: 13px; white-space: pre-line; }
+  a:hover { background: var(--up); }
+  a:hover small { color: var(--fg); }
+  a[aria-current] { border-color: var(--ac); background: var(--up); }
+  a[aria-current] :is(b, b span, small) { color: var(--hi); }
+</style>

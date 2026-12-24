@@ -1,0 +1,28 @@
+---
+// A mail with the names of its parts beside it.
+import type { Kind } from "../../contribute/picture.ts";
+
+interface Props { draw: Kind<"mail">; to: (part: string) => Record<string, string | undefined>; names: Record<string, string> }
+const { draw: { lines }, to, names } = Astro.props;
+---
+<div class="mail">
+  {lines.map((l) => <a {...to(l.part)}><span>{l.text}</span><small>{names[l.part]}</small></a>)}
+</div>
+
+<style>
+  .mail { padding: 6px 0; border: 2px solid var(--line); background: var(--deep); }
+  a { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 14px; text-decoration: none; }
+  span { padding: 3px 14px; border-left: 6px solid transparent; color: var(--fg); font-size: 13.5px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+  small { align-self: center; padding: 1px 10px; border-left: 4px solid var(--line); color: var(--dim); font-size: 13px; }
+  a:hover { background: var(--up); }
+  a:hover :is(span, small) { color: var(--hi); }
+  a[aria-current] { background: var(--up); }
+  a[aria-current] span { border-color: var(--ac); color: var(--hi); }
+  a[aria-current] small { border-color: var(--ac); background: var(--ac); color: var(--bg); font-weight: 700; }
+  @media (max-width: 760px) {
+    a { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 4px 0; }
+    small { justify-self: start; order: -1; margin-left: 10px; border-left-width: 0; }
+    a[aria-current] small { padding-inline: 8px; }
+    span { padding-inline: 10px; font-size: 12.5px; }
+  }
+</style>

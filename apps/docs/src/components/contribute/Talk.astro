@@ -1,0 +1,35 @@
+---
+// A talk by mail, from the first mail down to the last. Yours stand on the right.
+import type { Kind } from "../../contribute/picture.ts";
+
+interface Props { draw: Kind<"talk">; to: (part: string) => Record<string, string | undefined> }
+const { draw: { mails }, to } = Astro.props;
+---
+<ol class="talk">
+  {mails.map((m) => (
+    <li class:list={{ mine: m.mine }}>
+      <time>{m.when}</time>
+      <a {...to(m.part)}><b>{m.who}</b><span>{m.text}</span></a>
+    </li>
+  ))}
+</ol>
+
+<style>
+  .talk { display: grid; gap: 8px; }
+  li { display: grid; grid-template-columns: 116px minmax(0, 1fr); align-items: center; gap: 14px; }
+  time { color: var(--dim); font-size: 13px; line-height: 1.35; text-align: right; }
+  a { display: grid; justify-self: start; width: 78%; padding: 7px 14px 8px; border: 2px solid var(--line); border-left: 6px solid var(--them); line-height: 1.45; text-decoration: none; }
+  .mine a { justify-self: end; border-left: 2px solid var(--line); border-right: 6px solid var(--ora); }
+  b { color: var(--hi); }
+  span { overflow-wrap: anywhere; }
+  a:hover { background: var(--up); }
+  a[aria-current] { border-color: var(--ac); background: var(--up); }
+  a[aria-current] span { color: var(--hi); }
+  a[aria-current] b { width: fit-content; margin-left: -8px; padding: 0 8px; background: var(--ac); color: var(--bg); }
+  @media (max-width: 760px) {
+    li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+    time { text-align: left; }
+    .mine time { text-align: right; }
+    a { width: 94%; padding-inline: 12px; }
+  }
+</style>
