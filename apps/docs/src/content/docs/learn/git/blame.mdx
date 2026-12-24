@@ -1,0 +1,73 @@
+---
+title: "Blame: who wrote this line, and why"
+description: See for each line of a file which commit changed it last, and find the reason behind strange code.
+---
+
+You see a strange line, and you want to know why it is there. `git blame` shows for each line the commit that changed it
+last.
+
+```console
+$ git blame -L 1,4 README.md
+^bf17df3 (Mira Chen 2026-12-18 00:00:00 +0000 1) # Lumen
+^bf17df3 (Mira Chen 2026-12-18 00:00:00 +0000 2) Lumen is the small web server.
+9fdb31f3 (You       2026-12-18 00:04:00 +0000 3) It starts in half a second.
+^bf17df3 (Mira Chen 2026-12-18 00:00:00 +0000 4) It serves files from one folder.
+```
+
+`-L 1,4` means "lines 1 to 4". Without it you get the whole file.
+
+| Part | What it is |
+|---|---|
+| the id in front | the commit. A `^` marks the very first commit of the project |
+| the name and the date | who, and when |
+| the number | the line in the file |
+
+## Then ask why
+
+The name is not the interesting part. The commit is, because its message says the reason:
+
+```console
+$ git show --stat 9fdb31f
+commit 9fdb31f3b1a286f61d78ea133b178c0d5a083335 (HEAD -> main)
+Author: You <you@lumen.example>
+Date:   Fri Dec 18 00:04:00 2026 +0000
+
+    Say how fast it starts
+
+ README.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+```
+
+On GitHub, open the file and press **Blame**. A click on the message leads to the commit, and from there to the pull
+request where people talked about it.
+
+:::note
+The word sounds unfriendly, but nobody is guilty. Often the line is from you.
+:::
+
+## The last change is not always the one you want
+
+Perhaps somebody only moved the line. Two options help:
+
+- `git blame -w` ignores changes in spaces.
+- `git blame -C` also finds lines that came from another file.
+
+Or look at the story of these lines, with every change:
+
+```console
+$ git log --oneline -s -L 3,3:README.md
+9fdb31f (HEAD -> main) Say how fast it starts
+bf17df3 Start the project
+```
+
+## Find a word that is gone
+
+`git blame` knows only lines that are there. For a line that was deleted, search the history:
+
+```console
+$ git log --oneline -S "one second"
+9fdb31f (HEAD -> main) Say how fast it starts
+bf17df3 Start the project
+```
+
+This shows the commits that added or removed these words. The option is a big `S`.

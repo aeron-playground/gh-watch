@@ -1,0 +1,58 @@
+---
+title: Large files and slow projects
+description: Why git does not like videos, what GitHub refuses, how Git LFS helps, and how to clone a huge project fast.
+---
+
+Git keeps **every** version of every file. For text this is cheap. For a video of 80 MB, ten versions are 800 MB, and
+everybody has to download them.
+
+## GitHub refuses the push
+
+GitHub warns you about files over 50 MB, and it refuses files over 100 MB.
+
+Deleting the file in a new commit does not help, because the old commit still has it. Is it in your last commit? Then
+take it out of there:
+
+```sh
+git rm --cached video.mp4
+git commit --amend --no-edit
+```
+
+Is it in an older commit that you did not push? Go back with [`git reset`](../reset/), and commit again without it.
+And add it to [`.gitignore`](../ignore/).
+
+## Where should it go?
+
+| The file | A good place |
+|---|---|
+| can be built again, like a program | nowhere. Ignore it, and build it |
+| is for people to download | a **release** on GitHub |
+| belongs to the project, like pictures of a game | Git LFS |
+| is data, and very large | a storage service, with a link in the README |
+
+## Git LFS
+
+LFS stands for "large file storage". Git then keeps only a small note, and the file itself is stored in another place.
+It is an extra program. [Install it](https://git-lfs.com) first. Then:
+
+```sh
+git lfs install
+git lfs track "*.mp4"
+git add .gitattributes
+git commit -m "Keep videos in LFS"
+```
+
+You need the first line only once on each computer, and the others once for each project. From now on, use `git add` as
+always. Everybody who works on the project needs LFS too. GitHub gives you some space for free, and more costs money.
+
+## The project is huge, and the clone takes for ever
+
+You often do not need everything:
+
+| Command | What you get |
+|---|---|
+| `git clone --depth 1 <address>` | only the newest commit. Good to look, not good to work |
+| `git clone --filter=blob:none <address>` | all commits, and old files only when you need them. Good to work |
+| `git clone --single-branch <address>` | only one branch |
+
+You took `--depth 1`, and now you need the history? `git fetch --unshallow` gets the rest.

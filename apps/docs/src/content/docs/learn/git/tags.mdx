@@ -1,0 +1,89 @@
+---
+title: "Tags: give a commit a name"
+description: Mark a version like v1.0.0 with a tag, push it, and correct a wrong one. A tag stays, a branch moves.
+---
+
+A tag is a name for one commit, like `v1.0.0`. A branch moves with each new commit. A tag stays where it is. So people
+use tags for the versions of a program.
+
+## Make one
+
+```console
+$ git tag -a v1.0.0 -m "The first version"
+$ git log --oneline -2
+9fdb31f (HEAD -> main, tag: v1.0.0) Say how fast it starts
+8275b56 Write the setup guide
+```
+
+`-a` makes a full tag, with a message, your name and the date. Without `-a` and `-m`, a tag is only a name. For versions,
+use the full one.
+
+For an older commit, write its id at the end: `git tag -a v0.9.0 -m "A test version" 8275b56`.
+
+## Look at them
+
+```console
+$ git tag
+v1.0.0
+$ git show --stat v1.0.0
+tag v1.0.0
+Tagger: You <you@lumen.example>
+Date:   Fri Dec 18 00:05:00 2026 +0000
+
+The first version
+
+commit 9fdb31f3b1a286f61d78ea133b178c0d5a083335 (HEAD -> main, tag: v1.0.0)
+Author: You <you@lumen.example>
+Date:   Fri Dec 18 00:04:00 2026 +0000
+
+    Say how fast it starts
+
+ README.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+```
+
+## Send them to GitHub
+
+`git push` does **not** send tags. Say the name:
+
+```sh
+git push origin v1.0.0
+```
+
+`git push --tags` sends all of them. On GitHub you can then make a **release** from the tag. That is a page with notes
+and files to download.
+
+## Go to a version
+
+```console
+$ git switch --detach v1.0.0
+HEAD is now at 9fdb31f Say how fast it starts
+$ git switch main
+Switched to branch 'main'
+```
+
+You are on a commit then, and not on a branch. [HEAD](../head/) explains this.
+
+## The tag is on the wrong commit
+
+If you did not push it, delete it and make it again:
+
+```console
+$ git tag -d v1.0.0
+Deleted tag 'v1.0.0' (was 3e44d1f)
+```
+
+If you did push it, make a new version, like `v1.0.1`. Others may have the old tag already, and git does not replace it
+on their computers.
+
+## What the numbers mean
+
+Many projects count like this. For `2.4.1`:
+
+| Number | It goes up when |
+|---|---|
+| `2` | something old does not work any more |
+| `4` | there is something new, and the old things still work |
+| `1` | only a mistake was fixed |
+
+The rules are written down at [semver.org](https://semver.org).

@@ -1,0 +1,84 @@
+---
+title: "Bisect: find the commit that broke it"
+description: Something worked last week and is broken today. Git finds the commit in a few steps, by cutting the list in half.
+---
+
+It worked last week, and today it does not. Somewhere between are 100 commits. `git bisect` finds the bad one in about
+seven steps. It goes to the middle and asks: good or bad? Then half of the commits are out.
+
+## An example
+
+The server uses the wrong port, `9090`. In the first commit it was right.
+
+```console
+$ git bisect start
+status: waiting for both 'good' and 'bad' commits
+$ git bisect bad
+status: waiting for 'good' commit(s), 'bad' commit known
+$ git bisect good bf17df3
+Bisecting: 3 revisions left to test after this (roughly 2 steps)
+[9fdb31f3b1a286f61d78ea133b178c0d5a083335] Say how fast it starts
+```
+
+1. Begin.
+2. The commit where you are is **bad**.
+3. This old one was **good**.
+
+Git went to a commit in the middle. Now test the program. Here it is enough to read one line:
+
+```console
+$ head -1 src/server.js
+export const port = 8080;
+$ git bisect good
+Bisecting: 1 revision left to test after this (roughly 1 step)
+[95d4d23927439f4d4ab1f0aae173dfb9ce1bbce0] Name the Node version
+```
+
+`8080` is right, so you say `good`. The mistake came later, and git takes a commit from there. Go on like this:
+
+```console
+$ head -1 src/server.js
+export const port = 9090;
+$ git bisect bad
+Bisecting: 0 revisions left to test after this (roughly 0 steps)
+[1d54be3bf3ef8cb1e80012fa985958156609d86f] Clean up the server
+$ head -1 src/server.js
+export const port = 9090;
+$ git bisect bad
+1d54be3bf3ef8cb1e80012fa985958156609d86f is the first 'bad' commit
+commit 1d54be3bf3ef8cb1e80012fa985958156609d86f (HEAD)
+Author: You <you@lumen.example>
+Date:   Fri Dec 18 00:06:00 2026 +0000
+
+    Clean up the server
+
+ src/server.js | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+```
+
+There it is. The message says only "Clean up the server", so you would not have found it by reading the list.
+
+## Go back
+
+```console
+$ git bisect reset
+Previous HEAD position was 1d54be3 Clean up the server
+Switched to branch 'main'
+```
+
+**Do not forget this.** Until then you are on an old commit.
+
+## Let a program do it
+
+If you have a test, git can do all the steps alone:
+
+```sh
+git bisect start HEAD bf17df3
+git bisect run npm test
+```
+
+The first line says "bad" and then "good" in one go. If the test ends without an error, the commit is good.
+
+## If you cannot test a commit
+
+Perhaps it does not even start, for another reason. `git bisect skip` takes one next to it.

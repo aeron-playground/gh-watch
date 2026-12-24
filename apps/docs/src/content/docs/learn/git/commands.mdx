@@ -1,0 +1,87 @@
+---
+title: All commands in this book
+description: Every git command that this book explains, in groups, with one sentence and a link to its page.
+---
+
+You know the name of a command, and you want to read about it. Or you know what you want, and look for the name.
+
+## Every day
+
+| Command | What it does |
+|---|---|
+| [`git status`](../status/) | shows where you are and what changed |
+| [`git add`](../add/) | chooses changes for the next commit |
+| [`git commit`](../commit/) | saves the step |
+| [`git commit --amend`](../amend/) | does the last commit again |
+| [`git diff`](../diff/) | shows changed lines |
+| [`git log`](../history/) | shows the commits |
+| [`git show`](../history/) | shows one commit, or a file from it |
+| [`git rm`](../remove-and-rename/) | deletes a file, and tells git |
+| [`git mv`](../remove-and-rename/) | renames or moves a file |
+| [`git check-ignore`](../ignore/) | says why a file is ignored |
+
+## Branches
+
+| Command | What it does |
+|---|---|
+| [`git branch`](../branches/) | shows, makes and deletes branches |
+| [`git switch`](../switch/) | goes to another branch |
+| [`git merge`](../merge/) | brings another branch into yours |
+| [`git rebase`](../rebase/) | puts your commits on top of another branch |
+| [`git rebase -i`](../clean-up-commits/) | lets you edit the list of your last commits |
+| [`git cherry-pick`](../cherry-pick/) | copies one commit |
+| [`git stash`](../stash/) | puts your changes aside |
+| [`git worktree`](../worktrees/) | opens a branch in a second folder |
+| [`git tag`](../tags/) | gives a commit a name that stays |
+
+## GitHub
+
+| Command | What it does |
+|---|---|
+| [`git clone`](../remotes/) | makes a copy of a project on your computer |
+| [`git remote`](../remotes/) | shows and changes the addresses of the copies |
+| [`git fetch`](../fetch-and-pull/) | gets new commits, and changes nothing in your folder |
+| [`git pull`](../fetch-and-pull/) | gets new commits and brings them into your branch |
+| [`git push`](../push/) | sends your commits |
+| [`git push --force-with-lease`](../rejected/) | replaces your branch on GitHub, carefully |
+
+## Undo and search
+
+| Command | What it does |
+|---|---|
+| [`git restore`](../restore/) | brings a file back |
+| [`git clean`](../restore/#delete-new-files) | deletes new files |
+| [`git reset`](../reset/) | moves your branch to another commit |
+| [`git revert`](../revert/) | makes a commit that does the opposite |
+| [`git reflog`](../rescue/) | shows where you were, also lost commits |
+| [`git bisect`](../bisect/) | finds the commit that broke something |
+| [`git blame`](../blame/) | shows who changed each line last |
+
+## Start, settings and more
+
+| Command | What it does |
+|---|---|
+| [`git init`](../first-project/) | makes a folder a git project |
+| [`git config`](../settings/) | reads and changes settings |
+| [`git submodule`](../submodules/) | works with a project inside a project |
+| [`git lfs`](../large-files/) | keeps large files in another place. An extra program |
+| [`git cat-file`](../inside-git/) | prints what git keeps inside |
+| [`git rev-parse`](../inside-git/) | turns a name into an id |
+| [`git hash-object`](../inside-git/) | prints the id of a file's content |
+
+## You see `git checkout` everywhere
+
+It is an old command that does two different jobs. Today there is one command for each:
+
+| Old | New |
+|---|---|
+| `git checkout main` | `git switch main` |
+| `git checkout -b fix-typo` | `git switch -c fix-typo` |
+| `git checkout -- README.md` | `git restore README.md` |
+
+The old one still works. You do not have to change your habits.
+
+## Ask git itself
+
+`git status -h` prints a short help with all options. `git help status` opens the long one. The complete manual is at
+[git-scm.com](https://git-scm.com/docs).

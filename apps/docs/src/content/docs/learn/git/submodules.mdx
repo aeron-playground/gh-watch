@@ -1,0 +1,58 @@
+---
+title: "Submodules: a project inside a project"
+description: What the folder with an @ on GitHub is, why it is empty after a clone, and how to update a submodule.
+---
+
+A submodule is another git project inside a folder of yours. Your project does not keep its files. It only remembers
+**which project**, and **which commit** of it.
+
+On GitHub you see it as a folder with an `@` and an id, like `theme @ a1b2c3d`.
+
+## The folder is empty
+
+This is the most common question. After a normal clone, the folder is there, but nothing is in it. Get the files:
+
+```sh
+git submodule update --init --recursive
+```
+
+Or say it at once when you clone:
+
+```sh
+git clone --recurse-submodules https://github.com/lumen-dev/lumen.git
+```
+
+## Add one
+
+```sh
+git submodule add https://github.com/lumen-dev/theme.git theme
+git commit -m "Add the theme"
+```
+
+This makes two entries: a file `.gitmodules` with the address, and the folder `theme` with the commit.
+
+## Get a newer version
+
+A submodule stays on its commit until you say something else:
+
+```sh
+git submodule update --remote theme
+git add theme
+git commit -m "Use the newest theme"
+```
+
+The last two lines are important. Your project has to remember the **new** commit.
+
+## `git status` says "new commits"
+
+```text
+modified:   theme (new commits)
+```
+
+The folder `theme` is on another commit than your project remembers. Did you want that? Then `git add theme` and commit.
+If not, `git submodule update` puts it back. This often happens after a `git pull`, when somebody else updated it.
+
+## Do you need one?
+
+Submodules are easy to forget, and they confuse beginners. If the other project is a package, let a tool like npm, pip
+or cargo get it. Use a submodule when there is no package, or when you need one exact commit.

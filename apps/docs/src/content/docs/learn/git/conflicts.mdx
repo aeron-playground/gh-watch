@@ -124,6 +124,11 @@ git merge --abort
 
 Everything is as it was before the merge.
 
+## See the old text too
+
+With `git config --global merge.conflictStyle zdiff3`, git also shows the line from before both changes. That often makes
+it clear what each side wanted. [Settings](../settings/) has more like this.
+
 ## Get fewer conflicts
 
 - Make small pull requests. They are open for a shorter time.

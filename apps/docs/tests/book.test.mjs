@@ -2,6 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { createWorld, exec } from "@gh-watch/git-sim/start";
+import "@gh-watch/git-sim/later";
 import { BOOK, PAGES, STARTS, pageOf } from "../src/learn/book.ts";
 import { CONFLICTS } from "../src/learn/lessons/conflicts.ts";
 import { FIRST } from "../src/learn/lessons/first-contribution.ts";
@@ -83,6 +85,29 @@ test("a line of a page is a command, a change, a solved conflict or a teammate's
 
 test("a block that is not run says why", () => {
   for (const p of PAGES) for (const e of examples(source(p.slug))) if (e.skip !== undefined) assert.ok(e.skip.length > 8, `${p.slug}: ${e.runs[0]?.line}`);
+});
+
+const fences = (mdx) => [...mdx.matchAll(/^ *```(?:console|sh)\b.*\n([\s\S]*?)^ *```$/gm)].map((m) => m[1]);
+
+test("every git command that the book uses is in the table of commands", () => {
+  const table = source("commands"), used = new Set(PAGES.flatMap((p) => fences(source(p.slug))).flatMap((b) => [...b.matchAll(/^ *(?:\$ )?git ([a-z][a-z-]+)/gm)].map((m) => m[1])));
+  assert.ok(used.size > 35);
+  assert.deepEqual([...used].filter((c) => c !== "tree" && !new RegExp(`^\\| .*\`git ${c}[ \`]`, "m").test(table)), []); // git tree is a made-up short name
+});
+
+const NEW = /does not have (\\"git [\w-]+\\"|interactive rebase) yet|is not a git command/; // what the simulator says about a command it does not know
+test("a page leads to the playground only when the simulator knows one of its commands", () => {
+  const commands = [...source("commands").matchAll(/^\| \[`(.+?)`\]\(\.\.\/([\w-]+)\/.*?\)/gm)].map(([, line, slug]) => ({ slug, known: !NEW.test(JSON.stringify(exec(createWorld(STARTS.cloned), line).lines.map((l) => l.spans.map((s) => s.text).join("")))) }));
+  const leads = PAGES.filter((p) => /<aside class="practise(?:(?!<\/aside>)[\s\S])*learn\/playground\/"/.test(built(p.slug))).map((p) => p.slug), pages = new Set(commands.map((c) => c.slug));
+  assert.deepEqual([...pages].filter((slug) => leads.includes(slug) !== commands.some((c) => c.slug === slug && c.known)), []);
+  for (const slug of ["install", "name-and-login", "hooks"]) assert.ok(!leads.includes(slug), slug); // not in the table of commands
+});
+
+test("every error that the book shows is explained on the page of errors", () => {
+  const known = [...source("errors").matchAll(/^#+ `(.+)`$/gm)].map((m) => new RegExp("^" + m[1].split("…").map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".*")));
+  const shown = new Set(PAGES.flatMap((p) => examples(source(p.slug))).flatMap((e) => e.runs.flatMap((r) => r.out)).filter((l) => /^(error|fatal|CONFLICT)\b/.test(l)));
+  assert.ok(known.length > 20 && shown.size > 5);
+  assert.deepEqual([...shown].filter((l) => !known.some((k) => k.test(l.replace(/^(error|fatal): /, "")))), []);
 });
 
 const version = execFileSync("git", ["--version"], { encoding: "utf8" }).trim(), same = /^git version 2\.56(\.|$)/.test(version);

@@ -1,0 +1,64 @@
+---
+title: "Cherry-pick: copy one commit"
+description: Bring a single commit from another branch to yours, copy several at once, and stop when it does not fit.
+---
+
+import Commits from "../../../../components/book/Commits.astro";
+
+A merge brings **all** commits of a branch. Sometimes you want only one. `git cherry-pick` copies it to the branch you
+are on.
+
+<Commits alt="Before the cherry-pick: faster-start has two commits that port-tips does not have." labels={["port-tips", "faster-start"]}>
+  Before: you are on `port-tips`, and you want only the newest commit of `faster-start`.
+</Commits>
+
+```console
+$ git log --oneline -2 faster-start
+ba79607 (faster-start) Use port 9090
+2c36974 Say how fast it starts
+$ git cherry-pick faster-start
+[port-tips 9f653db] Use port 9090
+ Date: Fri Dec 18 00:08:00 2026 +0000
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+```
+
+The name of a branch means its newest commit. For any other commit, write the id.
+
+<Commits alt="After the cherry-pick: port-tips has a copy of the newest commit." labels={["port-tips", "faster-start"]}>
+  After: a copy, with an id of its own. The old commit stays where it is.
+</Commits>
+
+## When it is useful
+
+- A fix is on a big branch that is not ready, and you need the fix now.
+- You committed on the [wrong branch](../wrong-branch/).
+- An older version of a program needs the same fix.
+
+## Several commits
+
+```sh
+git cherry-pick a1b2c3d e4f5a6b
+git cherry-pick main..faster-start
+```
+
+The first line copies two commits, in this order. The second one copies all commits that `faster-start` has and `main`
+does not have.
+
+## Say where it came from
+
+With `-x`, git adds a line to the message: `(cherry picked from commit …)`. This helps when both branches are public.
+
+## If it does not fit
+
+You can get a [conflict](../conflicts/), as in a merge. Fix the file and run `git add`. Then:
+
+| Command | What it does |
+|---|---|
+| `git cherry-pick --continue` | go on |
+| `git cherry-pick --skip` | leave this commit out |
+| `git cherry-pick --abort` | go back to the start |
+
+## Do not use it for everything
+
+A copy is a second commit with the same change. If you merge the branch later, both are in the history. If you want the
+whole branch, use [merge or rebase](../merge-or-rebase/).

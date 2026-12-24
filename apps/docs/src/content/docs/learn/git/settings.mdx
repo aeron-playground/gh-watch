@@ -1,0 +1,96 @@
+---
+title: Settings that make git nicer
+description: A few settings that save you work every day, short names for long commands, and two addresses on one computer.
+---
+
+Git has hundreds of settings. You need only a few. `--global` means "for all projects on this computer".
+
+## A good start
+
+```sh
+git config --global init.defaultBranch main
+git config --global push.autoSetupRemote true
+git config --global fetch.prune true
+git config --global merge.conflictStyle zdiff3
+git config --global rerere.enabled true
+```
+
+| Setting | What gets better |
+|---|---|
+| `init.defaultBranch main` | a new project begins with `main` |
+| `push.autoSetupRemote true` | the first `git push` of a branch works without `-u origin …` |
+| `fetch.prune true` | branches that were deleted on GitHub also go away here |
+| `merge.conflictStyle zdiff3` | a [conflict](../conflicts/) also shows the old text, from before both changes |
+| `rerere.enabled true` | git remembers how you solved a conflict, and does it again for you |
+
+And decide once what [`git pull`](../fetch-and-pull/) does when both sides have something new:
+
+```sh
+git config --global pull.rebase true
+```
+
+With `true` it puts your commits on top. With `false` it makes a merge.
+
+## Your editor
+
+Git opens an editor for messages. If you do not like the one you get:
+
+```sh
+git config --global core.editor "code --wait"
+git config --global core.editor nano
+```
+
+The first line is for VS Code, and the second one for nano. Choose one. `--wait` tells git to wait until you close the
+file.
+
+## Short names
+
+```console
+$ git config alias.st "status -s"
+$ git config alias.tree "log --oneline --graph --all"
+$ git tree
+* 8275b56 (HEAD -> main) Write the setup guide
+* 7b133d7 Add the router
+* bf17df3 Start the project
+```
+
+Now `git st` and `git tree` are commands. Here the names are only for this project. With `--global` you have them
+everywhere.
+
+## Where does a setting come from?
+
+There are three places. The later one wins:
+
+| Place | For | Option |
+|---|---|---|
+| `/etc/gitconfig` | everybody on this computer | `--system` |
+| `~/.gitconfig` | you | `--global` |
+| `.git/config` | this project | `--local`, or nothing |
+
+Ask git for one setting, and it also tells you the file:
+
+```console
+$ git config --show-origin alias.st
+file:.git/config	status -s
+$ git config unset alias.st
+```
+
+The last command removes it. (Older versions of git write `git config --unset alias.st`.)
+
+## Two addresses on one computer
+
+You use one email address for work, and one for your own projects? Put this at the end of `~/.gitconfig`:
+
+```ini
+[includeIf "gitdir:~/work/"]
+  path = ~/.gitconfig-work
+```
+
+And in `~/.gitconfig-work`:
+
+```ini
+[user]
+  email = you@company.example
+```
+
+Now all projects in the folder `~/work/` use the other address. Do not forget the `/` at the end.
