@@ -15,13 +15,18 @@ for (const [name, pictures] of PAGES) {
   for (const [width, height] of [[1532, 748], [1280, 720]] as const) test(`${name}: Next leads through every part, and all of it fits at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await open(page, name);
-    const seen: string[] = [], tall: string[] = [];
-    for (const id of parts) {
-      await expect(tell(page)).toHaveAttribute("id", id);
-      seen.push(id);
-      if (await page.locator(".show").evaluate((el) => el.getBoundingClientRect().bottom > innerHeight)) tall.push(id); // the footer may stand below the screen
-      if (id !== parts.at(-1)) await next(page).click();
-    }
+    await page.evaluate(() => document.fonts.ready);
+    const { seen, tall } = await page.evaluate((count) => { // inside the page, because 90 clicks from outside are slow
+      const seen: string[] = [], tall: string[] = [], show = document.querySelector(".show")!;
+      for (let i = 0; i < count; i++) {
+        if (i) document.querySelector<HTMLElement>(".step .next")!.click();
+        const open = [...document.querySelectorAll(".pic:not([hidden]) .tell:not([hidden])")].map((el) => el.id).join();
+        seen.push(open);
+        const { bottom } = show.getBoundingClientRect(); // the footer may stand below the screen
+        if (bottom > innerHeight) tall.push(`${open} ends at ${Math.round(bottom)}`);
+      }
+      return { seen, tall };
+    }, parts.length);
     expect(seen).toEqual(parts);
     expect(tall, "taller than the screen").toEqual([]);
     await next(page).click();
