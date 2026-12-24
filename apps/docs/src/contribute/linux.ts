@@ -1,5 +1,4 @@
 // The page about Linux. Numbers and dates come from its own history, files and mails, counted on December 24, 2026.
-import { page } from "../lib/links.ts";
 import type { Picture } from "./picture.ts";
 
 const LORE = "https://lore.kernel.org/", DOCS = "https://docs.kernel.org/", RULES = DOCS + "process/", TREE = "https://git.kernel.org/pub/scm/linux/kernel/git/";
@@ -60,7 +59,7 @@ export const LINUX: Picture[] = [
       { id: "size", name: "The size", text: "That is 380 changes on every single day. So make it easy for the reader: one small patch, one clear reason, and the right people in the mail." },
       { id: "rcs", name: "The calendar", text: "New things come in only in the first two weeks. Then come seven weeks of repairs, with a new rc every Sunday." },
       { id: "pulls", name: "No pull requests", text: "github.com/torvalds/linux is only a copy to read. Nobody merges a pull request there. The easiest way without mail settings is the tool b4: see the picture Two ways to send." },
-      { id: "same", name: "What stays the same", text: "A patch is one commit as a mail. A new version is v2. You sign with `git commit -s`, and you answer with Reply to all. Are these words new to you? Then look at the page about Git first.", links: [["How to contribute to Git", page("learn/contribute/git/")]] },
+      { id: "same", name: "What stays the same", text: "A patch is one commit as a mail. A new version is v2. You sign with `git commit -s`, and you answer with Reply to all. Are these words new to you? Then look at the page about Git first.", links: [["How to contribute to Git", "../git/"]] },
     ],
   },
   {
