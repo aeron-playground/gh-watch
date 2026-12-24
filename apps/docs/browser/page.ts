@@ -53,11 +53,11 @@ export function walker(lesson: Lesson) {
   const URL = `/gh-watch/learn/${lesson.id}/`, STEPS = lesson.steps;
   const nth = (id: string): number => STEPS.findIndex((s) => s.id === id);
   // Opens the lesson, and collects every error the page reports.
-  async function open(page: Page): Promise<string[]> {
+  async function open(page: Page, how?: Parameters<Page["goto"]>[1]): Promise<string[]> {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.stack ?? e.message));
     page.on("console", (m) => { if (m.type() === "error" && !SKIPPED.test(m.text())) errors.push(m.text()); });
-    await page.goto(URL);
+    await page.goto(URL, how);
     await ready(page).catch((e: Error) => { throw new Error(`The app did not start. ${errors.join("\n") || e.message}`); });
     return errors;
   }
