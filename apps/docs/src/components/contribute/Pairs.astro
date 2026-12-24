@@ -1,0 +1,35 @@
+---
+// Two ways to say the same thing, side by side.
+import type { Kind } from "../../contribute/picture.ts";
+
+interface Props { draw: Kind<"pairs">; to: (part: string) => Record<string, string | undefined> }
+const { draw: { heads, rows }, to } = Astro.props;
+---
+<div class="pairs">
+  <p class="heads"><span>{heads[0]}</span><span>{heads[1]}</span></p>
+  {rows.map((r) => <a {...to(r.part)}><b>{r.left}</b><i></i><code>{r.right}</code></a>)}
+</div>
+
+<style>
+  .pairs { display: grid; grid-auto-rows: minmax(30px, 1fr); grid-template-rows: auto; gap: 5px; height: 100%; max-height: 540px; margin-block: auto; }
+  .heads, a { display: grid; grid-template-columns: minmax(150px, 2fr) 44px 5fr; }
+  .heads span { color: var(--dim); }
+  .heads span + span { grid-column: 3; }
+  a { align-items: stretch; text-decoration: none; }
+  b, code { display: flex; align-items: center; min-width: 0; padding: 2px 12px; border: 2px solid var(--line); color: var(--hi); line-height: 1.4; overflow-wrap: anywhere; }
+  b { font-weight: 400; }
+  code { background: var(--deep); }
+  i { align-self: center; height: 4px; background: var(--line); }
+  a:hover :is(b, code) { border-color: var(--ac); }
+  a[aria-current] :is(b, code) { border-color: var(--ac); }
+  a[aria-current] b { background: var(--ac); color: var(--bg); font-weight: 700; }
+  a[aria-current] i { background: var(--ac); }
+  @media (max-width: 760px) {
+    .pairs { height: auto; max-height: none; grid-template-rows: none; grid-auto-rows: auto; gap: 8px; }
+    .heads { display: none; }
+    a { grid-template-columns: 1fr; }
+    b, code { padding: 5px 10px; }
+    code { border-top: 0; font-size: 13px; }
+    i { display: none; }
+  }
+</style>

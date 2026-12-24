@@ -1,0 +1,27 @@
+---
+// Every address in one place.
+import type { Kind } from "../../contribute/picture.ts";
+
+interface Props { draw: Kind<"links"> }
+const { draw: { groups } } = Astro.props;
+---
+<div class="links">
+  {groups.map((g) => <section><h3>{g.name}</h3><ul>{g.links.map(([name, url]) => <li><a href={url}>{name}</a></li>)}</ul></section>)}
+</div>
+
+<style>
+  /* Four columns: the first and the last one hold two groups. Every browser breaks them in the same place. */
+  .links { display: grid; grid-template: auto 1fr / repeat(4, minmax(0, 1fr)); gap: 14px 30px; }
+  section:nth-child(2), section:nth-child(3) { grid-row: 1 / 3; }
+  section:nth-child(4) { grid-area: 2 / 1; }
+  section:nth-child(5) { grid-area: 1 / 4; }
+  section:nth-child(6) { grid-area: 2 / 4; }
+  h3 { margin: 0 0 2px; color: var(--hi); font-size: 14px; }
+  a { display: inline-block; padding: 2px 0; color: var(--ac); font-size: 13.5px; line-height: 1.4; text-underline-offset: 4px; }
+  a:hover { color: var(--hi); text-decoration-thickness: 2px; }
+  @media (pointer: coarse) { a { padding: 6px 0; } }
+  @media (max-width: 1000px) {
+    .links { grid-template: none / repeat(auto-fill, minmax(200px, 1fr)); }
+    section:nth-child(n) { grid-area: auto; }
+  }
+</style>

@@ -1,0 +1,84 @@
+---
+// The way of a change: each lane is a place, time goes to the right, and each step up brings it closer to a release.
+import type { Kind, Lane } from "../../contribute/picture.ts";
+
+interface Props { draw: Kind<"stairs">; to: (part: string) => Record<string, string | undefined> }
+const { draw: { days, lanes, dates, band }, to } = Astro.props;
+const x = (day: number) => +((day / days) * 100).toFixed(2);
+const way = ({ from, to, up = 1, two }: Lane["legs"][number]) => `M${x(from)} ${two ? 7 : 5}H${x(to)}V${(two ? 7 : 5) - 10 * up}`;
+const long = (l: Lane) => l.legs.filter((leg) => !leg.two && leg.to - leg.from >= days / 9);
+// On a phone the name stands in the widest gap between the lines that go up from its lane.
+const gap = (l: Lane) => {
+  const ups = [0, ...l.legs.map((leg) => x(leg.to)), 100].sort((a, b) => a - b), wide = ups.map((v, i) => (ups[i + 1] ?? v) - v), i = wide.indexOf(Math.max(...wide));
+  return `--from:${ups[i]};--room:${wide[i].toFixed(2)}`;
+};
+---
+<div class:list={["stairs", { both: band }]}>
+  {band && <div class="band"><span class="track"><i style={`left:${x(band.from)}%;width:${x(band.to) - x(band.from)}%`}><small>{band.text}</small></i></span></div>}
+  {lanes.map((lane) => (
+    <a class="lane" {...to(lane.part)}>
+      <span class="who" style={gap(lane)}><b>{lane.name}</b><small>{lane.sub}</small></span>
+      <span class="track">
+        <svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">{lane.legs.map((leg) => <path class:list={{ two: leg.two }} d={way(leg)} />)}</svg>
+        {long(lane).map((leg) => <small class:list={["days", { short: leg.to - leg.from < days / 5 }]} style={`left:${x((leg.from + leg.to) / 2)}%`}>{leg.to - leg.from} days</small>)}
+        {lane.marks.map((m) => <i class:list={["mark", { two: m.two, last: m.at === days }]} style={`left:${x(m.at)}%`}>{m.text && <small>{m.text}</small>}</i>)}
+      </span>
+    </a>
+  ))}
+  <div class="dates" aria-hidden="true"><span class="track">{dates.map(([day, text]) => <small style={`left:${x(day)}%`}>{text}</small>)}</span></div>
+</div>
+
+<style>
+  .stairs { --lane: clamp(46px, 7.2svh, 76px); position: relative; }
+  .lane, .dates { display: grid; grid-template-columns: 172px 1fr; align-items: center; }
+  .lane { height: var(--lane); text-decoration: none; }
+  .lane:hover { background: var(--up); }
+  .lane[aria-current] { background: var(--up); }
+  .who { padding-left: 12px; line-height: 1.3; }
+  .who b, .who small { display: block; }
+  .who b { width: fit-content; margin-left: -8px; padding: 0 8px; color: var(--hi); }
+  .lane[aria-current] .who b { background: var(--ac); color: var(--bg); }
+  small { font-size: 12.5px; }
+  .track { position: relative; display: block; height: 100%; margin: 0 40px 0 14px; }
+
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  path { fill: none; stroke: var(--line); stroke-width: 4; vector-effect: non-scaling-stroke; }
+  .mark { position: absolute; z-index: 1; top: calc(50% - 9px); width: 18px; height: 18px; margin-left: -9px; border: 4px solid var(--line); background: var(--bg); }
+  .mark small { position: absolute; top: -5px; left: 20px; color: var(--fg); font-style: normal; white-space: nowrap; }
+  .mark.last small { right: 20px; left: auto; }
+  .days { position: absolute; top: calc(50% - 23px); transform: translateX(-50%); white-space: nowrap; }
+
+  /* A second change on the same road: another color, and dashes, so that nobody has to see the color */
+  .two { stroke-dasharray: 9 5; }
+  .mark.two { top: calc(70% - 9px); }
+  .band { position: absolute; inset: 0 0 24px; display: grid; grid-template-columns: 172px 1fr; }
+  .band .track { grid-column: 2; }
+  .band i { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, var(--up) 0 3px, transparent 3px 11px); font-style: normal; text-align: center; }
+  .band small { padding: 0 6px; background: var(--bg); color: var(--fg); white-space: nowrap; }
+
+  /* The way so far: the chosen lane, and all lanes below it */
+  .lane:is([aria-current], [aria-current] ~ .lane) path { stroke: var(--ora); }
+  .lane:is([aria-current], [aria-current] ~ .lane) .mark { border-color: var(--ora); background: var(--ora); }
+  .lane:is([aria-current], [aria-current] ~ .lane) path.two { stroke: var(--them); }
+  .lane:is([aria-current], [aria-current] ~ .lane) .mark.two { border-color: var(--them); background: var(--bg); }
+
+  .dates { height: 24px; color: var(--dim); }
+  .dates .track { grid-column: 2; }
+  .dates small { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+
+  /* On a phone the name stands in the lane itself, in the free space beside the line. */
+  @media (max-width: 760px) {
+    .stairs { --lane: 58px; }
+    .lane { position: relative; }
+    .lane, .dates, .band { grid-template-columns: minmax(0, 1fr); }
+    .who { position: absolute; z-index: 1; top: 3px; left: calc(14px + (100% - 28px) * var(--from) / 100 + 12px); display: flex; flex-wrap: wrap; column-gap: 8px; width: calc((100% - 28px) * var(--room) / 100 - 14px); height: 19px; overflow: hidden; padding: 0 0 0 8px; line-height: 19px; }
+    .track { margin: 0 14px; }
+    .lane .track { top: 10px; }
+    .days { top: calc(50% + 2px); }
+    .both .days, .days.short { display: none; }
+    .band .track, .dates .track { grid-column: 1; }
+    .band small { position: absolute; top: calc(var(--lane) + 24px); left: 50%; padding: 0; font-size: 11.5px; line-height: 1.15; white-space: normal; transform: translateX(-50%); }
+    .dates small { font-size: 11.5px; }
+  }
+  @media (prefers-reduced-motion: no-preference) { path, .mark { transition: stroke 0.25s, background 0.25s, border-color 0.25s; } }
+</style>

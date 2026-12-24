@@ -1,0 +1,19 @@
+---
+import Guide from "../../../components/contribute/Guide.astro";
+import { LINUX } from "../../../contribute/linux.ts";
+import Desk from "../../../layouts/Desk.astro";
+import { page } from "../../../lib/links.ts";
+---
+<Desk
+  title="How to contribute to Linux, in pictures | gh-watch"
+  description="Follow two real changes from a laptop into Linux 7.4. Who takes your patch, where to talk, what the merge window is, and a good first task."
+  at="learn/"
+>
+  <Guide
+    title="How to contribute to Linux"
+    lead="Press a part of a picture, or press Next."
+    pictures={LINUX}
+    other={{ href: page("learn/contribute/git/"), text: "How to contribute to Git", lead: "New to this? Start with:" }}
+    end={{ href: page("learn/"), text: "All lessons" }}
+  />
+</Desk>

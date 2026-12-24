@@ -1,0 +1,54 @@
+---
+// How long each version lives: one bar for each, over the years. The part behind today is full.
+import type { Kind } from "../../contribute/picture.ts";
+
+interface Props { draw: Kind<"years">; to: (part: string) => Record<string, string | undefined> }
+const { draw: { from, to: end, today, rows }, to } = Astro.props;
+const start = Date.parse(from), x = (day: string) => +(((Date.parse(day) - start) / (Date.parse(end) - start)) * 100).toFixed(2);
+const years = Array.from({ length: +end.slice(0, 4) - +from.slice(0, 4) }, (_, i) => String(+from.slice(0, 4) + 1 + i));
+---
+<div class="years">
+  <div class="lines" aria-hidden="true"><span class="track">{years.map((y) => <i style={`left:${x(y + "-01-01")}%`}><small>{y}</small></i>)}<i class="today" style={`left:${x(today)}%`}><small>{new Date(today).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}</small></i></span></div>
+  {rows.map((r) => (
+    <a {...to(r.part)}>
+      <span class="who"><b>{r.name}</b><small>{r.sub}</small></span>
+      <span class="track"><span class="life" style={`left:${x(r.from)}%;width:${(x(r.to) - x(r.from)).toFixed(2)}%`}><i style={`width:${(((x(today) - x(r.from)) / (x(r.to) - x(r.from))) * 100).toFixed(1)}%`}></i></span></span>
+    </a>
+  ))}
+</div>
+
+<style>
+  .years { position: relative; display: grid; grid-auto-rows: minmax(42px, 1fr); height: 100%; max-height: 420px; margin-block: auto; padding: 22px 0; }
+  a, .lines { display: grid; grid-template-columns: 190px 1fr; align-items: center; }
+  a { text-decoration: none; }
+  a:hover { background: color-mix(in srgb, var(--up) 60%, transparent); }
+  .who { padding-left: 12px; line-height: 1.3; }
+  .who b, .who small { display: block; }
+  .who b { color: var(--hi); }
+  small { font-size: 12.5px; }
+  .track { position: relative; display: block; height: 100%; margin-right: 26px; }
+  .life { position: absolute; top: calc(50% - 10px); height: 20px; border: 2px solid var(--dim); background: var(--bg); }
+  .life i { display: block; height: 100%; min-width: 3px; background: var(--dim); }
+  a:hover .life { border-color: var(--ac); }
+  a[aria-current] .who b { color: var(--ac); }
+  a[aria-current] .life { border-color: var(--ac); }
+  a[aria-current] .life i { background: var(--ac); }
+
+  .lines { position: absolute; inset: 0; align-items: stretch; }
+  .lines .track { grid-column: 2; }
+  .lines i { position: absolute; top: 22px; bottom: 22px; width: 2px; background: var(--up); }
+  .lines small { position: absolute; top: 100%; color: var(--dim); font-style: normal; transform: translateX(-50%); }
+  .lines .today { z-index: 1; background: var(--ora); }
+  .lines .today small { top: auto; bottom: 100%; color: var(--hi); white-space: nowrap; }
+
+  @media (max-width: 760px) {
+    .years { grid-auto-rows: 56px; height: auto; max-height: none; }
+    a, .lines { grid-template-columns: minmax(0, 1fr); }
+    a { grid-template-rows: auto 1fr; }
+    .lines .track { grid-column: 1; }
+    .who { z-index: 1; display: flex; align-items: baseline; gap: 10px; width: fit-content; padding: 0 6px 0 0; background: var(--bg); }
+    .track { margin-inline: 4px 20px; }
+    .life { top: 3px; }
+    .lines small { font-size: 11.5px; }
+  }
+</style>

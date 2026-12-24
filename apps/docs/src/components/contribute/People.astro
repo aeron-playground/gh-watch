@@ -1,0 +1,74 @@
+---
+// Who decides, and everybody who helped. Each square is one person.
+import type { Kind } from "../../contribute/picture.ts";
+
+interface Props { draw: Kind<"people">; to: (part: string) => Record<string, string | undefined> }
+const { draw: { boss, day, groups, crowd }, to } = Astro.props;
+---
+<div class="people">
+  <div class="few">
+    <a class="boss" {...to(boss.part)}><b>{boss.name}</b><span>{boss.sub}</span></a>
+    <div class="group">
+      <p>{day.name}</p>
+      <a class="day" {...to(day.part)}>{day.pieces.map(([name, share]) => <span style={`--share: ${share}`}><b>{share}%</b><small>{name}</small></span>)}</a>
+    </div>
+    {groups.map((g) => (
+      <div class="group">
+        <p>{g.name}</p>
+        <div>{g.boxes.map((b) => <a {...to(b.part)}><b>{b.name}</b><small>{b.sub}</small></a>)}</div>
+      </div>
+    ))}
+  </div>
+  <div class="crowd">
+    <p>{crowd.name}</p>
+    {crowd.kinds.map((k) => <a class:list={{ fresh: k.fresh }} {...to(k.part)}><b>{k.name}</b>{k.count > 0 && <span aria-hidden="true">{Array.from({ length: k.count }, () => <i></i>)}</span>}</a>)}
+  </div>
+</div>
+
+<style>
+  .people { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: 12px 28px; height: 100%; max-height: 470px; margin-block: auto; }
+  .few, .crowd { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+  .group { display: grid; gap: 4px; }
+  a { border: 2px solid var(--line); text-decoration: none; }
+  p { color: var(--dim); font-size: 13px; line-height: 1.4; }
+  b { color: var(--hi); }
+  small { font-size: 12.5px; }
+
+  .boss { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; padding: 8px 14px; }
+  .boss b { font-size: 19px; }
+  .day { display: flex; gap: 2px; border: 0; }
+  .day span { display: grid; flex: var(--share) 1 0; grid-template-columns: minmax(0, 1fr); min-width: 0; line-height: 1.5; }
+  .day b { padding: 0 8px; border: 2px solid var(--line); font-size: 13px; }
+  .day small { white-space: nowrap; }
+  .day span:last-child small { justify-self: end; }
+  .group div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .group div a { display: grid; align-content: center; padding: 3px 9px; line-height: 1.4; }
+  .group b { font-size: 13px; }
+
+  .crowd a { display: grid; gap: 8px; padding: 7px 12px 9px; }
+  .crowd a:last-child { padding-block: 5px; }
+  .crowd span { display: flex; flex-wrap: wrap; gap: 5px; }
+  .crowd i { width: 15px; height: 15px; border: 2px solid var(--them); }
+  .crowd .fresh i { border-color: var(--ora); background: var(--ora); }
+
+  a:hover, .day:hover b { border-color: var(--ac); }
+  a[aria-current] { border-color: var(--ac); background: var(--up); }
+  a[aria-current] :is(b, small, span) { color: var(--hi); }
+  .day[aria-current] { background: none; }
+  .day[aria-current] b { border-color: var(--ac); background: var(--ac); color: var(--bg); }
+
+  @media (max-width: 1400px) and (min-width: 1001px) {
+    .people { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); column-gap: 20px; }
+    .group div a { padding-inline: 6px; }
+    .crowd span { gap: 4px; }
+    .crowd i { width: 11px; height: 11px; }
+  }
+  @media (max-width: 1000px) { .people { grid-template-columns: minmax(0, 1fr); height: auto; max-height: none; } }
+  @media (max-width: 760px) {
+    .group div { grid-template-columns: 1fr 1fr; }
+    .day { flex-direction: column; }
+    .day span { grid-template-columns: 52px 1fr; gap: 10px; }
+    .day span:last-child small { justify-self: start; }
+    .crowd i { width: 13px; height: 13px; }
+  }
+</style>

@@ -16,8 +16,8 @@ export const faint = (page: Page): Promise<string[]> => page.evaluate(() => {
   const light = (c: Color) => { const [r, g, b] = c.slice(0, 3).map((v) => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const ground = (el: Element | null, words: DOMRect): Color => {
     if (!el) return [255, 255, 255, 1];
-    const css = getComputedStyle(el), c = read(css.backgroundColor), box = el.getBoundingClientRect(), y = words.top + words.height / 2;
-    if (c[3] === 0 || (css.overflowY === "visible" && (y < box.top || y > box.bottom))) return ground(el.parentElement, words); // a commit's number stands below its dot
+    const css = getComputedStyle(el), c = read(css.backgroundColor), box = el.getBoundingClientRect(), x = words.left + words.width / 2, y = words.top + words.height / 2;
+    if (c[3] === 0 || (css.overflowY === "visible" && (y < box.top || y > box.bottom || x < box.left || x > box.right))) return ground(el.parentElement, words); // a commit's number stands below its dot, a day's words beside it
     return c[3] === 1 ? c : over(c, ground(el.parentElement, words));
   };
   const clear = (el: Element | null): number => (el ? Number(getComputedStyle(el).opacity) * clear(el.parentElement) : 1);

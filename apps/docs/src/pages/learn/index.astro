@@ -58,6 +58,17 @@ Switched to a new branch 'idea'
     </section>
 
     <section class="w wide">
+      <div class="in real">
+        <div>
+          <h2>Contribute to Git or Linux</h2>
+          <p>These two do not take pull requests. You send a change by mail, and it climbs from place to place until a release. Two pages show the way of real changes in pictures: who decides, where to talk, what rc1 means, and how to send your first patch.</p>
+        </div>
+        <ol class="climb">{["Your laptop", "Mailing list", "Maintainer", "Release"].map((name, i) => <li style={`--up: ${i}`}>{name}</li>)}</ol>
+      </div>
+      <div class="go"><a href={page("learn/contribute/git/")}>How to contribute to Git</a><a href={page("learn/contribute/linux/")}>How to contribute to Linux</a></div>
+    </section>
+
+    <section class="w wide">
       <div class="in">
         <h2>What the simulator knows</h2>
         <ul>{known.map((name) => <li><code>git {name}</code></li>)}</ul>
@@ -82,10 +93,20 @@ Switched to a new branch 'idea'
   ol li + li::after { content: ""; position: absolute; top: 9px; right: 50%; width: 100%; height: 4px; background: var(--line); }
   ol li:last-child::before { background: var(--grn); }
 
+  /* The way of a change: each place is one step higher */
+  .real { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 12px 40px; }
+  .real > div { display: grid; gap: 8px; }
+  .climb { --n: 4; }
+  @media (min-width: 561px) {
+    .climb { height: 132px; }
+    .climb li { align-self: end; margin-bottom: calc(var(--up) * 24px); }
+    .climb li + li::after { top: 9px; left: -50%; width: 100%; height: 24px; border: solid var(--line); border-width: 0 4px 4px 0; background: none; }
+  }
+
   ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
   ul code { display: block; padding: 2px 9px; border: 2px solid var(--up); }
 
-  @media (max-width: 1000px) { main { display: flex; flex-direction: column; } }
+  @media (max-width: 1000px) { main { display: flex; flex-direction: column; } .real { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 560px) {
     ol { grid-template-columns: 1fr; gap: 12px; }
     ol li { padding: 2px 0 2px 36px; text-align: left; }

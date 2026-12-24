@@ -24,8 +24,8 @@ test("every page names one picture, with its size and with words for it", () => 
 
 test("each part of the site has its own picture", () => {
   const of = (page) => all(page, "og:image")[0].replace(SITE + "share/", "");
-  assert.deepEqual(["index.html", "guide/index.html", "changelog/index.html", "learn/index.html", "learn/conflicts/index.html", "learn/git/index.html", "learn/git/merge/index.html"].map(of),
-    ["home.png", "home.png", "home.png", "lessons.png", "lessons.png", "book.png", "book.png"]);
+  assert.deepEqual(["index.html", "guide/index.html", "changelog/index.html", "learn/index.html", "learn/conflicts/index.html", "learn/git/index.html", "learn/git/merge/index.html", "learn/contribute/git/index.html"].map(of),
+    ["home.png", "home.png", "home.png", "lessons.png", "lessons.png", "book.png", "book.png", "contribute.png"]);
 });
 
 test("each picture is a PNG of 1200 by 630, and small enough for chat apps", () => {

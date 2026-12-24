@@ -1,0 +1,44 @@
+---
+// A floor plan: each place to talk is a room, and the gaps in the walls are doors.
+import type { Kind } from "../../contribute/picture.ts";
+
+interface Props { draw: Kind<"rooms">; to: (part: string) => Record<string, string | undefined> }
+const { draw: { plan, small, rooms }, to } = Astro.props;
+const areas = (rows: string[]) => rows.map((r) => `"${r}"`).join(" ");
+---
+<div class="rooms" style={`--plan: ${areas(plan)}; --small: ${areas(small)}`}>
+  {rooms.map((r) => (
+    <a class:list={["room", r.door, { big: r.big }]} style={`grid-area: ${r.area}`} {...to(r.part)}>
+      <b>{r.name}</b><small>{r.sub}</small>
+    </a>
+  ))}
+</div>
+
+<style>
+  .rooms { display: grid; grid-template-areas: var(--plan); grid-auto-columns: minmax(0, 1fr); grid-auto-rows: minmax(0, 1fr); height: 100%; min-height: 290px; max-height: 430px; margin-block: auto; padding: 1px; }
+  .room { position: relative; display: flex; flex-direction: column; justify-content: center; min-width: 0; margin: -1px; padding: 8px 16px; border: 2px solid var(--dim); text-decoration: none; }
+  b { width: fit-content; max-width: 100%; color: var(--hi); overflow-wrap: anywhere; }
+  small { font-size: 13px; line-height: 1.45; }
+  .big { padding: 20px 26px; }
+  .big b { font-size: 21px; }
+  .big small { font-size: 14px; }
+  .room:hover { background: var(--up); }
+  .room[aria-current] { background: var(--up); }
+  .room[aria-current] b { margin-left: -8px; padding: 0 8px; background: var(--ac); color: var(--bg); }
+
+  /* A door is a gap in the wall */
+  .room::after { content: ""; position: absolute; z-index: 1; background: var(--bg); }
+  .left::after { top: calc(50% - 17px); left: -2px; width: 2px; height: 34px; }
+  .top::after { top: -2px; left: calc(50% - 17px); width: 34px; height: 2px; }
+  .none { background: repeating-linear-gradient(135deg, var(--up) 0 3px, transparent 3px 12px); }
+  .none:is(:hover, [aria-current]) { background: repeating-linear-gradient(135deg, var(--line) 0 3px, var(--up) 3px 12px); }
+  .none b, .none small { width: fit-content; background: var(--bg); }
+
+  @media (max-width: 760px) {
+    .rooms { grid-template-areas: var(--small); height: auto; max-height: none; grid-auto-rows: auto; }
+    .room { min-height: 68px; padding: 8px 12px; }
+    .big { min-height: 130px; padding: 14px 14px; }
+    .big b { font-size: 17px; }
+    .left::after { top: -2px; left: calc(50% - 17px); width: 34px; height: 2px; }
+  }
+</style>
