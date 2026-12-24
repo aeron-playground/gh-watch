@@ -20,7 +20,7 @@ const gap = (l: Lane) => {
       <span class="who" style={gap(lane)}><b>{lane.name}</b><small>{lane.sub}</small></span>
       <span class="track">
         <svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">{lane.legs.map((leg) => <path class:list={{ two: leg.two }} d={way(leg)} />)}</svg>
-        {long(lane).map((leg) => <small class="days" style={`left:${x((leg.from + leg.to) / 2)}%`}>{leg.to - leg.from} days</small>)}
+        {long(lane).map((leg) => <small class:list={["days", { short: leg.to - leg.from < days / 5 }]} style={`left:${x((leg.from + leg.to) / 2)}%`}>{leg.to - leg.from} days</small>)}
         {lane.marks.map((m) => <i class:list={["mark", { two: m.two, last: m.at === days }]} style={`left:${x(m.at)}%`}>{m.text && <small>{m.text}</small>}</i>)}
       </span>
     </a>
@@ -75,7 +75,7 @@ const gap = (l: Lane) => {
     .track { margin: 0 14px; }
     .lane .track { top: 10px; }
     .days { top: calc(50% + 2px); }
-    .both .days { display: none; }
+    .both .days, .days.short { display: none; }
     .band .track, .dates .track { grid-column: 1; }
     .band small { position: absolute; top: calc(var(--lane) + 24px); left: 50%; padding: 0; font-size: 11.5px; line-height: 1.15; white-space: normal; transform: translateX(-50%); }
     .dates small { font-size: 11.5px; }

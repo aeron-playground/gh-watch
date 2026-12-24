@@ -100,7 +100,7 @@ const linkTo = (p: Picture) => (part: string) => ({ href: `#${p.id}-${part}`, "a
   .tell { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 10px 40px; }
   h3 { margin: 0 0 4px; color: var(--hi); font-size: 17px; }
   .words p { max-width: 70ch; font-size: 15px; line-height: 1.6; text-wrap: pretty; }
-  .words :global(code) { color: var(--hi); }
+  .words :global(code) { color: var(--hi); white-space: nowrap; }
   .words :global(a), .see a { color: var(--ac); text-underline-offset: 4px; }
   .words :global(a:hover), .see a:hover { color: var(--hi); text-decoration-thickness: 2px; }
   .see { display: grid; align-content: start; gap: 10px; }
