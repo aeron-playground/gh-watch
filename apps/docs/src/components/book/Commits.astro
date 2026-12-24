@@ -71,13 +71,13 @@ const key = [["theirs", "somebody else", commits.some((c) => !c.mine)], ["mine",
   svg { display: block; max-width: none; margin-right: auto; direction: ltr; }
   figcaption { margin-top: 6px; color: var(--fg); font-size: var(--sl-text-sm); }
   .key { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 6px; color: var(--dim); font-size: 13px; }
-  .key i { display: inline-block; width: 10px; height: 10px; margin-right: 7px; background: var(--ac); }
+  .key i { display: inline-block; width: 10px; height: 10px; margin-right: 7px; background: var(--them); }
   .key .mine { background: var(--ora); }
   .key .ring { border: 3px solid var(--dim); background: none; }
   text { fill: var(--dim); font: 11px var(--font-mono); }
   .line { fill: none; stroke: var(--line); stroke-width: 4; }
   .stem { fill: none; stroke: var(--line); stroke-width: 2; }
-  .dot { --c: var(--ac); }
+  .dot { --c: var(--them); }
   .dot.mine { --c: var(--ora); }
   .dot rect { fill: var(--c); }
   .merge rect { fill: var(--deep); stroke: var(--c); stroke-width: 6; }
