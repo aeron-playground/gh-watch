@@ -16,6 +16,14 @@ export default defineConfig({
       styles: ["normal"],
       fallbacks: ["system-ui", "sans-serif"],
     },
+    // Only the letters we use, and no joined signs, so "--" looks like two.
+    {
+      name: "JetBrains Mono",
+      cssVariable: "--font-mono",
+      provider: fontProviders.local(),
+      fallbacks: ["ui-monospace", "monospace"],
+      options: { variants: [["regular", 400], ["bold", 700]].map(([name, weight]) => ({ weight, style: "normal", src: [`./src/fonts/jetbrains-mono-${name}.woff2`] })) },
+    },
   ],
   // Every lesson loads the simulator, the app and the example project, and one file is smaller than three.
   vite: { build: { rolldownOptions: { output: { codeSplitting: { groups: [

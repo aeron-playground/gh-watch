@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { checkFonts } from "../scripts/fonts.mjs";
@@ -35,11 +35,22 @@ test("a changed font file is reported", async (t) => {
   assert.match(problems[0], /not an official Fontshare file/);
 });
 
-test("more than 3 font files are reported", async (t) => {
-  const texts = ["A", "B", "C", "D"];
-  assert.match((await checkFonts(distWith(t, texts), CSS_URL, fakeFetch(texts)))[0], /4 font files/);
+test("more than 5 font files are reported", async (t) => {
+  const texts = ["A", "B", "C", "D", "E", "F"];
+  assert.match((await checkFonts(distWith(t, texts), CSS_URL, fakeFetch(texts)))[0], /6 font files/);
 });
 
 test("a site without its font is reported", async (t) => {
   assert.match((await checkFonts(distWith(t, []), CSS_URL, fakeFetch(["A"])))[0], /no font files/);
+});
+
+test("our own font files pass, and they are small", async (t) => {
+  const dir = distWith(t, ["A"]), own = new URL("../src/fonts/", import.meta.url);
+  for (const name of ["regular", "bold"]) {
+    const bytes = readFileSync(new URL(`jetbrains-mono-${name}.woff2`, own));
+    assert.ok(bytes.length < 8 * 1024, name);
+    writeFileSync(join(dir, "_astro/fonts", name + ".woff2"), bytes);
+  }
+  assert.deepEqual(await checkFonts(dir, CSS_URL, fakeFetch(["A"])), []);
+  assert.match(readFileSync(new URL("OFL.txt", own), "utf8"), /SIL Open Font License/i);
 });
