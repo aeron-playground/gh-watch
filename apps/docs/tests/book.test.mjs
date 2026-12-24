@@ -5,6 +5,8 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { createWorld, exec } from "@gh-watch/git-sim/start";
 import "@gh-watch/git-sim/later";
 import { BOOK, PAGES, STARTS, pageOf } from "../src/learn/book.ts";
+import { play as begin } from "../src/learn/runner.ts";
+import { SCENES } from "../src/learn/scenes.ts";
 import { CONFLICTS } from "../src/learn/lessons/conflicts.ts";
 import { FIRST } from "../src/learn/lessons/first-contribution.ts";
 import { tags } from "../scripts/html.mjs";
@@ -98,9 +100,39 @@ test("every git command that the book uses is in the table of commands", () => {
 const NEW = /does not have (\\"git [\w-]+\\"|interactive rebase) yet|is not a git command/; // what the simulator says about a command it does not know
 test("a page leads to the playground only when the simulator knows one of its commands", () => {
   const commands = [...source("commands").matchAll(/^\| \[`(.+?)`\]\(\.\.\/([\w-]+)\/.*?\)/gm)].map(([, line, slug]) => ({ slug, known: !NEW.test(JSON.stringify(exec(createWorld(STARTS.cloned), line).lines.map((l) => l.spans.map((s) => s.text).join("")))) }));
-  const leads = PAGES.filter((p) => /<aside class="practise(?:(?!<\/aside>)[\s\S])*learn\/playground\/"/.test(built(p.slug))).map((p) => p.slug), pages = new Set(commands.map((c) => c.slug));
+  const leads = PAGES.filter((p) => /<aside class="practise(?:(?!<\/aside>)[\s\S])*learn\/playground\/[?"]/.test(built(p.slug))).map((p) => p.slug), pages = new Set(commands.map((c) => c.slug));
   assert.deepEqual([...pages].filter((slug) => leads.includes(slug) !== commands.some((c) => c.slug === slug && c.known)), []);
   for (const slug of ["install", "name-and-login", "hooks"]) assert.ok(!leads.includes(slug), slug); // not in the table of commands
+});
+
+// What a reader wants to try after a page, and words that git answers only when the start fits.
+const OWN = ["git log --oneline origin/main..HEAD", /Say that you need no account/]; // a commit that nobody else has
+const PICK = ["git switch main && git cherry-pick better-readme", /1 file changed/];
+const TRY = {
+  head: OWN, diff: OWN, history: OWN, switch: OWN, undo: OWN, amend: OWN, reset: OWN, revert: OWN, rescue: OWN, secret: OWN, "wrong-branch": PICK, "cherry-pick": PICK,
+  merge: ["git switch main && git merge better-readme", /Fast-forward/],
+  rebase: ["git fetch upstream && git rebase upstream/main", /Successfully rebased/],
+  "merge-or-rebase": ["git fetch upstream && git merge upstream/main", /THANKS\.md/],
+  conflicts: ["git status", /both modified: +README\.md/],
+  "fetch-and-pull": ["git fetch upstream", /main +-> upstream\/main/],
+  push: ["git push -u origin better-readme", /\[new branch\]/],
+  rejected: ['git commit --amend -m "Say it better" && git push', /rejected\] +better-readme/],
+  "pull-requests": ["git push -u origin better-readme && gh pr create --fill", /\/pull\/\d/],
+  review: ["gh pr view", /Say that you need no account/],
+  "keep-up": ["git switch main && git pull upstream main", /THANKS\.md/],
+  "whole-way": ["gh repo fork lumen-dev/lumen", /Created fork/],
+};
+test("a page opens the playground at a start that fits it, and Just cloned would not fit", () => {
+  assert.deepEqual(PAGES.filter((p) => p.scene).map((p) => p.slug).sort(), Object.keys(TRY).sort());
+  const says = (scene, line) => exec(begin(scene).world, line).lines.map((l) => l.spans.map((s) => s.text).join("")).join("\n");
+  for (const { slug, scene: id } of PAGES.filter((p) => p.scene)) {
+    const scene = SCENES.find((s) => s.scene === id), [line, words] = TRY[slug];
+    assert.match(says(scene, line), words, slug);
+    assert.doesNotMatch(says(SCENES[1], line), words, slug);
+    const box = /<aside class="practise[\s\S]*?<\/aside>/.exec(built(slug))[0];
+    assert.ok(box.includes(`href="/gh-watch/learn/playground/?scene=${id}"`), slug);
+    assert.ok(visibleText(box).replace(/\s+/g, " ").includes(scene.steps[0].text), slug);
+  }
 });
 
 test("every error that the book shows is explained on the page of errors", () => {

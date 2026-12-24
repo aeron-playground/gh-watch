@@ -180,6 +180,34 @@ test("from a lesson to the playground and back: the lesson is as it was", async 
   expect(errors).toEqual([]);
 });
 
+test("a page of the book opens the start that fits it, and never takes the place of your work", async ({ page }) => {
+  test.slow();
+  const errors: string[] = [], head = page.locator("#laptop .tag.head");
+  page.on("pageerror", (e) => errors.push(e.message));
+  const from = async (slug: string) => {
+    await page.goto(`/gh-watch/learn/git/${slug}/`);
+    await page.getByRole("link", { name: "Open the playground" }).click();
+    await ready(page);
+    await expect(page).toHaveURL(new RegExp(`${URL}$`)); // so a reload does not ask for the start again
+  };
+  await from("conflicts");
+  await expect(chosen(page)).toHaveText("A conflict");
+  await expect(page.locator("#laptop [data-keep]")).toHaveCount(3);
+  await from("rebase"); // nothing was done yet, so the next page may change the start
+  await expect(chosen(page)).toHaveText("Behind");
+  await type(page, "git switch -c mine");
+  await page.reload();
+  await ready(page);
+  await expect(head).toContainText("mine");
+  await from("conflicts");
+  await expect(head).toContainText("mine");
+  await expect(chosen(page)).toHaveText("Behind");
+  await expect(out(page)).toContainText("Your work is kept.");
+  await chip(page, "A conflict").click();
+  await expect(page.locator("#laptop [data-keep]")).toHaveCount(3);
+  expect(errors).toEqual([]);
+});
+
 test("a made-up lesson in the address opens Just cloned", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
