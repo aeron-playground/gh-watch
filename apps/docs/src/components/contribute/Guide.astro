@@ -117,7 +117,7 @@ const linkTo = (p: Picture) => (part: string) => ({ href: `#${p.id}-${part}`, "a
   /* One bar for each part of this picture, full up to the open one */
   .step::before {
     content: ""; position: absolute; inset: -4px 0 auto; height: 4px;
-    background: repeating-linear-gradient(90deg, transparent 0 calc(100% / var(--parts) - 4px), var(--bg) 0 calc(100% / var(--parts))), linear-gradient(90deg, var(--ac) calc(100% * var(--part) / var(--parts)), var(--line) 0);
+    background: repeating-linear-gradient(90deg, transparent 0 calc(100% / var(--parts) - 4px), var(--bg) 0 calc(100% / var(--parts))), linear-gradient(90deg, var(--ora) calc(100% * var(--part) / var(--parts)), var(--line) 0);
   }
   .step .back[hidden] { display: none; }
   .back:hover { background: var(--up); color: var(--hi); }
