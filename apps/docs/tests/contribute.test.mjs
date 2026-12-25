@@ -53,6 +53,22 @@ test("the numbers in the pictures add up to the numbers in the words", () => {
   assert.equal(sum(status.draw.rows.map((row) => row.count)), 113);
 });
 
+test("a number that a sentence repeats is the same as in the picture", () => {
+  const number = (text) => Number(text.replaceAll(",", "")), words = JSON.stringify([GIT, LINUX]);
+  const rounds = [GIT, LINUX].map((p) => kind(p, "weeks").phases.map((phase) => phase.weeks));
+  const spans = rounds.map((weeks) => `${sum(weeks.flat())} in ${weeks.flat().length}`);
+  for (const [text, all, time] of words.matchAll(/([\d,]+) changes in (\d+) weeks/g)) assert.ok(spans.includes(`${number(all)} in ${time}`), text);
+  // The changes of the first weeks, and of the person with the most changes in Git 2.98.
+  const shares = [...rounds.map((weeks) => `${sum(weeks[0])} of ${sum(weeks.flat())}`), "153 of 707"];
+  const said = [...words.matchAll(/([\d,]+) of the ([\d,]+)/g)];
+  assert.ok(said.length >= 3);
+  for (const [text, part, all] of said) assert.ok(shares.includes(`${number(part)} of ${number(all)}`), text);
+  const boxes = kind(LINUX, "flow").columns[0].boxes, more = Number.parseInt(boxes.at(-1).name, 10);
+  const takers = [...words.matchAll(/(\d+) people took changes/g)];
+  assert.ok(takers.length > 1);
+  for (const [text, people] of takers) assert.equal(Number(people), boxes.length - 1 + more, text);
+});
+
 test("the learn page and the guide lead to both pages", () => {
   for (const from of ["learn/index.html", "guide/contributing/index.html"]) for (const name of Object.keys(PAGES)) {
     assert.match(element(read(from), "main"), new RegExp(`href="[^"]*learn/contribute/${name}/"`), `${from} to ${name}`);
