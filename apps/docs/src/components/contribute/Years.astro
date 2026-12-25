@@ -24,13 +24,14 @@ const years = Array.from({ length: +end.slice(0, 4) - +from.slice(0, 4) }, (_, i
   a:hover { background: color-mix(in srgb, var(--up) 60%, transparent); }
   .who { padding-left: 12px; line-height: 1.3; }
   .who b, .who small { display: block; }
-  .who b { color: var(--hi); }
+  .who b { width: fit-content; margin-left: -8px; padding: 0 8px; color: var(--hi); }
   small { font-size: 12.5px; }
   .track { position: relative; display: block; height: 100%; margin-right: 26px; }
   .life { position: absolute; top: calc(50% - 10px); height: 20px; border: 2px solid var(--dim); background: var(--bg); }
   .life i { display: block; height: 100%; min-width: 3px; background: var(--dim); }
   a:hover .life { border-color: var(--ac); }
-  a[aria-current] .who b { color: var(--ac); }
+  a[aria-current] { background: var(--up); }
+  a[aria-current] .who b { background: var(--ac); color: var(--bg); }
   a[aria-current] .life { border-color: var(--ac); }
   a[aria-current] .life i { background: var(--ac); }
 

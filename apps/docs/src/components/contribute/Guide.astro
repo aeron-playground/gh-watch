@@ -47,8 +47,8 @@ const linkTo = (p: Picture) => (part: string) => ({ href: `#${p.id}-${part}`, "a
         </article>
       ))}
     </div>
-    <nav class="step" aria-label="Step by step">
-      <span><a class="back" href={"#" + first.id} hidden>Back</a></span>
+    <nav class="step" aria-label="Step by step" style={`--part:1;--parts:${first.parts.length}`}>
+      <span><a class="back" href={"#" + first.id} hidden><kbd aria-hidden="true">←</kbd>Back</a></span>
       <span class="count">Picture 1 of {pictures.length}, part 1 of {first.parts.length}</span>
       <a class="next" href={`#${first.id}-${first.parts[1].id}`} data-href={end.href} data-text={end.text}><span>Next: {first.parts[1].name}</span><kbd aria-hidden="true">→</kbd></a>
     </nav>
@@ -96,14 +96,14 @@ const linkTo = (p: Picture) => (part: string) => ({ href: `#${p.id}-${part}`, "a
   .stage :global(a[href^="#"]:hover) { border-color: var(--ac); }
   .more a[aria-current] { border-color: var(--ac); background: var(--ac); color: var(--bg); }
 
-  .tells { min-height: 172px; padding: 14px 24px 16px; border-top: 2px solid var(--line); background: var(--deep); }
+  .tells { display: grid; min-height: 172px; padding: 14px 24px 16px; border-top: 2px solid var(--line); background: var(--deep); }
   .tell { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 10px 40px; }
   h3 { margin: 0 0 4px; color: var(--hi); font-size: 17px; }
-  .words p { max-width: 70ch; font-size: 15px; line-height: 1.6; text-wrap: pretty; }
+  .words p { max-width: 70ch; font-size: clamp(15px, 1.05vw, 17px); line-height: 1.6; text-wrap: pretty; }
   .words :global(code) { color: var(--hi); white-space: nowrap; }
   .words :global(a), .see a { color: var(--ac); text-underline-offset: 4px; }
   .words :global(a:hover), .see a:hover { color: var(--hi); text-decoration-thickness: 2px; }
-  .see { display: grid; align-content: start; gap: 10px; }
+  .see { display: grid; align-content: start; gap: 10px; margin-block: -14px -16px; padding: 18px 0 16px 24px; border-left: 2px solid var(--line); }
   .see ul { display: flex; flex-wrap: wrap; gap: 4px 22px; }
   .run { display: flex; border: 2px solid var(--line); background: var(--bg); }
   .run pre { flex: 1; min-width: 0; padding: 7px 12px; color: var(--hi); font-size: 12.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -114,6 +114,11 @@ const linkTo = (p: Picture) => (part: string) => ({ href: `#${p.id}-${part}`, "a
   .step > * { display: flex; align-items: center; }
   .step a { gap: 12px; min-height: 100%; padding: 0 24px; text-decoration: none; }
   .back { display: flex; align-items: center; }
+  /* One bar for each part of this picture, full up to the open one */
+  .step::before {
+    content: ""; position: absolute; inset: -4px 0 auto; height: 4px;
+    background: repeating-linear-gradient(90deg, transparent 0 calc(100% / var(--parts) - 4px), var(--bg) 0 calc(100% / var(--parts))), linear-gradient(90deg, var(--ora) calc(100% * var(--part) / var(--parts)), var(--line) 0);
+  }
   .step .back[hidden] { display: none; }
   .back:hover { background: var(--up); color: var(--hi); }
   .count { justify-content: center; color: var(--dim); }
@@ -127,6 +132,7 @@ const linkTo = (p: Picture) => (part: string) => ({ href: `#${p.id}-${part}`, "a
     header { padding-top: 10px; }
     .stage { padding-block: 8px; }
     .tells { min-height: 150px; padding-block: 9px 10px; }
+    .see { margin-block: -9px -10px; padding-block: 13px 10px; }
   }
   @media (max-width: 1000px) {
     .guide { display: flex; flex-direction: column; }
@@ -139,15 +145,30 @@ const linkTo = (p: Picture) => (part: string) => ({ href: `#${p.id}-${part}`, "a
     .show { flex: 1; }
   }
   @media (max-width: 760px) {
+    h1 { font-size: 20px; }
+    .side .in { gap: 6px; padding: 12px 14px; }
+    .side p { font-size: 12.5px; }
+    .go { padding: 8px 14px; }
+    .back kbd { display: none; }
     header, .stage { padding-inline: 14px; }
     .tell { grid-template-columns: minmax(0, 1fr); }
     .tells { min-height: 0; padding: 12px 14px 14px; }
     .words p { font-size: 14.5px; line-height: 1.5; }
+    .see { margin: 0; padding: 0; border: 0; }
     .pic, .tell { scroll-margin-block: var(--bar) 56px; }
     .step { grid-template-columns: auto 1fr; }
     .step a { padding: 0 14px; }
     .step .count { display: none; }
     .next { justify-content: space-between; }
+  }
+
+  /* A tall and narrow screen: the words stay above the Next button, and the picture scrolls behind them. */
+  @media (max-width: 1000px) and (min-height: 540px) and (scripting: enabled) {
+    .pic:not([hidden]) { display: flex; flex-direction: column; }
+    .stage { flex: 1; }
+    .tells:has(.tell + .tell) { position: sticky; z-index: 2; bottom: 48px; max-height: 42svh; padding-bottom: 18px; overflow-y: auto; scrollbar-width: thin; }
+    .tell { scroll-margin-top: 100svh; }
+    :global(html:has(.guide)) { scroll-padding-block: calc(var(--bar) + 10px) calc(42svh + 64px); } /* the room that is left between the two bars and the words */
   }
 
   /* Without scripts, and on paper, everything is on the page. */

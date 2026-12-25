@@ -42,15 +42,31 @@ for (const [name, pictures] of Object.entries(PAGES)) {
 
 test("the numbers in the pictures add up to the numbers in the words", () => {
   const [git, linux] = [GIT, LINUX].map((p) => sum(kind(p, "weeks").phases.flatMap((phase) => phase.weeks)));
-  assert.deepEqual([git, linux], [707, 23_937]);
+  assert.deepEqual([git, linux], [707, 23_816]);
   assert.match(GIT.find((p) => p.id === "calendar").hint, /^707 changes/);
-  assert.match(LINUX.find((p) => p.id === "calendar").hint, /^23,937 changes/);
+  assert.match(LINUX.find((p) => p.id === "calendar").hint, /^23,816 changes/);
   const people = kind(GIT, "people");
   assert.equal(sum(people.day.pieces.map(([, share]) => share)), 100);
   assert.equal(sum(people.crowd.kinds.map((k) => k.count)), 161);
   const [task, status] = GIT.filter((p) => p.draw.kind === "squares");
   assert.equal(sum(task.draw.rows.map((row) => row.links.length)), 61);
   assert.equal(sum(status.draw.rows.map((row) => row.count)), 113);
+});
+
+test("a number that a sentence repeats is the same as in the picture", () => {
+  const number = (text) => Number(text.replaceAll(",", "")), words = JSON.stringify([GIT, LINUX]);
+  const rounds = [GIT, LINUX].map((p) => kind(p, "weeks").phases.map((phase) => phase.weeks));
+  const spans = rounds.map((weeks) => `${sum(weeks.flat())} in ${weeks.flat().length}`);
+  for (const [text, all, time] of words.matchAll(/([\d,]+) changes in (\d+) weeks/g)) assert.ok(spans.includes(`${number(all)} in ${time}`), text);
+  // The changes of the first weeks, and of the person with the most changes in Git 2.98.
+  const shares = [...rounds.map((weeks) => `${sum(weeks[0])} of ${sum(weeks.flat())}`), "153 of 707"];
+  const said = [...words.matchAll(/([\d,]+) of the ([\d,]+)/g)];
+  assert.ok(said.length >= 3);
+  for (const [text, part, all] of said) assert.ok(shares.includes(`${number(part)} of ${number(all)}`), text);
+  const boxes = kind(LINUX, "flow").columns[0].boxes, more = Number.parseInt(boxes.at(-1).name, 10);
+  const takers = [...words.matchAll(/(\d+) people took changes/g)];
+  assert.ok(takers.length > 1);
+  for (const [text, people] of takers) assert.equal(Number(people), boxes.length - 1 + more, text);
 });
 
 test("the learn page and the guide lead to both pages", () => {

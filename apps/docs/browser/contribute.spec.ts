@@ -96,10 +96,38 @@ test("a link to a part opens it, and the page does not jump", async ({ page }) =
   expect(await page.evaluate(() => scrollY)).toBe(0);
 });
 
-test("on a phone a tap on the picture brings its words onto the screen", async ({ page }) => {
+test("on a phone the chosen part and its words are on the screen together", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 664 });
-  await open(page, "git", "#people");
-  await page.locator('.stage a[href="#people-old"]').click();
-  await expect(tell(page).locator("h3")).toBeInViewport();
+  for (const [name, pictures] of PAGES) {
+    await open(page, name);
+    const lost = await page.evaluate(async (count) => {
+      const lost: string[] = [], see = (sel: string) => [...document.querySelectorAll<HTMLElement>(sel)].find((el) => el.checkVisibility())!.getBoundingClientRect();
+      for (let i = 1; i < count; i++) {
+        document.querySelector<HTMLElement>(".step .next")!.click();
+        await new Promise(requestAnimationFrame);
+        const mark = see(".pic:not([hidden]) .stage a[aria-current]"), words = see(".pic:not([hidden]) .tells"), bar = see(".step");
+        if (words.bottom > bar.top + 1 || mark.bottom < 60 || mark.top > words.top - 16) lost.push(`${location.hash}: part ${Math.round(mark.top)} to ${Math.round(mark.bottom)}, words from ${Math.round(words.top)}`);
+      }
+      return lost;
+    }, pictures.flatMap((p) => p.parts).length - 1); // the picture of all links has nothing to press
+    expect(lost, name).toEqual([]);
+  }
+});
+
+test("on a phone a link to a part shows the part and its words", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await open(page, "git", "#people-old");
   await expect(tell(page).locator("h3")).toHaveText("78 people came back");
+  await expect.poll(() => page.evaluate(() => {
+    const at = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();
+    return at("#people .tells").top - at('.stage a[href="#people-old"]').bottom;
+  }), "the part ends above its words").toBeGreaterThan(0);
+});
+
+test("the strip above Next grows with every part of a picture", async ({ page }) => {
+  await open(page, "git", "#road-next");
+  const share = () => page.locator(".step").evaluate((el) => [el.style.getPropertyValue("--part"), el.style.getPropertyValue("--parts")].join(" of "));
+  expect(await share()).toBe("4 of 6");
+  await page.keyboard.press("ArrowRight");
+  expect(await share()).toBe("5 of 6");
 });
