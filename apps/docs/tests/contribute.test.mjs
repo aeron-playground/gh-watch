@@ -42,9 +42,9 @@ for (const [name, pictures] of Object.entries(PAGES)) {
 
 test("the numbers in the pictures add up to the numbers in the words", () => {
   const [git, linux] = [GIT, LINUX].map((p) => sum(kind(p, "weeks").phases.flatMap((phase) => phase.weeks)));
-  assert.deepEqual([git, linux], [707, 23_937]);
+  assert.deepEqual([git, linux], [707, 23_816]);
   assert.match(GIT.find((p) => p.id === "calendar").hint, /^707 changes/);
-  assert.match(LINUX.find((p) => p.id === "calendar").hint, /^23,937 changes/);
+  assert.match(LINUX.find((p) => p.id === "calendar").hint, /^23,816 changes/);
   const people = kind(GIT, "people");
   assert.equal(sum(people.day.pieces.map(([, share]) => share)), 100);
   assert.equal(sum(people.crowd.kinds.map((k) => k.count)), 161);

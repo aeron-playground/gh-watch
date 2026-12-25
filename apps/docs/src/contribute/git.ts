@@ -1,4 +1,4 @@
-// The page about Git. Numbers and dates come from Git's own history and mails, counted on December 24, 2026.
+// The page about Git. Numbers and dates come from Git's own history and mails, counted on December 25, 2026.
 import { FIRSTS } from "./firsts.ts";
 import type { Picture } from "./picture.ts";
 
@@ -100,7 +100,7 @@ export const GIT: Picture[] = [
         run: ["git branch -r"], links: [["The maintainer explains the branches", NOTE]] },
       { id: "copies", name: "The copies", text: "GitHub, GitLab, googlesource.com and repo.or.cz have the same branches. Clone from any of them. Nobody merges a pull request at git/git, but GitGitGadget can send it to the list for you.",
         links: [["GitHub", HUB + "git/git"], ["GitLab", "https://gitlab.com/git-scm/git"], ["googlesource.com", "https://kernel.googlesource.com/pub/scm/git/git"], ["repo.or.cz", "https://repo.or.cz/alt-git.git"]] },
-      { id: "gitster", name: "The maintainer's own copy", text: "Here every change is a branch, named after the letters of its author and its topic, like `jm/remote-curl-no-thin`. On December 24 there were about 750. Find yours here when it is in `seen`.",
+      { id: "gitster", name: "The maintainer's own copy", text: "Here every change is a branch, named after the letters of its author and its topic, like `jm/remote-curl-no-thin`. On December 25 there were about 750. Find yours here when it is in `seen`.",
         links: [["All branches", HUB + "gitster/git/branches"]] },
       { id: "files", name: "The release files", text: "Each release is also one packed and signed file. Linux distributions make their own packages from it.", links: [["All release files", "https://www.kernel.org/pub/software/scm/git/"]] },
     ],
@@ -192,7 +192,7 @@ export const GIT: Picture[] = [
       { id: "open", name: "Nine open weeks", text: "After a release the door is open. Changes move from `next` to `master` all the time. 610 of the 707 changes came in during these nine weeks." },
       { id: "rc0", name: "rc0", text: "rc means release candidate: a version to try before the real one. rc0 is a preview. What is not in `master` by now mostly waits for the next release.", run: ["git switch --detach v2.98.0-rc0"] },
       { id: "rc1", name: "rc1", text: "One week later. Now everybody should look for bugs that are new in this round, and repair them. You can still send other things, but people have less time for them." },
-      { id: "rc2", name: "rc2", text: "The last try. 39 changes still came after it: 28 of them were translations, and 6 repaired the release notes. No bad bug for a week? Then the release comes." },
+      { id: "rc2", name: "rc2", text: "The last try. 39 changes still came after it: 29 of them were for the translations, and 7 repaired the release notes. No bad bug for a week? Then the release comes." },
       { id: "final", name: "2.98.0", text: "December 21, twelve weeks after 2.56.0. `maint` now starts here: repairs for this version come out as 2.98.1, 2.98.2 and so on. It is one of the last versions before Git 3.0.",
         links: [["What is new in 2.98", FILE + "Documentation/RelNotes/2.98.0.adoc"], ["What Git 3.0 will change", PAGE + "BreakingChanges"]] },
       { id: "after", name: "The days after", text: "`next` is built again from what still waits there. Then the door opens. This is a good time to send something big, because there are many weeks left to test it." },
@@ -341,7 +341,7 @@ export const GIT: Picture[] = [
       { id: "hold", name: "On hold, or stalled", text: "Something else has to happen first, or the author does not answer any more." },
       { id: "report", name: "The report", text: "It is called What's cooking and comes two or three times a week. Search in it for the name of your change. A `+` means: this commit is in `next`. A `-` means: it is only in `seen`.",
         run: ["git show origin/todo:whats-cooking.txt"], links: [["The newest report", REPORT], ["All reports", LORE + "?q=s:%22What%27s+cooking+in+git.git%22"]] },
-      { id: "time", name: "How long it takes", text: "The middle value of 528 changes in 2026: 5 days from the first report to `next`, and 8 more days to `master`. Then the change waits for the release." },
+      { id: "time", name: "How long it takes", text: "The middle value of 811 changes in 2026: 4 days from the first report to `next`, and 8 more days to `master`. Then the change waits for the release." },
     ],
   },
   {
@@ -358,7 +358,7 @@ export const GIT: Picture[] = [
       ],
     },
     parts: [
-      { id: "all", name: "Checked on December 24, 2026", text: "People, rules and addresses change. All names, numbers and links on this page were checked on that day, with Git 2.98.0. Did you find a mistake? Please open an issue.", links: [["Tell us", HUB + "aeron-playground/gh-watch/issues"]] },
+      { id: "all", name: "Checked on December 25, 2026", text: "People, rules and addresses change. All names, numbers and links on this page were checked on that day, with Git 2.98.0. Did you find a mistake? Please open an issue.", links: [["Tell us", HUB + "aeron-playground/gh-watch/issues"]] },
     ],
   },
 ];

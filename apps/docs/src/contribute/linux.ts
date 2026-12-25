@@ -1,4 +1,4 @@
-// The page about Linux. Numbers and dates come from its own history, files and mails, counted on December 24, 2026.
+// The page about Linux. Numbers and dates come from its own history, files and mails, counted on December 25, 2026.
 import type { Picture } from "./picture.ts";
 
 const LORE = "https://lore.kernel.org/", DOCS = "https://docs.kernel.org/", RULES = DOCS + "process/", TREE = "https://git.kernel.org/pub/scm/linux/kernel/git/";
@@ -24,14 +24,14 @@ export const LINUX: Picture[] = [
     parts: [
       { id: "laptop", name: "Your laptop", text: "Change 1: the brightness keys of one laptop did not work. 8 new lines. Change 2: one kind of SSD, a disk, gave errors. 3 new lines. A useful change does not have to be big.",
         links: [["Change 1", commit("efed63bc78ed")], ["Change 2", commit("a12cc6312938")]] },
-      { id: "list", name: "The mailing list", text: "Each area of Linux has a list of its own. Your mail goes to this list, and to the people who look after the area. A program tells you their names. Change 2 had its first answer after 45 minutes.",
+      { id: "list", name: "The mailing list", text: "Each area of Linux has a list of its own. Your mail goes to this list, and to the people who look after the area. A program tells you their names. For change 2, the first answer from a person came after 45 minutes.",
         links: [["Change 2 as a mail", SENT]] },
       { id: "maintainer", name: "The maintainer", text: "This person looks after one area, and puts your commit into the repo of the area. From there it goes to linux-next, where all areas are tried together. Change 1 waited here for 37 days.",
         links: [["The repo of change 2", TREE + "libata/linux.git/"]] },
       { id: "linus", name: "The tree of Linus Torvalds", text: "Every 9 or 10 weeks the merge window opens, for two weeks. Only then Linus takes new things. Repairs may come at any time, so change 2 needed 4 days from the first mail to this place. Change 1 needed 40.",
         links: [["The tree", TREE + "torvalds/linux.git/"]] },
       { id: "older", name: "Older versions", text: "Many people do not use the newest Linux. Change 2 had a line that asks for them: `Cc: stable@vger.kernel.org`. So it was copied to 7.3.8 and 6.18.67, two weeks before 7.4 came out." },
-      { id: "release", name: "The release", text: "A new version comes every 9 or 10 weeks, on a Sunday. Linux 7.4 came out on December 20, 2026, with 23,937 changes from more than 3,000 people.", links: [["All versions", "https://www.kernel.org/"]] },
+      { id: "release", name: "The release", text: "A new version comes every 9 or 10 weeks, on a Sunday. Linux 7.4 came out on December 20, 2026, with 23,816 changes from more than 3,000 people.", links: [["All versions", "https://www.kernel.org/"]] },
     ],
   },
   {
@@ -40,11 +40,11 @@ export const LINUX: Picture[] = [
     draw: {
       kind: "pairs", heads: ["Git", "Linux"], rows: [
         { part: "lists", left: "one mailing list", right: "280 lists, one for each area" },
-        { part: "yes", left: "one person takes changes", right: "309 people took changes for Linux 7.4" },
+        { part: "yes", left: "one person takes changes", right: "302 people took changes for Linux 7.4" },
         { part: "next", left: "seen and next", right: "linux-next, new every working day" },
         { part: "mainline", left: "master", right: "mainline, the tree of Linus Torvalds" },
         { part: "stable", left: "maint", right: "stable and longterm, some for five years" },
-        { part: "size", left: "707 changes in 12 weeks", right: "23,937 changes in 9 weeks" },
+        { part: "size", left: "707 changes in 12 weeks", right: "23,816 changes in 9 weeks" },
         { part: "rcs", left: "rc0, rc1, rc2", right: "two weeks of merge window, then rc1 to rc7" },
         { part: "pulls", left: "GitGitGadget", right: "no way from a pull request" },
         { part: "same", left: "[PATCH v2], Signed-off-by", right: "the same" },
@@ -52,7 +52,7 @@ export const LINUX: Picture[] = [
     },
     parts: [
       { id: "lists", name: "Many lists", text: "You do not have to know them. The program `get_maintainer.pl` reads your patch and prints the right people and lists.", run: ["./scripts/get_maintainer.pl 0001-my-change.patch"] },
-      { id: "yes", name: "Many people say yes", text: "Nobody can read 23,937 changes. So each area has its own maintainers, and Linus trusts them. Linus takes whole areas, not single patches: 580 times for Linux 7.4." },
+      { id: "yes", name: "Many people say yes", text: "Nobody can read 23,816 changes. So each area has its own maintainers, and Linus trusts them. Linus takes whole areas, not single patches: 580 times for Linux 7.4." },
       { id: "next", name: "linux-next", text: "Mark Brown puts all areas together here every working day, to see if they fit. It is made new each time. So try your change on it, but do not start a branch from it.", links: [["linux-next", TREE + "next/linux-next.git/"]] },
       { id: "mainline", name: "mainline", text: "The one tree where everything comes together. What is in mainline will be in the next version.", links: [["mainline", TREE + "torvalds/linux.git/"], ["A copy on GitHub", HUB + "torvalds/linux"]] },
       { id: "stable", name: "stable and longterm", text: "Git repairs its last version for a while. Linux repairs six versions at the same time, and some of them live for five years. The picture Older versions shows all of them." },
@@ -64,14 +64,14 @@ export const LINUX: Picture[] = [
   },
   {
     id: "people", menu: "Who takes my change", ask: "Who takes my change?",
-    hint: "309 people took changes for Linux 7.4. Linus Torvalds takes them from these people, not from you.",
+    hint: "302 people took changes for Linux 7.4. Linus Torvalds takes them from these people, not from you.",
     draw: {
       kind: "flow", columns: [
         { head: "You send it to one area", boxes: [
           { part: "net", name: "Networking", sub: "Jakub Kicinski: 1,366 changes" },
           { part: "gpu", name: "Graphics from AMD", sub: "Alex Deucher: 1,343" },
           { part: "mm", name: "Memory", sub: "Andrew Morton: 1,050" },
-          { part: "all", name: "306 more people", sub: "each area has its own repo" },
+          { part: "all", name: "299 more people", sub: "each area has its own repo" },
         ] },
         { head: "All areas come together", boxes: [
           { part: "next", name: "linux-next", sub: "Mark Brown: only to try it, every working day" },
@@ -89,7 +89,7 @@ export const LINUX: Picture[] = [
         links: [["The rules of this area", RULES + "maintainer-netdev.html"]] },
       { id: "gpu", name: "Graphics from AMD", text: "Most big companies pay people to look after their devices. Alex Deucher collects the changes for graphics cards from AMD. They go on to David Airlie and Simona Vetter, who look after all graphics, and then to Linus." },
       { id: "mm", name: "Memory, and what nobody takes", text: "Andrew Morton looks after memory management. And when a patch has no maintainer at all, send it to Andrew Morton too: the official rules call this the maintainer of last resort.", links: [["The rule", RULES + "submitting-patches.html#select-the-recipients-for-your-patch"]] },
-      { id: "all", name: "306 more people", text: "git.kernel.org has 1,406 repos. The file MAINTAINERS says which one belongs to which area. The next picture explains this file.", links: [["All repos", "https://git.kernel.org/"]] },
+      { id: "all", name: "299 more people", text: "git.kernel.org has 1,406 repos. The file MAINTAINERS says which one belongs to which area. The next picture explains this file.", links: [["All repos", "https://git.kernel.org/"]] },
       { id: "names", name: "Names of big areas", text: "Sound: Takashi Iwai, Jaroslav Kysela. USB and staging: Greg Kroah-Hartman. Mice and keyboards: Jiri Kosina, Benjamin Tissoires. Files: Alexander Viro, Christian Brauner. Rust: Miguel Ojeda. Documentation: Jonathan Corbet. Tests: Shuah Khan.",
         links: [["Everybody", HUB + "torvalds/linux/blob/master/MAINTAINERS"]] },
       { id: "next", name: "linux-next", text: "Before anything goes to Linus, it stays here for some days or weeks. Robots build it on many kinds of computers. If your change breaks another area, people find out here and not after the release.", links: [["linux-next", TREE + "next/linux-next.git/"]] },
@@ -153,10 +153,10 @@ export const LINUX: Picture[] = [
   },
   {
     id: "calendar", menu: "Merge window, rc1 to rc7", ask: "When does my change come out?",
-    hint: "23,937 changes in 9 weeks. Each column is one week on the way to Linux 7.4.",
+    hint: "23,816 changes in 9 weeks. Each column is one week on the way to Linux 7.4.",
     draw: {
       kind: "weeks", phases: [
-        { part: "window", name: "7.3", date: "Oct 18", weeks: [14624, 4088] },
+        { part: "window", name: "7.3", date: "Oct 18", weeks: [14503, 4088] },
         { part: "rc1", name: "rc1", date: "Nov 1", weeks: [913] },
         { part: "rcs", name: "rc2 to rc6", date: "Nov 8 to Dec 6", weeks: [779, 908, 1009, 643, 575] },
         { part: "rc7", name: "rc7", date: "Dec 13", weeks: [398] },
@@ -164,7 +164,7 @@ export const LINUX: Picture[] = [
       ],
     },
     parts: [
-      { id: "window", name: "The merge window", text: "It opens on the day after a release, for two weeks. 18,712 of the 23,937 changes came in now. They were ready long before. So your change has to be with a maintainer before the window opens." },
+      { id: "window", name: "The merge window", text: "It opens on the day after a release, for two weeks. 18,591 of the 23,816 changes came in now. They were ready long before. So your change has to be with a maintainer before the window opens." },
       { id: "rc1", name: "rc1", text: "The window closes. rc means release candidate, a version to try. From now on Linus takes only repairs. What comes too late waits about nine weeks for the next window." },
       { id: "rcs", name: "rc2 to rc6", text: "A new one every Sunday, and each should be calmer than the one before. Build one, use it on your laptop, and tell people what breaks. That is real help, without one line of code.", links: [["How to build and try it", DOCS + "admin-guide/quickly-build-trimmed-linux.html"]] },
       { id: "rc7", name: "rc7", text: "Mostly the last one. If something is still wrong, there is an rc8, and everything moves by one week." },
@@ -177,11 +177,11 @@ export const LINUX: Picture[] = [
     hint: "About 1,500 people have exactly one change in Linux 7.4. One square stands for 10 of them.",
     draw: {
       kind: "squares", rows: [
-        { part: "net", name: "Networks", count: 189, each: 10 },
+        { part: "net", name: "Networks", count: 188, each: 10 },
         { part: "gpu", name: "Graphics", count: 160, each: 10 },
         { part: "sound", name: "Sound", count: 137, each: 10 },
-        { part: "laptop", name: "Laptops, mice, keys", count: 117, each: 10 },
-        { part: "board", name: "Small boards", count: 57, each: 10 },
+        { part: "laptop", name: "Laptops, mice, keys", count: 115, each: 10 },
+        { part: "board", name: "Small boards", count: 56, each: 10 },
         { part: "usb", name: "USB", count: 42, each: 10 },
         { part: "staging", name: "Staging", count: 40, each: 10 },
         { part: "docs", name: "Documentation", count: 18, each: 10 },
@@ -256,8 +256,8 @@ export const LINUX: Picture[] = [
     hint: "The numbers say how many changes of Linux 7.4 came on each way.",
     draw: {
       kind: "ways", end: "The list and the maintainers", ways: [
-        { part: "email", name: "git send-email", count: 10937, steps: ["checkpatch.pl", "get_maintainer.pl", "git format-patch", "git send-email"] },
-        { part: "b4", name: "b4", count: 3978, steps: ["b4 prep -n my-fix", "b4 prep --auto-to-cc", "b4 prep --check", "b4 send"] },
+        { part: "email", name: "git send-email", count: 10838, steps: ["checkpatch.pl", "get_maintainer.pl", "git format-patch", "git send-email"] },
+        { part: "b4", name: "b4", count: 3969, steps: ["b4 prep -n my-fix", "b4 prep --auto-to-cc", "b4 prep --check", "b4 send"] },
       ],
     },
     parts: [
@@ -295,7 +295,7 @@ export const LINUX: Picture[] = [
     id: "older", menu: "Older versions", ask: "How long does a version live?",
     hint: "Most versions live for ten weeks. One in every year is chosen for a long life: a longterm version.",
     draw: {
-      kind: "years", from: "2022-07-01", to: "2029-02-01", today: "2026-12-24", rows: [
+      kind: "years", from: "2022-07-01", to: "2029-02-01", today: "2026-12-25", rows: [
         { part: "new", name: "7.4", sub: "the newest", from: "2026-12-20", to: "2027-02-28" },
         { part: "long", name: "7.3", sub: "until October 2028", from: "2026-10-18", to: "2028-10-31" },
         { part: "long", name: "6.18", sub: "until December 2028", from: "2025-11-30", to: "2028-12-31" },
@@ -327,7 +327,7 @@ export const LINUX: Picture[] = [
       ],
     },
     parts: [
-      { id: "all", name: "Checked on December 24, 2026", text: "People, rules and addresses change. All names, numbers and links on this page were checked on that day, with Linux 7.4. Did you find a mistake? Please open an issue.", links: [["Tell us", HUB + "aeron-playground/gh-watch/issues"]] },
+      { id: "all", name: "Checked on December 25, 2026", text: "People, rules and addresses change. All names, numbers and links on this page were checked on that day, with Linux 7.4. Did you find a mistake? Please open an issue.", links: [["Tell us", HUB + "aeron-playground/gh-watch/issues"]] },
     ],
   },
 ];
